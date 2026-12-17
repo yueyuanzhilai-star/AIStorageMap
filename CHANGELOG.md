@@ -1,0 +1,49 @@
+# Changelog
+
+All notable capability milestones of **AI Storage Map** are summarized below.
+
+## 0.31.0 (Build 34)
+
+- **3D Glass Visual Identity (`AppIcon.icns` & `WelcomeHero.png`)**: Upgraded the macOS app icon to a 3D translucent emerald-jade & brushed titanium storage matrix (`Resources/AppIcon.icns`) and added a floating transparent 3D frosted glass sculpture (`Resources/WelcomeHero.png`) on the welcome hero stage with gentle sinusoidal levitation and hover perspective tilt.
+- **Liquid Glass Surfaces & Ambient Aurora Backdrop**: Upgraded all panels, sidebar navigation, KPI tiles, and buttons with translucent `.ultraThinMaterial` layering, top-lit specular inner glass rims, soft depth shadows, and a dynamic ambient aurora canvas that shifts toward hovered app/category tints.
+- **Expressive Motion & Bidirectional Chart Choreography**: Added smooth rolling byte counters (`StorageRollingBytes`), sliding glass selection capsules (`matchedGeometryEffect`) across the sidebar, chart mode picker, and category filters, spring-choreographed stacked bar reveal with bidirectional hover linkage between chart segments and app rows, staggered row cascade animations, and concentric radar pulse rings + progress track shimmer during active scans (all respecting macOS Reduce Motion).
+
+## 0.30.0 (Build 33)
+
+- **Expanded Mainstream AI Tool & Model Cache Discovery (macOS & Windows)**: Added read-only discovery, category breakdown, and leftover checks for **Trae**, **Zed**, **Continue**, **Cline**, **Roo Code**, and **Hugging Face Cache** on macOS (scoping VS Code extension storage strictly to `saoudrizwan.claude-dev` / `rooveterinaryinc.roo-cline` and excluding `~/.cache/huggingface/token` credentials), and expanded Windows read-only inventory from 3 to 11 tools (`Cursor`, `Trae`, `Continue`, `Cline`, `Roo Code`, `Hugging Face Cache`, `Ollama`, `LM Studio`).
+- **Interactive Composition Map & Visual Polish**: Upgraded the main scan dashboard with a dual-tile KPI strip (**Protected Data** vs. **Previewable Estimate** explicitly subtitled `"Preview estimate · not freed yet"`), a **By App / By Category** stacked bar switcher with live hover segment dimming and percentage inspection, a 2-column interactive category legend, horizontal category filter pills, and 20 distinct adaptive app color tokens and SF Symbols.
+- **Built-In Sanitized Demo Mode (`--demo`)**: Added `DemoStorageReport` and UI toggles (**Load Demo Data** / **Exit Demo**) to render a deterministic 10-app synthetic showcase (~`68.6 GB` under `~/...`) without reading or mutating real disk state, writing local trends, or running background auto-cleanup, routing Demo cleanup previews safely to **Cleanup Practice**.
+- **Localization & Unit Test Coverage**: Expanded all 9 built-in locales to `607` verified strings per language and increased the isolated unit test suite to `233` tests.
+
+## 0.29.0 (Build 32)
+
+- **Semantic Version Compatibility Gate**: Upgraded cleanup eligibility from single-build pinning to a triple gate combining verified publisher code signatures (`CFBundleIdentifier` + `Team ID`), same-major-version compatibility at or above the verified baseline, and binary cache format validation (covering ChatGPT / Codex, Claude Desktop, Antigravity IDE, Grok Build, and Ollama local tag removal).
+- **Antigravity Footprint Breakdown**: Separated `Antigravity` read-only cache directories from `brain` workspace records and `Antigravity IDE` rules.
+- **UI & Navigation Polish**: Grouped advanced utilities into a collapsible sidebar section, refined storage trend name mapping, added on-demand Full Disk Access guidance, and added direct "Reveal in Finder" actions for read-only leftover candidates.
+- **Cross-Platform CI**: Added automated macOS universal build/test verification alongside Windows isolated NTFS fixture verification.
+
+## 0.25.0 – 0.28.0
+
+- **Primary Preview Workflow**: Placed **Preview Cleanup** at the top of scan results while keeping running-app caches paused and excluded from previewable reclaim estimates until the target app quits.
+- **Expanded Verified Cache Rules**: Added manual preview and identity-verified recovery rules for ChatGPT / Codex `DawnWebGPUCache`, Claude Desktop `GraphiteDawnCache`, and Cursor / Grok Build `Code Cache/js` & `GPUCache`, plus read-only discovery for Devin Desktop / Windsurf and Gemini Desktop network caches.
+- **Gemini CLI Session Group Archive**: Added full-UUID parent/subagent ownership verification to archive and restore grouped Gemini CLI transcripts across APFS, HFS+, and exFAT volumes.
+
+## 0.19.0 – 0.24.0
+
+- **Cross-Relaunch Recovery Verification**: Recorded directory, index, and block file identities (`device`, `inode`, size, digest) prior to staging so altered or replaced files are never overwritten or blindly deleted across app restarts.
+- **Portable Single-File `.asmarchive` Packages**: Added exclusive single-file archive creation and read-back verification for exFAT external drives, plus batch transfer diagnostics for out-of-space and read-only media.
+- **Cowork & Claude Code Attribution**: Separated Claude Cowork VM sparse images from local task data (both marked **Keep**), added Claude Code direct/workflow subagent indexing, fixed macOS Data-volume firmlink project attribution, and added read-only ChatGPT Classic Sparkle update cache detection.
+
+## 0.12.0 – 0.18.0
+
+- **Verified Graphics & Shader Caches**: Added ChatGPT / Codex `GPUCache` and `GraphiteDawnCache` cleanup rules backed by offline Chromium blockfile and index reference validation, plus duplicate Codex session UUID conflict protection.
+- **Local Model Management**: Added signature-verified Ollama loopback tag inspection, shared-blob-deducted exclusive reclaim estimation, and LM Studio loaded instance / context length inspection.
+- **Gemini CLI Subagents & Batch Export Transfer**: Added Gemini CLI subagent indexing and batch external transfer for up to 32 `ZIP` / uncompressed `ustar` `TAR` exports.
+
+## 0.7.0 – 0.11.0
+
+- **Desktop Storage Toolkit**: Introduced cleanup operation history, project-level storage & session attribution, local storage trends, menu bar disk monitor with opt-in growth alerts, single-rule idle auto-staging, external archive copy/restore, privacy-graded reports (Standard & Anonymized), and the standalone Windows read-only / NTFS practice client.
+
+## 0.1.0 – 0.6.0
+
+- **Foundation**: Built the zero-dependency macOS SwiftUI scanner, `(device, inode)` hard-link deduplication, symlink boundary protection, isolated Cleanup Practice lab, 9-language localization pipeline, three-tier storage review guidance (**Previewable**, **Keep**, **Needs Verification**), and the initial recoverable V8 `Code Cache/js` rule.

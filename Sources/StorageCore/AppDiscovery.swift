@@ -1,0 +1,589 @@
+import Darwin
+import Foundation
+
+public struct AppDiscovery: Sendable {
+    public init() {}
+
+    public func discover() -> [ScanTarget] {
+        let home = FileManager.default.homeDirectoryForCurrentUser.resolvingSymlinksInPath()
+        return discover(home: home, systemApplications: URL(fileURLWithPath: "/Applications", isDirectory: true))
+    }
+
+    func discover(home: URL, systemApplications: URL) -> [ScanTarget] {
+        let applicationFolders = [systemApplications, home.appendingPathComponent("Applications", isDirectory: true)]
+        let inventory = installedBundles(in: applicationFolders)
+        let knownApps = Self.rules.compactMap { rule -> ScanTarget? in
+            let locations = rule.id == "cursor" ? rule.locations + cursorTranscripts(under: home) : rule.locations
+
+            if let bundleID = rule.bundleID, let bundle = inventory.bundles[bundleID] {
+                let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+                return ScanTarget(id: rule.id, name: rule.name, version: version,
+                                  roots: roots(for: locations, under: home), desktopInstallation: .installed)
+            }
+
+            let desktopLocations = locations.filter { location in
+                rule.leftoverRoots.contains { location.path == $0 || location.path.hasPrefix($0 + "/") }
+            }
+            let markers = locations.filter { rule.dataMarkers.contains($0.path) }
+            let hasProfile = hasDataMarkers(markers, under: home)
+            if hasDataMarkers(desktopLocations, under: home) {
+                // Keep the existing inventory for known local profiles, and scope the residual estimate separately.
+                let desktopPaths = Set(desktopLocations.map(\.path))
+                return ScanTarget(id: rule.id, name: rule.name,
+                                  roots: roots(for: hasProfile ? locations : desktopLocations, under: home,
+                                               desktopLeftoverPaths: desktopPaths),
+                                  desktopInstallation: inventory.complete ? .bundleNotFoundInApplications : nil)
+            }
+
+            guard hasProfile else { return nil }
+            let name = rule.id == "openai-codex" ? L10n.text("Codex Local Data") : rule.name
+            return ScanTarget(id: rule.id, name: name, roots: roots(for: locations, under: home))
+        }
+        let localTools = [
+            claudeCode(under: home),
+            geminiCLI(under: home),
+            geminiChromeWeb(under: home),
+            continueAssistant(under: home),
+            clineAgent(under: home),
+            rooCodeAgent(under: home),
+            huggingFaceCache(under: home)
+        ].compactMap { $0 }
+        return knownApps + localTools
+    }
+
+    public static func displayName(for appID: String) -> String {
+        if let rule = rules.first(where: { $0.id == appID }) {
+            return rule.name
+        }
+        switch appID {
+        case "claude-code": return L10n.text("Claude Code")
+        case "gemini-cli": return L10n.text("Gemini CLI")
+        case "gemini-web-chrome": return L10n.text("Gemini Web · Chrome IndexedDB")
+        case "continue-dev": return L10n.text("Continue")
+        case "cline": return L10n.text("Cline")
+        case "roo-code": return L10n.text("Roo Code")
+        case "huggingface-cache": return L10n.text("Hugging Face Cache")
+        default: return appID
+        }
+    }
+
+    private func claudeCode(under home: URL) -> ScanTarget? {
+        let locations = [
+            Location(".claude/projects", .sessions, .workHistory),
+            Location(".claude/file-history", .sessions, .workHistory),
+            Location(".claude/history.jsonl", .sessions, .workHistory, kind: .file),
+            Location(".claude/settings.json", .appData, .appState, kind: .file),
+            Location(".claude/plugins", .appData, .appState)
+        ]
+        let state = Location(".claude", .appData, .appState)
+        return localData(id: "claude-code", name: L10n.text("Claude Code"), markers: locations,
+                         locations: locations + [state], under: home)
+    }
+
+    private func geminiCLI(under home: URL) -> ScanTarget? {
+        let runtimes = SessionIndex.geminiRuntimeRoots.map { $0.joined(separator: "/") }
+        let projectStates = runtimes.map { $0 + "/tmp" }
+        let projectHistory = projectStates.flatMap { state in
+            directoryNames(in: state, under: home).flatMap { directory in
+                let project = state + "/" + directory
+                return [
+                    Location(project + "/chats", .sessions, .workHistory),
+                    Location(project + "/checkpoints", .sessions, .workHistory),
+                    Location(project + "/shell_history", .sessions, .workHistory, kind: .file)
+                ]
+            }
+        }
+        let markers = [
+            Location(".gemini/settings.json", .appData, .appState, kind: .file),
+            Location(".gemini/extensions", .appData, .appState)
+        ] + runtimes.map { Location($0 + "/history", .sessions, .workHistory) } + projectHistory
+        // Other tools share .gemini. Scan only the known Gemini CLI data locations.
+        let state = projectStates.map { Location($0, .appData, .appState) }
+        return localData(id: "gemini-cli", name: L10n.text("Gemini CLI"), markers: markers,
+                         locations: markers + state, under: home)
+    }
+
+    private func geminiChromeWeb(under home: URL) -> ScanTarget? {
+        // Chromium's first-party default IndexedDB bucket uses the serialized
+        // HTTPS origin and encodes its default port as 0. Shared or bucket-ID
+        // locations cannot be attributed through directory metadata alone.
+        let site = "Library/Application Support/Google/Chrome/Default/IndexedDB/https_gemini.google.com_0"
+        let locations = [
+            Location(site + ".indexeddb.leveldb", .appData, .appState),
+            Location(site + ".indexeddb.blob", .appData, .appState),
+            Location(site, .appData, .appState),
+        ]
+        return localData(id: "gemini-web-chrome", name: L10n.text("Gemini Web · Chrome IndexedDB"), markers: locations,
+                         locations: locations, under: home)
+    }
+
+    private func continueAssistant(under home: URL) -> ScanTarget? {
+        let markers = [
+            Location(".continue/sessions", .sessions, .workHistory),
+            Location(".continue/index", .cache, .componentCache),
+            Location(".continue/logs", .logs, .diagnosticLog),
+            Location(".continue/config.yaml", .appData, .appState, kind: .file),
+            Location(".continue/config.json", .appData, .appState, kind: .file)
+        ]
+        let state = Location(".continue", .appData, .appState)
+        return localData(id: "continue-dev", name: L10n.text("Continue"), markers: markers,
+                         locations: markers + [state], under: home)
+    }
+
+    private func clineAgent(under home: URL) -> ScanTarget? {
+        let ext = "Library/Application Support/Code/User/globalStorage/saoudrizwan.claude-dev"
+        let markers = [
+            Location(ext + "/tasks", .sessions, .workHistory),
+            Location(ext + "/checkpoints", .sessions, .workHistory),
+            Location(ext + "/cache", .cache, .componentCache),
+            Location(ext, .appData, .appState),
+            Location(".cline/data/tasks", .sessions, .workHistory),
+            Location(".cline/data", .appData, .appState)
+        ]
+        let state = Location(".cline", .appData, .appState)
+        return localData(id: "cline", name: L10n.text("Cline"), markers: markers,
+                         locations: markers + [state], under: home)
+    }
+
+    private func rooCodeAgent(under home: URL) -> ScanTarget? {
+        let ext = "Library/Application Support/Code/User/globalStorage/rooveterinaryinc.roo-cline"
+        let locations = [
+            Location(ext + "/tasks", .sessions, .workHistory),
+            Location(ext + "/checkpoints", .sessions, .workHistory),
+            Location(ext + "/cache", .cache, .componentCache),
+            Location(ext, .appData, .appState)
+        ]
+        return localData(id: "roo-code", name: L10n.text("Roo Code"), markers: locations,
+                         locations: locations, under: home)
+    }
+
+    private func huggingFaceCache(under home: URL) -> ScanTarget? {
+        // Scope strictly to model/dataset/transfer subdirectories so auth tokens in ~/.cache/huggingface/token are never touched.
+        let locations = [
+            Location(".cache/huggingface/hub", .models, .localModels),
+            Location(".cache/huggingface/datasets", .models, .localModels),
+            Location(".cache/huggingface/xet", .cache, .componentCache),
+            Location(".cache/huggingface/assets", .cache, .componentCache)
+        ]
+        return localData(id: "huggingface-cache", name: L10n.text("Hugging Face Cache"), markers: locations,
+                         locations: locations, under: home)
+    }
+
+    private func localData(id: String, name: String, markers: [Location], locations: [Location], under home: URL) -> ScanTarget? {
+        guard hasDataMarkers(markers, under: home) else { return nil }
+        return ScanTarget(id: id, name: name, roots: roots(for: locations, under: home))
+    }
+
+    private func hasDataMarkers(_ markers: [Location], under home: URL) -> Bool {
+        markers.contains { pathKind(of: $0.path, under: home) == $0.kind }
+    }
+
+    private func cursorTranscripts(under home: URL) -> [Location] {
+        let projects = ".cursor/projects"
+        return directoryNames(in: projects, under: home).map {
+            Location(projects + "/" + $0 + "/agent-transcripts", .sessions, .workHistory)
+        }
+    }
+
+    private func roots(for locations: [Location], under home: URL, desktopLeftoverPaths: Set<String>? = nil) -> [ScanRoot] {
+        locations.compactMap { location in
+            let kind = pathKind(of: location.path, under: home)
+            guard kind == location.kind || kind == .blocked else { return nil }
+            // Preserve blocked roots as unscanned locations. The scanner never opens through links.
+            let url = home.appendingPathComponent(location.path, isDirectory: location.kind == .directory)
+            let isDesktopLeftoverRoot = desktopLeftoverPaths.map { $0.contains(location.path) }
+            let role = isDesktopLeftoverRoot == true && location.role == .systemCache ? .unclassified : location.role
+            let expectedFileType = mode_t(location.kind == .directory ? S_IFDIR : S_IFREG)
+            return ScanRoot(url: url, category: location.category, role: role,
+                            isDesktopLeftoverRoot: isDesktopLeftoverRoot, expectedFileType: expectedFileType)
+        }
+    }
+
+    private func installedBundles(in folders: [URL]) -> (bundles: [String: Bundle], complete: Bool) {
+        let identifiers = Set(Self.rules.compactMap(\.bundleID))
+        var found: [String: Bundle] = [:]
+        // Prefer the established paths and names. Renamed direct children are checked afterward.
+        for folder in folders {
+            for rule in Self.rules {
+                guard let bundleID = rule.bundleID, found[bundleID] == nil else { continue }
+                for name in rule.bundleNames {
+                    let url = folder.appendingPathComponent(name, isDirectory: true)
+                    if let bundle = Bundle(url: url), bundle.bundleIdentifier == bundleID {
+                        found[bundleID] = bundle
+                        break
+                    }
+                }
+            }
+        }
+
+        var complete = true
+        for folder in folders where found.count < identifiers.count {
+            var info = stat()
+            guard lstat(folder.path, &info) == 0 else {
+                if errno != ENOENT { complete = false }
+                continue
+            }
+            guard info.st_mode & mode_t(S_IFMT) == mode_t(S_IFDIR),
+                  let children = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isAliasFileKey]) else {
+                complete = false
+                continue
+            }
+            for child in children {
+                let isAlias = (try? child.resourceValues(forKeys: [.isAliasFileKey]).isAliasFile) == true
+                guard isAlias || child.pathExtension.lowercased() == "app" else { continue }
+                let bundleURL: URL
+                if isAlias {
+                    guard let resolved = try? URL(resolvingAliasFileAt: child, options: [.withoutUI, .withoutMounting]) else {
+                        complete = false
+                        continue
+                    }
+                    guard resolved.pathExtension.lowercased() == "app" else { continue }
+                    bundleURL = resolved
+                } else {
+                    bundleURL = child
+                }
+                guard let bundle = Bundle(url: bundleURL), let id = bundle.bundleIdentifier, !id.isEmpty else {
+                    complete = false
+                    continue
+                }
+                if identifiers.contains(id), found[id] == nil { found[id] = bundle }
+            }
+        }
+        return (found, complete)
+    }
+
+    private enum PathKind: Sendable {
+        case directory, file, missing, blocked
+    }
+
+    private let directoryFlags = O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC
+
+    private func pathKind(of relativePath: String, under home: URL) -> PathKind {
+        let components = relativePath.split(separator: "/").map(String.init)
+        guard let name = components.last else { return .missing }
+        let parent = openDirectory(components.dropLast(), under: home)
+        guard parent >= 0 else { return errno == ENOENT ? .missing : .blocked }
+        defer { _ = close(parent) }
+        var info = stat()
+        guard fstatat(parent, name, &info, AT_SYMLINK_NOFOLLOW) == 0 else {
+            return errno == ENOENT ? .missing : .blocked
+        }
+        switch info.st_mode & S_IFMT {
+        case S_IFREG: return .file
+        case S_IFDIR: return .directory
+        case S_IFLNK: return .blocked
+        default: return .missing
+        }
+    }
+
+    private func openDirectory(_ components: ArraySlice<String>, under home: URL) -> Int32 {
+        var descriptor = open(home.path, directoryFlags)
+        guard descriptor >= 0 else { return -1 }
+        for component in components {
+            let child = openat(descriptor, component, directoryFlags)
+            let error = errno
+            _ = close(descriptor)
+            guard child >= 0 else {
+                errno = error
+                return -1
+            }
+            descriptor = child
+        }
+        return descriptor
+    }
+
+    private func directoryNames(in relativePath: String, under home: URL) -> [String] {
+        let components = relativePath.split(separator: "/").map(String.init)
+        let descriptor = openDirectory(components[...], under: home)
+        guard descriptor >= 0 else { return [] }
+        guard let directory = fdopendir(descriptor) else {
+            _ = close(descriptor)
+            return []
+        }
+        defer { _ = closedir(directory) }
+        var names: [String] = []
+        while let entry = readdir(directory) {
+            let capacity = MemoryLayout.size(ofValue: entry.pointee.d_name)
+            let name = withUnsafePointer(to: &entry.pointee.d_name) {
+                $0.withMemoryRebound(to: CChar.self, capacity: capacity) { String(validatingUTF8: $0) }
+            }
+            guard let name, name != ".", name != ".." else { continue }
+            var info = stat()
+            guard fstatat(descriptor, name, &info, AT_SYMLINK_NOFOLLOW) == 0,
+                  info.st_mode & S_IFMT == S_IFDIR else { continue }
+            names.append(name)
+        }
+        return names.sorted()
+    }
+
+    private struct Location: Sendable {
+        let path: String
+        let category: StorageCategory
+        let role: StorageRole
+        let kind: PathKind
+
+        init(_ path: String, _ category: StorageCategory, _ role: StorageRole, kind: PathKind = .directory) {
+            self.path = path
+            self.category = category
+            self.role = role
+            self.kind = kind
+        }
+    }
+
+    private struct Rule: Sendable {
+        let id: String
+        let name: String
+        let bundleID: String?
+        let bundleNames: [String]
+        var dataMarkers: Set<String> = []
+        var leftoverRoots: [String] = []
+        // List specific folders before the encompassing folder for category attribution.
+        let locations: [Location]
+    }
+
+    private static let chatGPTClassicUpdateDownloads =
+        "Library/Caches/com.openai.chat/org.sparkle-project.Sparkle/PersistentDownloads"
+    private static let claudeCoworkBundle = "Library/Application Support/Claude/vm_bundles/claudevm.bundle"
+    private static let claudeCoworkTaskHistory = "Library/Application Support/Claude/local-agent-mode-sessions"
+    private static let claudeCoworkRuntime = claudeCoworkBundle + "/rootfs.img"
+    private static let claudeCoworkTaskDisk = claudeCoworkBundle + "/sessiondata.img"
+    private static let geminiDesktopCache = "Library/Caches/com.google.GeminiMacOS"
+    private static let windsurfDesktopProfiles = [
+        "Library/Application Support/Windsurf", "Library/Application Support/Devin"
+    ]
+    private static let windsurfDesktopSupport = [".codeium/windsurf", ".windsurf/extensions", ".devin/extensions"]
+
+    private static let rules = [
+        Rule(
+            id: "openai-codex",
+            name: "ChatGPT / Codex",
+            bundleID: "com.openai.codex",
+            bundleNames: ["ChatGPT.app", "Codex.app"],
+            dataMarkers: [".codex/sessions", ".codex/archived_sessions"],
+            leftoverRoots: [
+                "Library/Caches/com.openai.codex",
+                "Library/Application Support/Codex/Default/GPUCache",
+                "Library/HTTPStorages/com.openai.codex",
+            ],
+            locations: [
+                Location(".codex/sessions", .sessions, .workHistory),
+                Location(".codex/archived_sessions", .sessions, .workHistory),
+                Location(".codex/cache", .cache, .unclassified),
+                Location(".codex/tmp", .cache, .temporary),
+                Location(".codex", .appData, .appState),
+                Location("Library/Caches/com.openai.codex", .cache, .systemCache),
+                Location("Library/Application Support/Codex/Default/GPUCache", .cache, .componentCache),
+                Location("Library/Application Support/Codex/GraphiteDawnCache", .cache, .componentCache),
+                Location("Library/Application Support/Codex/Default/DawnGraphiteCache", .cache, .componentCache),
+                Location("Library/Application Support/Codex/Default/DawnWebGPUCache", .cache, .componentCache),
+                Location("Library/Application Support/Codex", .appData, .appState),
+                Location("Library/Application Support/com.openai.codex", .appData, .appState),
+                Location("Library/HTTPStorages/com.openai.codex", .appData, .appState)
+            ]
+        ),
+        Rule(
+            id: "openai-chatgpt-classic",
+            name: "ChatGPT Classic",
+            bundleID: "com.openai.chat",
+            bundleNames: ["ChatGPT Classic.app", "ChatGPT.app"],
+            leftoverRoots: [chatGPTClassicUpdateDownloads],
+            locations: [Location(chatGPTClassicUpdateDownloads, .cache, .unclassified)]
+        ),
+        Rule(
+            id: "claude-desktop",
+            name: "Claude",
+            bundleID: "com.anthropic.claudefordesktop",
+            bundleNames: ["Claude.app"],
+            dataMarkers: [claudeCoworkTaskHistory, claudeCoworkRuntime, claudeCoworkTaskDisk],
+            leftoverRoots: ["Library/Caches/com.anthropic.claudefordesktop", "Library/HTTPStorages/com.anthropic.claudefordesktop"],
+            locations: [
+                Location("Library/Application Support/Claude/Cache", .cache, .webResponseCache),
+                Location("Library/Application Support/Claude/Code Cache/js", .cache, .componentCache),
+                Location("Library/Application Support/Claude/Code Cache/wasm", .cache, .componentCache),
+                Location("Library/Application Support/Claude/Code Cache", .cache, .unclassified),
+                Location("Library/Application Support/Claude/GPUCache", .cache, .componentCache),
+                Location("Library/Application Support/Claude/GraphiteDawnCache", .cache, .componentCache),
+                Location(claudeCoworkTaskHistory, .sessions, .coworkTaskData),
+                Location(claudeCoworkRuntime, .environment, .coworkRuntime, kind: .file),
+                Location(claudeCoworkTaskDisk, .sessions, .coworkTaskData, kind: .file),
+                Location("Library/Application Support/Claude/claude-code", .environment, .runtime),
+                Location("Library/Application Support/Claude", .appData, .appState),
+                Location("Library/Caches/com.anthropic.claudefordesktop", .cache, .systemCache),
+                Location("Library/HTTPStorages/com.anthropic.claudefordesktop", .appData, .appState),
+                Location("Library/Logs/Claude", .logs, .diagnosticLog)
+            ]
+        ),
+        Rule(
+            id: "gemini-desktop",
+            name: L10n.text("Gemini Desktop"),
+            bundleID: "com.google.GeminiMacOS",
+            bundleNames: ["Gemini.app"],
+            leftoverRoots: [
+                geminiDesktopCache, "Library/Application Support/com.google.GeminiMacOS",
+                "Library/HTTPStorages/com.google.GeminiMacOS", "Library/WebKit/com.google.GeminiMacOS"
+            ],
+            locations: [
+                Location(geminiDesktopCache + "/Logs", .logs, .diagnosticLog),
+                Location(geminiDesktopCache + "/WebKit/NetworkCache", .cache, .webResponseCache),
+                Location(geminiDesktopCache + "/fsCachedData", .cache, .webResponseCache),
+                Location(geminiDesktopCache + "/Cache.db", .cache, .webResponseCache, kind: .file),
+                Location(geminiDesktopCache + "/Cache.db-wal", .cache, .webResponseCache, kind: .file),
+                Location(geminiDesktopCache + "/Cache.db-shm", .cache, .webResponseCache, kind: .file),
+                Location(geminiDesktopCache, .cache, .systemCache),
+                Location("Library/Application Support/com.google.GeminiMacOS", .appData, .appState),
+                Location("Library/HTTPStorages/com.google.GeminiMacOS", .appData, .appState),
+                Location("Library/WebKit/com.google.GeminiMacOS", .appData, .appState)
+            ]
+        ),
+        Rule(
+            id: "cursor",
+            name: L10n.text("Cursor / Grok Build"),
+            bundleID: "com.todesktop.230313mzl4w4u92",
+            bundleNames: ["Grok Build.app", "Cursor.app"],
+            dataMarkers: [".cursor/projects", "Library/Application Support/Cursor"],
+            locations: [
+                Location(".cursor/projects", .appData, .appState),
+                Location(".cursor", .appData, .appState),
+                Location("Library/Application Support/Cursor/User/globalStorage", .appData, .appState),
+                Location("Library/Application Support/Cursor/User/workspaceStorage", .appData, .appState),
+                Location("Library/Application Support/Cursor/Cache", .cache, .webResponseCache),
+                Location("Library/Application Support/Cursor/Code Cache/js", .cache, .componentCache),
+                Location("Library/Application Support/Cursor/Code Cache", .appData, .appState),
+                Location("Library/Application Support/Cursor/GPUCache", .cache, .componentCache),
+                Location("Library/Application Support/Cursor/logs", .logs, .diagnosticLog),
+                Location("Library/Application Support/Cursor", .appData, .appState)
+            ]
+        ),
+        Rule(
+            id: "windsurf",
+            name: L10n.text("Devin Desktop / Windsurf"),
+            bundleID: nil,
+            bundleNames: [],
+            dataMarkers: Set(windsurfDesktopProfiles + windsurfDesktopSupport),
+            locations: windsurfDesktopProfiles.flatMap { profile in
+                [
+                    Location(profile + "/User/History", .sessions, .workHistory),
+                    Location(profile + "/logs", .logs, .diagnosticLog),
+                    Location(profile + "/crashpad", .logs, .diagnosticLog),
+                    Location(profile, .appData, .appState)
+                ]
+            } + windsurfDesktopSupport.map { Location($0, .appData, .appState) }
+        ),
+        Rule(
+            id: "antigravity",
+            name: L10n.text("Antigravity"),
+            bundleID: "com.google.antigravity",
+            bundleNames: ["Antigravity.app"],
+            dataMarkers: [".gemini/antigravity", "Library/Application Support/Antigravity"],
+            locations: [
+                Location("Library/Application Support/Antigravity/GPUCache", .cache, .componentCache),
+                Location("Library/Application Support/Antigravity/Code Cache/js", .cache, .componentCache),
+                Location("Library/Application Support/Antigravity/Code Cache/wasm", .cache, .componentCache),
+                Location("Library/Application Support/Antigravity/GraphiteDawnCache", .cache, .componentCache),
+                Location("Library/Application Support/Antigravity/Cache", .cache, .webResponseCache),
+                Location(".gemini/antigravity/brain", .sessions, .workHistory),
+                Location(".gemini/antigravity", .appData, .appState),
+                Location("Library/Application Support/Antigravity", .appData, .appState)
+            ]
+        ),
+        Rule(
+            id: "antigravity-ide",
+            name: "Antigravity IDE",
+            bundleID: "com.google.antigravity-ide",
+            bundleNames: ["Antigravity IDE.app"],
+            dataMarkers: [".gemini/antigravity-ide", ".antigravity-ide", "Library/Application Support/Antigravity IDE"],
+            leftoverRoots: [
+                "Library/Application Support/Antigravity IDE/GPUCache",
+                "Library/Application Support/Antigravity IDE/Code Cache/js"
+            ],
+            locations: [
+                Location("Library/Application Support/Antigravity IDE/GPUCache", .cache, .componentCache),
+                Location("Library/Application Support/Antigravity IDE/Code Cache/js", .cache, .componentCache),
+                Location("Library/Application Support/Antigravity IDE/Cache", .cache, .webResponseCache),
+                Location(".gemini/antigravity-ide/brain", .sessions, .workHistory),
+                Location(".gemini/antigravity-ide", .appData, .appState),
+                Location(".antigravity-ide", .appData, .appState),
+                Location("Library/Application Support/Antigravity IDE", .appData, .appState)
+            ]
+        ),
+        Rule(
+            id: "opencode",
+            name: L10n.text("OpenCode"),
+            bundleID: "ai.opencode.desktop",
+            bundleNames: ["OpenCode.app"],
+            dataMarkers: [".local/share/opencode", ".config/opencode"],
+            locations: [
+                Location(".local/share/opencode/log", .logs, .diagnosticLog),
+                Location(".local/share/opencode", .appData, .appState),
+                Location(".config/opencode", .appData, .appState)
+            ]
+        ),
+        Rule(
+            id: "ollama",
+            name: L10n.text("Ollama"),
+            bundleID: "com.electron.ollama",
+            bundleNames: ["Ollama.app"],
+            dataMarkers: [".ollama/models"],
+            locations: [
+                Location(".ollama/models", .models, .localModels),
+                Location(".ollama/logs", .logs, .diagnosticLog)
+            ]
+        ),
+        Rule(
+            id: "lm-studio",
+            name: L10n.text("LM Studio"),
+            bundleID: "ai.elementlabs.lmstudio",
+            bundleNames: ["LM Studio.app"],
+            dataMarkers: [".lmstudio/models", ".lmstudio/conversations"],
+            locations: [
+                Location(".lmstudio/models", .models, .localModels),
+                Location(".lmstudio/conversations", .sessions, .workHistory),
+                Location(".lmstudio/config-presets", .appData, .appState)
+            ]
+        ),
+        Rule(
+            id: "trae",
+            name: L10n.text("Trae"),
+            bundleID: "com.trae.app",
+            bundleNames: ["Trae.app"],
+            dataMarkers: ["Library/Application Support/Trae", ".trae"],
+            leftoverRoots: [
+                "Library/Application Support/Trae/GPUCache",
+                "Library/Application Support/Trae/Code Cache/js"
+            ],
+            locations: [
+                Location("Library/Application Support/Trae/GPUCache", .cache, .componentCache),
+                Location("Library/Application Support/Trae/Code Cache/js", .cache, .componentCache),
+                Location("Library/Application Support/Trae/Code Cache/wasm", .cache, .componentCache),
+                Location("Library/Application Support/Trae/GraphiteDawnCache", .cache, .componentCache),
+                Location("Library/Application Support/Trae/Cache", .cache, .webResponseCache),
+                Location("Library/Application Support/Trae/logs", .logs, .diagnosticLog),
+                Location("Library/Application Support/Trae/Crashpad", .logs, .diagnosticLog),
+                Location("Library/Application Support/Trae/User/History", .sessions, .workHistory),
+                Location("Library/Application Support/Trae/User/globalStorage", .appData, .appState),
+                Location("Library/Application Support/Trae/User/workspaceStorage", .appData, .appState),
+                Location("Library/Application Support/Trae", .appData, .appState),
+                Location(".trae", .appData, .appState)
+            ]
+        ),
+        Rule(
+            id: "zed",
+            name: L10n.text("Zed"),
+            bundleID: "dev.zed.Zed",
+            bundleNames: ["Zed.app"],
+            dataMarkers: ["Library/Application Support/Zed"],
+            leftoverRoots: ["Library/Caches/Zed", "Library/Logs/Zed"],
+            locations: [
+                Location("Library/Application Support/Zed/conversations", .sessions, .workHistory),
+                Location("Library/Application Support/Zed/threads", .sessions, .workHistory),
+                Location("Library/Application Support/Zed/prompts", .appData, .appState),
+                Location("Library/Application Support/Zed/copilot", .environment, .runtime),
+                Location("Library/Application Support/Zed/languages", .environment, .runtime),
+                Location("Library/Application Support/Zed/extensions", .appData, .appState),
+                Location("Library/Application Support/Zed", .appData, .appState),
+                Location("Library/Caches/Zed", .cache, .systemCache),
+                Location("Library/Logs/Zed", .logs, .diagnosticLog)
+            ]
+        )
+    ]
+}

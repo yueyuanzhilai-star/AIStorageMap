@@ -1,0 +1,130 @@
+#requires -Version 5.1
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+if ($PSVersionTable.PSEdition -ne 'Desktop' -or [Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
+    throw 'Run these fixture tests in Windows PowerShell 5.1.'
+}
+
+$source = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'StorageInventory.cs'), [Text.Encoding]::UTF8)
+Add-Type -Language CSharp -TypeDefinition $source -ReferencedAssemblies @('System.dll', 'System.Core.dll')
+
+function Assert-Equal($Actual, $Expected, [string] $Message) {
+    if ($Actual -ne $Expected) { throw "$Message Expected $Expected, got $Actual." }
+}
+
+function Add-FixtureFile([string] $Path, [int] $Size) {
+    [void] [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($Path))
+    [IO.File]::WriteAllBytes($Path, (New-Object byte[] $Size))
+}
+
+$fixture = Join-Path ([IO.Path]::GetTempPath()) ('StorageMapTests-' + [Guid]::NewGuid().ToString('N'))
+$profile = Join-Path $fixture 'profile'
+$outside = Join-Path $fixture 'outside'
+$sessionJunction = Join-Path $profile '.codex\sessions\redirect'
+$rootLink = Join-Path $fixture 'profile-link'
+$linkedApp = Join-Path $fixture 'linked-app'
+$appJunction = Join-Path $linkedApp '.claude'
+$linkedDesktop = Join-Path $fixture 'linked-desktop'
+$desktopAncestorLink = Join-Path $linkedDesktop 'AppData'
+$knownJunctions = [Collections.Generic.List[string]]::new()
+$cancellation = [Threading.CancellationToken]::None
+[void] [IO.Directory]::CreateDirectory($profile)
+try {
+    Add-FixtureFile (Join-Path $profile '.codex\sessions\2026\entry.jsonl') 600
+    Add-FixtureFile (Join-Path $profile '.codex\archived_sessions\entry.jsonl') 300
+    Add-FixtureFile (Join-Path $profile '.codex\history.jsonl') 100
+    Add-FixtureFile (Join-Path $profile '.codex\config.toml') 70
+    Add-FixtureFile (Join-Path $profile '.claude\projects\test-project\entry.jsonl') 200
+    Add-FixtureFile (Join-Path $profile '.claude\file-history\session\snapshot') 40
+    Add-FixtureFile (Join-Path $profile '.claude\history.jsonl') 10
+    Add-FixtureFile (Join-Path $profile '.claude\settings.json') 20
+    Add-FixtureFile (Join-Path $profile '.claude\other\not-a-cache.bin') 50
+    Add-FixtureFile (Join-Path $profile 'unrelated\file.bin') 9000
+    Add-FixtureFile (Join-Path $outside 'canary.bin') 8000
+
+    [void] (New-Item -ItemType HardLink -Path (Join-Path $profile '.codex\copied-entry.jsonl') -Target (Join-Path $profile '.codex\sessions\2026\entry.jsonl'))
+    [void] (New-Item -ItemType Junction -Path $sessionJunction -Target $outside)
+    $knownJunctions.Add($sessionJunction)
+
+    $report = [StorageMap.Windows.Scanner]::Scan($profile, $cancellation)
+    Assert-Equal $report.ProfileReadable $true 'Fixture profile should be readable.'
+    Assert-Equal $report.Apps.Count 2 'Only the supported app locations should be detected.'
+    $codex = $report.Apps[0]
+    $claude = $report.Apps[1]
+    Assert-Equal $codex.Name 'Codex' 'Codex row should be present.'
+    Assert-Equal $codex.Bytes 1070 'A duplicate hard link and the junction must add no bytes.'
+    Assert-Equal $codex.Coverage 'Partial' 'A skipped junction must mark coverage as partial.'
+    Assert-Equal $claude.Name 'Claude Code' 'Claude Code row should be present.'
+    Assert-Equal $claude.Bytes 320 'Claude Code lengths should be counted only once.'
+    Assert-Equal $claude.Coverage 'Complete' 'The non-linked profile should have complete coverage.'
+    Assert-Equal (@($codex.Locations | Where-Object Area -eq WorkHistory).Count) 3 'Codex histories should stay protected and separate.'
+    Assert-Equal (@($claude.Locations | Where-Object Area -eq WorkHistory).Count) 3 'Claude Code histories should stay protected and separate.'
+    Assert-Equal ((Get-Item -LiteralPath (Join-Path $outside 'canary.bin')).Length) 8000 'The junction target should stay untouched.'
+
+    $localDesktop = Join-Path $profile 'AppData\Local\Claude-Data'
+    $roamingDesktop = Join-Path $profile 'AppData\Roaming\Claude'
+    Add-FixtureFile (Join-Path $localDesktop 'session-record.jsonl') 60
+    Add-FixtureFile (Join-Path $roamingDesktop 'Preferences') 40
+    [void] (New-Item -ItemType HardLink -Path (Join-Path $roamingDesktop 'linked-session.jsonl') `
+        -Target (Join-Path $localDesktop 'session-record.jsonl'))
+    Add-FixtureFile (Join-Path $profile 'AppData\Local\Unrelated\state') 1000
+    $desktopReport = [StorageMap.Windows.Scanner]::Scan($profile, $cancellation)
+    Assert-Equal $desktopReport.Apps.Count 3 'Claude Desktop should appear separately from Claude Code.'
+    Assert-Equal $desktopReport.Apps[1].Bytes 320 'The CLI totals should still contain only CLI data.'
+    $desktop = $desktopReport.Apps[2]
+    Assert-Equal $desktop.Name 'Claude Desktop' 'Desktop profiles should use the desktop label.'
+    Assert-Equal $desktop.Bytes 100 'Known desktop roots should be measured once even when they share a hard link.'
+    Assert-Equal $desktop.Locations.Count 2 'Local and roaming data should be listed separately.'
+    Assert-Equal (@($desktop.Locations | Where-Object Area -eq OtherState).Count) 2 'Desktop state must stay protected.'
+
+    [void] [IO.Directory]::CreateDirectory($linkedDesktop)
+    Add-FixtureFile (Join-Path $outside 'Local\Claude-Data\should-not-be-read') 5000
+    [void] (New-Item -ItemType Junction -Path $desktopAncestorLink -Target $outside)
+    $knownJunctions.Add($desktopAncestorLink)
+    $blockedDesktop = [StorageMap.Windows.Scanner]::Scan($linkedDesktop, $cancellation)
+    Assert-Equal $blockedDesktop.Apps.Count 0 'A linked AppData ancestor must not be scanned as Claude Desktop.'
+
+    [void] (New-Item -ItemType Junction -Path $rootLink -Target $profile)
+    $knownJunctions.Add($rootLink)
+    $blockedProfile = [StorageMap.Windows.Scanner]::Scan($rootLink, $cancellation)
+    Assert-Equal $blockedProfile.ProfileReadable $false 'A linked profile root must not be followed.'
+    Assert-Equal $blockedProfile.Apps.Count 0 'A linked profile must return no discovered data.'
+
+    [void] [IO.Directory]::CreateDirectory($linkedApp)
+    [void] (New-Item -ItemType Junction -Path $appJunction -Target $outside)
+    $knownJunctions.Add($appJunction)
+    $blockedApp = [StorageMap.Windows.Scanner]::Scan($linkedApp, $cancellation)
+    Assert-Equal $blockedApp.Apps[0].Coverage 'NotScanned' 'A linked app root must be marked blocked.'
+    Assert-Equal $blockedApp.Apps[0].Bytes 0 'A linked app root must return no bytes.'
+
+    $cancelled = [Threading.CancellationTokenSource]::new()
+    try {
+        $cancelled.Cancel()
+        $stopped = $false
+        try { [void] [StorageMap.Windows.Scanner]::Scan($profile, $cancelled.Token) }
+        catch { $stopped = $_.Exception.GetBaseException() -is [OperationCanceledException] }
+        Assert-Equal $stopped $true 'A cancelled scan should stop before returning data.'
+    }
+    finally { $cancelled.Dispose() }
+
+    $extendedProfile = Join-Path $fixture 'extended-profile'
+    [void] [IO.Directory]::CreateDirectory($extendedProfile)
+    Add-FixtureFile (Join-Path $extendedProfile 'AppData\Roaming\Trae\Code Cache\js\entry') 120
+    Add-FixtureFile (Join-Path $extendedProfile '.continue\sessions\chat.json') 80
+    Add-FixtureFile (Join-Path $extendedProfile 'AppData\Roaming\Code\User\globalStorage\saoudrizwan.claude-dev\tasks\t1\api_conversation_history.json') 150
+    Add-FixtureFile (Join-Path $extendedProfile 'AppData\Roaming\Code\User\globalStorage\rooveterinaryinc.roo-cline\tasks\t2\ui_messages.json') 90
+    Add-FixtureFile (Join-Path $extendedProfile '.cache\huggingface\hub\models--demo\blobs\weight') 512
+    Add-FixtureFile (Join-Path $extendedProfile '.cache\huggingface\token') 64
+    Add-FixtureFile (Join-Path $extendedProfile 'AppData\Roaming\Code\User\workspaceStorage\state.vscdb') 400
+    $extendedReport = [StorageMap.Windows.Scanner]::Scan($extendedProfile, $cancellation)
+    Assert-Equal $extendedReport.Apps.Count 5 'Expanded AI tools should be independently discovered on Windows.'
+    $hf = $extendedReport.Apps | Where-Object Name -eq 'Hugging Face Cache'
+    Assert-Equal $hf.Bytes 512 'Hugging Face auth token must remain outside the scanned cache footprint.'
+
+    Write-Output 'Windows inventory fixture checks passed.'
+}
+finally {
+    foreach ($junction in $knownJunctions) { [IO.Directory]::Delete($junction, $false) }
+    Remove-Item -LiteralPath $fixture -Recurse -Force
+}

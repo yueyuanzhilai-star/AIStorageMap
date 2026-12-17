@@ -1,0 +1,132 @@
+# AI Storage Map
+
+**English** | [简体中文](README.zh-CN.md)
+
+**AI Storage Map** is a zero-dependency native desktop utility for inspecting, understanding, and safely managing the local disk footprint of AI desktop apps, coding CLIs, IDE agents, and local model runtimes on **macOS** (SwiftUI + POSIX/Darwin) and **Windows** (.NET Framework + WinForms / Win32 handle transactions).
+
+Modern AI workflows silently accumulate tens of gigabytes across Electron/Chromium shader caches, compiled V8/WebAssembly caches, agent transcripts, VM bundles, and local GGUF/Ollama/Hugging Face weights. Most generic disk cleaners either miss AI-specific directories or blindly delete active state databases and offline caches. **AI Storage Map** separates **read-only storage visibility** from **cryptographically and structurally verified cache cleanup**.
+
+<p align="center">
+  <img src="docs/assets/overview-demo.png" alt="AI Storage Map — Sanitized Demo Storage Overview (macOS)" width="100%" />
+</p>
+<p align="center">
+  <img src="docs/assets/detail-claude-demo.png" alt="AI Storage Map — Claude Location Review: Protected Cowork Runtime vs. Verified Previewable Cache" width="100%" />
+</p>
+
+## Design Principles & Safety Contract
+
+- **Read-Only Discovery by Default**: Scanning reads directory and file metadata (`lstat` / Win32 file attributes) without opening chat databases, reading conversation contents, following symlinks/reparse points, or modifying user files. Hard links and overlapping roots are deduplicated by `(device, inode)` / Win32 file identity.
+- **Preview Estimate ≠ Freed Disk Space**: Every screen and report strictly distinguishes **previewable reclaim estimates** from **actually freed space**. Moving a verified cache into the same-volume private Recovery vault keeps every byte recoverable on disk and is **never** counted or reported as freed disk space until you explicitly confirm permanent release.
+- **Triple-Gated Cleanup Rules**: A directory only qualifies as previewable for cleanup when all three checks pass:
+  1. **Publisher Code Signature**: Verified Apple `CFBundleIdentifier` + `Team ID` (or Authenticode publisher on Windows).
+  2. **Semantic Version Compatibility Gate**: At or above the verified baseline within the same major app and embedded engine version.
+  3. **Binary Cache Structure & Process Check**: Confirmed offline rebuildability with the matching upstream Electron/Chromium runtime, clean index shutdown state, exact block/chunk references, and target app not running.
+- **Identity-Bound Recovery**: Before moving any verified cache or export archive, AI Storage Map records device/inode identities, file lengths, and digests. Cross-relaunch restoration refuses to overwrite newly regenerated caches or tampered files.
+
+## Supported AI Tools & Runtimes
+
+| Tool / Runtime | macOS Coverage | Windows Coverage | Default Policy |
+| --- | --- | --- | --- |
+| **ChatGPT / Codex** (`ChatGPT.app` & `~/.codex`) | Footprint, sessions, conflict detection, project attribution, verified `GPUCache` / `GraphiteDawnCache` / `DawnWebGPUCache` | Read-only footprint & session breakdown (`%USERPROFILE%\.codex`) | Sessions & state **Keep**; verified graphics caches **Previewable** |
+| **ChatGPT Classic** | Read-only Sparkle `PersistentDownloads` & leftover check | — | **Needs Verification** (read-only) |
+| **Claude Desktop** (incl. Cowork VM & tasks) | Footprint, Cowork VM sparse image vs. task data split, verified `Code Cache/js`, `wasm`, `GPUCache`, `GraphiteDawnCache` | Read-only footprint (`Local\Claude-Data` & `Roaming\Claude` separated from CLI) | Cowork & app state **Keep**; verified caches **Previewable** |
+| **Claude Code CLI** (`~/.claude`) | Main, direct subagent, and workflow subagent session indexing | Read-only session & app state inventory | **Keep** (read-only + Finder/CLI jump) |
+| **Gemini Desktop & Web** | Native macOS app footprint + Chrome default profile IndexedDB (`gemini.google.com`) | — | **Keep** / **Needs Verification** (read-only) |
+| **Gemini CLI** (`~/.gemini` & `~/.cache/.gemini`) | Main + subagent group indexing, project attribution, verified external group archive & restore | — | **Keep** (external copy & restore supported) |
+| **Antigravity & Antigravity IDE** | Separate bundle tracking, `brain` workspace records, verified IDE `Code Cache/js` & `GPUCache` | Installer & isolated fixture verification harness | Workspace & state **Keep**; verified IDE caches **Previewable** |
+| **Cursor / Grok Build** | Sessions, global/workspace storage, verified `Code Cache/js` & `GPUCache` (manual preview) | Read-only footprint (`Roaming\Cursor` & `.cursor`) | Sessions & workspace state **Keep** |
+| **Trae** (`Trae.app` & `~/.trae`) | History, workspace/global state, read-only component/web caches, logs, and leftover check | Read-only footprint (`Roaming\Trae` & `.trae`) | History & state **Keep**; caches/logs **Needs Verification** |
+| **Zed** (`Zed.app`) | Assistant conversations/threads, Copilot/language runtimes, extensions, caches/logs & leftover check | — | Conversations & state **Keep**; caches/logs **Needs Verification** |
+| **Continue** (`~/.continue`) | Session transcripts, code index cache, logs, and configuration | Read-only footprint & sessions (`.continue`) | Sessions & config **Keep**; index/logs **Needs Verification** |
+| **Cline** (`saoudrizwan.claude-dev` & `~/.cline`) | Scoped VS Code extension tasks/checkpoints/cache & CLI `~/.cline/data` | Read-only tasks/checkpoints & extension state | Tasks & checkpoints **Keep**; cache **Needs Verification** |
+| **Roo Code** (`rooveterinaryinc.roo-cline`) | Scoped VS Code extension tasks, checkpoints, cache, and settings | Read-only tasks/checkpoints & extension state | Tasks & checkpoints **Keep**; cache **Needs Verification** |
+| **Devin Desktop / Windsurf** | Legacy & current IDE history, extensions, diagnostics | — | **Keep** (read-only) |
+| **OpenCode** | `~/.local/share/opencode` & `~/.config/opencode` | — | State **Keep**; logs **Needs Verification** |
+| **Hugging Face Cache** (`~/.cache/huggingface`) | Scoped `hub`, `datasets`, `xet`, and `assets` footprint (never touches `token`) | Scoped `hub`, `datasets`, `xet`, and `assets` footprint | Models & datasets **Keep**; transfer caches **Needs Verification** |
+| **Ollama** | Model store footprint, verified local loopback inventory, exclusive reclaim estimation & tag removal | Read-only `.ollama\models` & `logs` footprint | Models **Keep** unless explicitly removed via verified local daemon |
+| **LM Studio** | Models, conversations, presets, loaded instance ID & context length inspection | Read-only `.lmstudio\models`, `conversations`, & `config-presets` | **Keep** (links to native LM Studio controls) |
+
+## Interactive Storage Map & Sanitized Demo Mode
+
+- **Dual-Mode Interactive Composition Map**: Switch between **By App** and **By Category** views on the stacked storage bar, hover segments for live percentage inspection, filter the inventory with one-click category pills, and compare **Protected Data** against **Previewable Estimate** (`Preview estimate · not freed yet`) side by side.
+- **Built-In Sanitized Demo Mode (`--demo`)**: Launch with `--demo` or click **Load Demo Data** from the welcome screen, header, or sidebar to render a deterministic 10-app (~`68.6 GB`) synthetic showcase under `~/...` with zero local disk reads/writes, zero trend pollution, and automatic routing of cleanup previews to **Cleanup Practice**—purpose-built for UI self-checks and public screenshots/screencasts.
+- **Cleanup Practice Lab**: Generates isolated synthetic cache fixtures in a temporary directory so you can test preview, staging, and restoration without touching any real app directory.
+- **Project-Level AI Footprint**: Select a project folder to inspect build artifacts, dependencies, `.git` weight, and associated Codex / Gemini CLI session disk usage (resolving macOS Data-volume firmlinks by directory identity).
+- **External Drive Archive & Export Transfer**: Copy verified session groups or batch-transfer up to 32 `ZIP` / uncompressed POSIX `ustar` `TAR` exports to external APFS, HFS+, or exFAT volumes (using single-file `.asmarchive` packages on exFAT) with digest verification before staging or releasing local originals.
+- **Local Storage Trends & Menu Bar Monitor**: Stores at most one path-free daily summary locally (up to 365 days) with optional menu bar free-space display and opt-in growth alerts.
+- **Privacy-Graded Reports**: Export **Standard** (omits raw file paths) or **Anonymized** (also omits app names, versions, and app-specific hints) local text reports.
+- **9 Built-In Languages**: English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French, Spanish, and Brazilian Portuguese (`607` verified strings per locale).
+
+## Quick Start (macOS)
+
+Requires **macOS 13.0+** and **Xcode** (zero external Swift package dependencies):
+
+```bash
+bash scripts/build-app.sh
+open "dist/AI Storage Map.app"
+
+# Optional: open directly in sanitized Demo Mode for UI preview / screen recording
+open "dist/AI Storage Map.app" --args --demo
+```
+
+> Note: Locally built bundles use ad-hoc code signing (`codesign --sign -`) so anyone can build and run from source without a paid Apple Developer ID certificate.
+
+### CLI Verification & Test Suite
+
+```bash
+# Run all 233 isolated unit tests
+swift test
+
+# Print read-only terminal summary using the same StorageCore engine
+swift run storage-map-check
+
+# Validate all 607 localized strings across 9 languages (source + built .app)
+python3 scripts/check-localizations.py "dist/AI Storage Map.app"
+
+# Run simulated Developer ID signing & notarization workflow tests
+bash scripts/test-package-notarized-macos.sh
+
+# Run clean zero-history open-source snapshot & forensic gate tests
+bash scripts/test-export-clean-opensource.sh
+```
+
+## Quick Start (Windows)
+
+Requires **Windows 10/11** with Windows PowerShell 5.1 and built-in `.NET Framework` (zero external dependencies):
+
+```powershell
+# Launch directly from source
+powershell.exe -NoProfile -STA -File .\windows\Start-StorageMap.ps1
+
+# Or build a standalone portable executable (dist\windows\AI Storage Map.exe)
+powershell.exe -NoProfile -File .\windows\Build-WindowsApp.ps1 -OutputDirectory .\dist\windows
+```
+
+See [windows/README.md](windows/README.md) for isolated NTFS test suites.
+
+## Repository Layout
+
+- `Package.swift` — Zero-dependency Swift Package manifest (`StorageCore`, `AIStorageMap`, `storage-map-check`, `StorageCoreTests`)
+- `Sources/StorageCore/` — Read-only scanner, signature & semantic version gates, Chromium/Electron cache parsers, handle-verified recovery vault, session/project attribution, external archive engine, local model inventory, and sanitized demo generator
+- `Sources/StorageMapApp/` — Native SwiftUI/AppKit macOS desktop interface
+- `Sources/StorageMapCheck/` — Read-only CLI summary executable
+- `Resources/` — `Info.plist`, vector-generated `AppIcon.icns`, and 9 `.lproj` localization tables
+- `Tests/StorageCoreTests/` — 233 isolated unit tests
+- `windows/` — Native C# / WinForms client and isolated NTFS transaction tests
+- `scripts/` — Build, localization audit, synthetic storage benchmark, notarized packaging, and clean open-source snapshot export scripts
+- `docs/` — Detailed technical specifications and isolated verification records
+
+## Documentation
+
+- [Roadmap & Verification Matrix](docs/roadmap-checklist.md)
+- [macOS Cache Cleanup Rules & Rebuild Proofs](docs/cache-cleanup.md)
+- [Supported Desktop Editors, Runtimes & Leftover Rules](docs/inventory-support.md)
+- [Session Browser & Project Attribution](docs/session-review.md)
+- [External Drive Archive & Portable `.asmarchive` Format](docs/external-archive.md)
+- [Local Model Management (Ollama & LM Studio)](docs/local-model-management.md)
+- [Scanner Benchmark (`12,000`-File Isolated Suite)](docs/performance.md)
+- [Contributing Guidelines](CONTRIBUTING.md) · [Security Policy](SECURITY.md) · [Changelog](CHANGELOG.md)
+
+## License
+
+Released under the [MIT License](LICENSE).

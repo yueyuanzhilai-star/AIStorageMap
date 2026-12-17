@@ -1,0 +1,117 @@
+# AI Storage Map
+
+[English](README.md) | **简体中文**
+
+**AI Storage Map** 是一款零第三方依赖的原生桌面 AI 存储空间可视化与安全缓存管理工具，支持 **macOS**（SwiftUI + POSIX/Darwin 原生接口）与 **Windows**（系统内置 `.NET Framework` + WinForms / Win32 目录句柄事务）。
+
+日常同时使用多款桌面 AI 客户端、IDE 编程插件、Agent CLI 与本地大模型时，着色器缓存、V8/WebAssembly 编译缓存、长会话记录、虚拟机镜像与模型权重很容易在后台悄悄累积数十 GB。通用清理工具往往要么漏掉新兴 AI 目录，要么把包含会话状态、离线凭据的目录一刀切误删。**AI Storage Map** 将**默认只读的存储透视**与**经代码签名及离线重建证明的安全缓存清理**严格分离。
+
+<p align="center">
+  <img src="docs/assets/overview-demo-zh.png" alt="AI Storage Map — 内置脱敏演示空间总览（macOS）" width="100%" />
+</p>
+<p align="center">
+  <img src="docs/assets/detail-claude-demo-zh.png" alt="AI Storage Map — Claude 分层处理建议：Cowork 保留项与可预览清理缓存" width="100%" />
+</p>
+
+## 核心安全准则
+
+- **默认只读发现**：扫描仅读取目录与文件元数据（`lstat` / Win32 文件属性），不打开聊天数据库、不读取对话正文、不跟随符号链接或重解析点，也不改动任何用户文件。硬链接与重叠路径按 `(device, inode)` 或 Win32 文件身份自动去重。
+- **预览估值 ≠ 已实际释放空间**：界面、日志与导出报告严格区分**「可安全清理的预览估值」**与**「已实际释放的空间」**。将缓存移入同卷私有恢复区期间，数据仍完整保留在磁盘上以便随时逐字节还原，**绝不将扫描估值或同卷暂存量虚报为已释放空间**；仅在用户显式确认永久释放后才真正腾出磁盘容量。
+- **三重清理准入门禁**：任一缓存目录只有同时通过以下三项校验，才会进入可预览清理范围：
+  1. **官方代码签名核验**：校验客户端及内嵌引擎的 `CFBundleIdentifier` + `Team ID`（Windows 端校验发行者签名）。
+  2. **语义化版本兼容门禁**：版本处于最低已验证基线版本及以上的同主版本区间内，避免跨主版本未知目录结构误判。
+  3. **底层二进制结构与运行态核验**：已通过同版本上游 Electron/Chromium 离线缓存重建证明，且当前目标应用已退出、缓存索引处于正常关闭状态、分块长度与引用关系完整匹配。
+- **绑定文件身份的私有恢复区**：暂存前记录目录与分块的设备号、`inode`、大小和摘要；跨重启恢复时若原位置已被客户端重新生成缓存，或暂存文件被外部改动，均会拒绝覆盖并保留现场。
+
+## 已支持的 AI 工具与运行时
+
+| 工具 / 运行时 | macOS 支持范围 | Windows 支持范围 | 默认分级策略 |
+| --- | --- | --- | --- |
+| **ChatGPT / Codex**（`ChatGPT.app` 及 `~/.codex`） | 占用总览、会话冲突检测、项目级占用归属、已验证 `GPUCache` / `GraphiteDawnCache` / `DawnWebGPUCache` | 只读占用与会话统计（`%USERPROFILE%\.codex`） | 会话与应用状态**建议保留**；已验证图形缓存**可预览清理** |
+| **ChatGPT Classic** | Sparkle 更新下载缓存只读计量与卸载残留识别 | — | **待核实**（只读） |
+| **Claude Desktop**（含 Cowork 虚拟机与任务） | 占用总览、Cowork 稀疏镜像与任务资料拆分计量、已验证 `Code Cache/js`、`wasm`、`GPUCache`、`GraphiteDawnCache` | 只读占用统计（`Local\Claude-Data` 与 `Roaming\Claude`，与 CLI 分离） | Cowork 与状态**建议保留**；已验证缓存**可预览清理** |
+| **Claude Code CLI**（`~/.claude`） | 主会话、直接子会话与工作流子会话只读索引 | 只读会话与应用状态计量 | **建议保留**（只读 + 访达/终端定位） |
+| **Gemini 桌面版 & 网页版** | 原生桌面端目录计量 + Chrome 默认资料 `gemini.google.com` IndexedDB 只读统计 | — | **建议保留** / **待核实**（只读） |
+| **Gemini CLI**（`~/.gemini` 及 `~/.cache/.gemini`） | 主会话与子会话组索引、项目级占用归属、外置盘整组备份与按原层级恢复 | — | **建议保留**（支持外置副本备份与恢复） |
+| **Antigravity & Antigravity IDE** | 双标识独立识别、`brain` 工作记录单列、IDE 已验证 `Code Cache/js` 与 `GPUCache` | 安装包签名核验与隔离探测套件 | 工作记录与状态**建议保留**；已验证 IDE 缓存**可预览清理** |
+| **Cursor / Grok Build** | 会话、全局/工作区状态、已验证 `Code Cache/js` 与 `GPUCache` 手动预览清理 | 只读占用与项目记录统计（`Roaming\Cursor` 与 `.cursor`） | 会话与工作区状态**建议保留** |
+| **Trae**（`Trae.app` 及 `~/.trae`） | 编辑历史、全局/工作区状态、组件/网页缓存、诊断日志只读计量与残留检查 | 只读占用统计（`Roaming\Trae` 与 `.trae`） | 历史与状态**建议保留**；缓存与日志**待核实** |
+| **Zed**（`Zed.app`） | AI 对话与线程、Copilot/语言运行时、扩展、系统缓存与日志只读计量及残留检查 | — | 对话与状态**建议保留**；缓存与日志**待核实** |
+| **Continue**（`~/.continue`） | 会话记录、代码索引缓存、日志与配置文件只读拆分计量 | 只读会话与状态统计（`.continue`） | 会话与配置**建议保留**；索引与日志**待核实** |
+| **Cline**（`saoudrizwan.claude-dev` 及 `~/.cline`） | 精确限定 VS Code 扩展 `tasks`/`checkpoints`/`cache` 与 `~/.cline/data`，不误扫通用 VS Code 数据 | 只读任务/检查点与扩展状态统计 | 任务与检查点**建议保留**；缓存**待核实** |
+| **Roo Code**（`rooveterinaryinc.roo-cline`） | 精确限定 VS Code 扩展 `tasks`、`checkpoints`、`cache` 与配置只读计量 | 只读任务/检查点与扩展状态统计 | 任务与检查点**建议保留**；缓存**待核实** |
+| **Devin Desktop / Windsurf** | 新旧目录归集、扩展与诊断日志只读计量 | — | **建议保留**（只读） |
+| **OpenCode** | `~/.local/share/opencode` 与 `~/.config/opencode` | — | 状态**建议保留**；日志**待核实** |
+| **Hugging Face 本地缓存**（`~/.cache/huggingface`） | 严格限定 `hub`、`datasets`、`xet` 与 `assets` 子目录（绝不触碰 `token` 凭据文件） | 严格限定 `hub`、`datasets`、`xet` 与 `assets` 只读统计 | 模型与数据集**建议保留**；传输缓存**待核实** |
+| **Ollama** | 模型目录占用、签名核验回环服务清单、扣除共享权重后的独占释放量估算与标签移除 | 只读 `.ollama\models` 与 `logs` 统计 | 默认**建议保留**（仅经核验本地服务可确认移除） |
+| **LM Studio** | 模型、会话与预设占用，已加载实例 ID 与上下文长度查看及原工具跳转 | 只读 `.lmstudio\models`、`conversations` 与 `config-presets` 统计 | **建议保留**（引导至原工具管理） |
+
+## 可视化交互与内置脱敏演示模式
+
+- **双模式交互式存储地图**：主界面顶部并排展示**「受保护数据」**与**「可预览清理估值」**（明确标注「仅为预览估值 · 尚未释放空间」），支持在分段条形图上一键切换**「按应用 / 按类别」**视图、悬停查看实时占比明细，并通过横向类别胶囊快速筛选应用列表。
+- **内置脱敏演示模式（`--demo`）**：支持通过命令行 `--demo` 或在欢迎页、顶部栏、侧栏一键加载确定性的 10 款主流 AI 工具合成占用样本（约 `68.6 GB`，路径统一脱敏展示为 `~/...`），零磁盘读写、不写入本机历史趋势，并将清理体验安全引导至「清理演练」，方便功能自测与公开录屏截图。
+- **清理演练（Cleanup Practice）**：在系统临时目录生成专用合成缓存样本，零风险体验「预览 → 确认暂存/清理 → 内容校验恢复」全流程。
+- **项目级占用分析**：选择任意本地开发目录，汇总构建产物、依赖、`.git` 体积，并自动按目录身份（兼容 macOS Data 卷路径）核对关联的 Codex 与 Gemini CLI 会话占用。
+- **外置硬盘归档与导出包转移**：支持将会话组或最多 32 个 `ZIP` / 未压缩 POSIX `ustar` `TAR` 导出包备份至外置 APFS、HFS+ 或 exFAT 磁盘（exFAT 采用单文件 `.asmarchive` 格式并逐项回读校验），校验通过后方可暂存或释放本机原件。
+- **本机趋势与菜单栏监控**：每日最多保存一份不含文件路径的匿名本机摘要（上限 365 天），可选开启菜单栏剩余空间显示与显著增长通知提醒。
+- **隐私分级报告**：支持导出「标准报告」（省略原始路径）与「匿名报告」（同时隐去应用名称、版本与具体特征提示）。
+- **9 种语言原生本地化**：内置简体中文、繁体中文、英语、日语、韩语、德语、法语、西班牙语与巴西葡萄牙语（每种语言 `607` 条完整校验文案）。
+
+## 从源码构建与验证（macOS）
+
+要求 **macOS 13.0+** 与 **Xcode**（纯原生 SwiftUI / 系统接口，无任何第三方依赖）：
+
+```bash
+bash scripts/build-app.sh
+open "dist/AI Storage Map.app"
+
+# 可选：直接以内置脱敏演示模式启动（适合功能自测与公开录屏截图）
+open "dist/AI Storage Map.app" --args --demo
+```
+
+> 说明：本地构建脚本默认使用临时自签名（`codesign --sign -`），无需付费 Apple Developer ID 证书即可直接编译运行。
+
+```bash
+# 运行全部 233 项隔离样本单元测试
+swift test
+
+# 在终端只读输出同一套扫描引擎汇总结果
+swift run storage-map-check
+
+# 校验源码及应用包内 9 种语言 × 607 条文案的一致性与占位符格式
+python3 scripts/check-localizations.py "dist/AI Storage Map.app"
+
+# 运行模拟 Developer ID 签名与 Apple 公证全分支测试
+bash scripts/test-package-notarized-macos.sh
+
+# 运行零历史纯净开源快照导出与隐私门禁回归测试
+bash scripts/test-export-clean-opensource.sh
+```
+
+## 从源码启动与构建（Windows）
+
+要求 **Windows 10/11**、Windows PowerShell 5.1 与系统内置 `.NET Framework`：
+
+```powershell
+# 直接从源码启动窗口
+powershell.exe -NoProfile -STA -File .\windows\Start-StorageMap.ps1
+
+# 或编译单文件便携版可执行程序（dist\windows\AI Storage Map.exe）
+powershell.exe -NoProfile -File .\windows\Build-WindowsApp.ps1 -OutputDirectory .\dist\windows
+```
+
+Windows 隔离 NTFS 测试套件说明见 [windows/README.md](windows/README.md)。
+
+## 技术文档导航
+
+- [产品规划与验收矩阵](docs/roadmap-checklist.md) · [跨版本隔离验证记录](docs/release-validation.md)
+- [macOS 缓存清理规则与离线重建证据](docs/cache-cleanup.md) · [详情页三级处理建议](docs/storage-review.md)
+- [桌面客户端、本地模型与卸载残留识别范围](docs/inventory-support.md) · [命令行工具只读扫描](docs/cli-support.md)
+- [会话浏览器与项目会话占用核对](docs/session-review.md) · [外置硬盘归档与 `.asmarchive` 格式](docs/external-archive.md)
+- [本地模型管理（Ollama & LM Studio）](docs/local-model-management.md) · [存储趋势与菜单栏监控](docs/storage-trends.md)
+- [12,000 文件隔离扫描性能基线](docs/performance.md) · [macOS 签名与公证脚本说明](docs/signing-macos.md)
+- [贡献指南](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [版本演进记录](CHANGELOG.md)
+
+## 开源协议
+
+本项目基于 [MIT License](LICENSE) 开源。

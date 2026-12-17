@@ -1,0 +1,35 @@
+name: macOS build and verification
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos-verify:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run Swift unit tests
+        run: swift test
+      - name: Verify localization strings in source
+        run: python3 scripts/check-localizations.py
+      - name: Build universal macOS app bundle
+        run: bash scripts/build-app.sh --arch arm64 --arch x86_64
+      - name: Verify built app bundle and localizations
+        run: |
+          lipo -archs "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap"
+          python3 scripts/check-localizations.py "dist/AI Storage Map.app"
+      - name: Run notarized packaging fixture tests
+        run: bash scripts/test-package-notarized-macos.sh

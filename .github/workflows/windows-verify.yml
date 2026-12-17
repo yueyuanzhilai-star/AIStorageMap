@@ -1,0 +1,147 @@
+name: Windows storage inventory verification
+
+on:
+  workflow_dispatch:
+    inputs:
+      probe_claude:
+        description: Verify the exact signed Claude build on a disposable runner
+        type: boolean
+        default: false
+      exercise_claude_renderer:
+        description: Exercise the signed Claude application's offline renderer during the cache verification
+        type: boolean
+        default: false
+      trace_claude_startup:
+        description: Observe the normal signed startup and cache layout with the same outbound firewall
+        type: boolean
+        default: false
+      probe_electron:
+        description: Verify regeneration of a synthetic cache with the exact Windows Electron version
+        type: boolean
+        default: false
+      probe_antigravity:
+        description: Verify the exact Antigravity IDE Windows installer on a disposable runner
+        type: boolean
+        default: false
+      antigravity_mode:
+        description: Inspect, verify extraction, or run the contained workbench fixture with optional diagnostics
+        type: choice
+        options:
+          - Inspect
+          - Extract
+          - Runtime
+          - Diagnostics
+        default: Inspect
+      claude_cache:
+        description: Cache to verify in the isolated signed Claude probe
+        type: choice
+        options:
+          - JavaScript
+          - GpuShader
+        default: JavaScript
+
+permissions:
+  contents: read
+
+jobs:
+  windows-inventory:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the Windows desktop build
+        shell: powershell
+        run: .\windows\Start-StorageMap.ps1 -VerifyOnly
+      - name: Test on isolated Windows fixtures
+        shell: powershell
+        run: .\windows\Test-StorageInventory.ps1
+      - name: Verify the WinForms interface on isolated fixtures
+        shell: powershell
+        run: .\windows\Test-InventoryWindow.ps1
+      - name: Verify recoverable cache transfers on isolated NTFS fixtures
+        shell: powershell
+        run: .\windows\Test-WindowsCleanupTransfer.ps1
+      - name: Verify durable cleanup practice on local NTFS fixtures
+        shell: powershell
+        run: .\windows\Test-WindowsCleanupPractice.ps1
+      - name: Verify live cleanup transactions on isolated NTFS fixtures
+        shell: powershell
+        run: .\windows\Test-WindowsLiveCleanup.ps1
+      - name: Verify the live cleanup confirmation flow on Windows
+        shell: powershell
+        run: .\windows\Test-LiveCleanupWindow.ps1
+      - name: Build the portable Windows application
+        shell: powershell
+        run: |
+          $outputDirectory = Join-Path $env:RUNNER_TEMP 'AI-Storage-Map-Windows'
+          .\windows\Build-WindowsApp.ps1 -OutputDirectory $outputDirectory
+      - name: Save the portable executable
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: AI-Storage-Map-Windows
+          path: ${{ runner.temp }}/AI-Storage-Map-Windows/AI Storage Map.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  claude-rule-evidence:
+    if: inputs.probe_claude
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check signed package and isolated cache reconstruction
+        shell: powershell
+        env:
+          STORAGE_MAP_CLAUDE_CACHE: ${{ inputs.claude_cache }}
+          STORAGE_MAP_CLAUDE_RENDERER: ${{ inputs.exercise_claude_renderer }}
+          STORAGE_MAP_CLAUDE_STARTUP: ${{ inputs.trace_claude_startup }}
+        run: |
+          $parameters = @('-NoProfile', '-STA', '-File', '.\windows\Test-ClaudeWindowsRuleEvidence.ps1',
+            '-ProbeRuntime', '-CacheTarget', $env:STORAGE_MAP_CLAUDE_CACHE)
+          if ($env:STORAGE_MAP_CLAUDE_RENDERER -eq 'true') { $parameters += '-ExerciseShippedRenderer' }
+          if ($env:STORAGE_MAP_CLAUDE_STARTUP -eq 'true') { $parameters += '-TraceShippedStartup' }
+          & powershell.exe @parameters
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  electron-cache-evidence:
+    if: inputs.probe_electron
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Exercise the product live transaction with a regenerating Electron cache leaf
+        shell: powershell
+        run: powershell.exe -NoProfile -STA -File .\windows\Test-ElectronWindowsCacheEvidence.ps1
+
+  antigravity-rule-evidence:
+    if: inputs.probe_antigravity
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the signed installer and selected fixture evidence
+        shell: powershell
+        env:
+          STORAGE_MAP_ANTIGRAVITY_MODE: ${{ inputs.antigravity_mode }}
+        run: |
+          $probe = '.\windows\Test-AntigravityWindowsRuleEvidence.ps1'
+          switch ($env:STORAGE_MAP_ANTIGRAVITY_MODE) {
+            'Diagnostics' { powershell.exe -NoProfile -STA -File $probe -ProbeRuntime -StartupFileDiagnostics }
+            'Runtime' { powershell.exe -NoProfile -STA -File $probe -ProbeRuntime }
+            'Extract' { powershell.exe -NoProfile -STA -File $probe -VerifyFullExtraction }
+            'Inspect' { powershell.exe -NoProfile -STA -File $probe }
+            default { throw 'Unknown Antigravity verification mode.' }
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
