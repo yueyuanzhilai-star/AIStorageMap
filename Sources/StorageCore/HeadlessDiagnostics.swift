@@ -186,6 +186,7 @@ public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
         public let deduplicatedHardLinkCount: Int
         public let deduplicatedHardLinkBytes: Int64
         public let staleAllocatedBytes: Int64
+        public let ageSignal: String
         public let ageBreakdown: StorageAgeBreakdown?
         public let protectedAllocatedBytes: Int64
         public let needsVerificationAllocatedBytes: Int64
@@ -247,7 +248,7 @@ public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
 }
 
 public enum HeadlessReportFormatter {
-    public static let toolVersion = "0.39.0"
+    public static let toolVersion = "0.40.0"
     public static let accountingContract =
         "Read-only metadata scan. previewableEstimateAllocatedBytes is an unfreed preview estimate and never represents freed disk space."
 
@@ -499,6 +500,7 @@ public enum HeadlessReportFormatter {
                 deduplicatedHardLinkCount: report.totalDeduplicatedHardLinkCount,
                 deduplicatedHardLinkBytes: report.totalDeduplicatedHardLinkBytes,
                 staleAllocatedBytes: report.totalStaleAllocatedBytes,
+                ageSignal: StorageAgeBreakdown.ageSignalDescription,
                 ageBreakdown: report.totalAgeBreakdown.isEmpty ? nil : report.totalAgeBreakdown,
                 protectedAllocatedBytes: totalProtected,
                 needsVerificationAllocatedBytes: totalVerify,
@@ -609,7 +611,7 @@ public enum HeadlessReportFormatter {
             "| Logical File Size | \(humanBytes(payload.summary.totalLogicalBytes)) (\(payload.summary.totalLogicalBytes) B) |",
             "| Sparse / Compression Delta | \(humanBytes(payload.summary.sparseSavingsBytes)) |",
             "| Hard-Links Deduplicated | \(payload.summary.deduplicatedHardLinkCount) (\(humanBytes(payload.summary.deduplicatedHardLinkBytes))) |",
-            "| Stale Data (>= 30d, Read-Only) | \(humanBytes(payload.summary.staleAllocatedBytes)) |",
+            "| 30d+ Inactive (Read-Only · max mtime/atime) | \(humanBytes(payload.summary.staleAllocatedBytes)) |",
             "| Protected Data (Keep) | \(humanBytes(payload.summary.protectedAllocatedBytes)) |",
             "| Needs Verification | \(humanBytes(payload.summary.needsVerificationAllocatedBytes)) |",
             "| Previewable Estimate (Not Freed Yet) | \(humanBytes(payload.summary.previewableEstimateAllocatedBytes)) |",
@@ -619,7 +621,7 @@ public enum HeadlessReportFormatter {
 
         if let age = payload.summary.ageBreakdown, !age.isEmpty {
             lines.append("")
-            lines.append("## Data Age Stratification (Read-Only · mtime)")
+            lines.append("## Data Age Stratification (Read-Only · max mtime/atime)")
             lines.append("")
             lines.append("| Age Bucket | Allocated on Disk | Share |")
             lines.append("| --- | --- | --- |")
@@ -633,6 +635,10 @@ public enum HeadlessReportFormatter {
                 lines.append(
                     "| \(label) | \(humanBytes(bytes)) | \(String(format: "%.1f%%", sharePercent(part: bytes, whole: age.totalBytes))) |"
                 )
+            }
+            if payload.categories.contains(where: { $0.category == StorageCategory.models.rawValue && $0.allocatedBytes > 0 }) {
+                lines.append("")
+                lines.append("> **Note**: Uses `max(mtime, atime)` from `fstatat`. Immutable model weights are write-once and APFS updates `atime` lazily, so older daily-used models may still reflect download age.")
             }
         }
 

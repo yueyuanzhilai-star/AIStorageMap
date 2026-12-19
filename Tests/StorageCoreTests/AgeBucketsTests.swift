@@ -45,6 +45,46 @@ final class AgeBucketsTests: XCTestCase {
         XCTAssertFalse(breakdown.isEmpty)
     }
 
+    func testClassifyUsesMaxOfMtimeAndAtimeForDailyLoadedModels() {
+        let now: Int64 = 1_800_000_000
+        let oldDownload = now - 120 * 86_400
+        let loadedYesterday = now - 1 * 86_400
+        let loadedTwoWeeksAgo = now - 14 * 86_400
+        let olderAtime = now - 200 * 86_400
+
+        // Model downloaded 120 days ago but loaded yesterday should classify as .recent, not .cold.
+        XCTAssertEqual(
+            StorageAgeBreakdown.classify(mtimeSeconds: oldDownload, atimeSeconds: loadedYesterday, nowSeconds: now),
+            .recent
+        )
+        // Model downloaded 120 days ago and loaded 14 days ago should classify as .warm.
+        XCTAssertEqual(
+            StorageAgeBreakdown.classify(mtimeSeconds: oldDownload, atimeSeconds: loadedTwoWeeksAgo, nowSeconds: now),
+            .warm
+        )
+        // When atime is older than mtime, mtime wins.
+        XCTAssertEqual(
+            StorageAgeBreakdown.classify(mtimeSeconds: loadedYesterday, atimeSeconds: olderAtime, nowSeconds: now),
+            .recent
+        )
+        // When both mtime and atime are > 90d old, it remains .cold.
+        XCTAssertEqual(
+            StorageAgeBreakdown.classify(mtimeSeconds: oldDownload, atimeSeconds: olderAtime, nowSeconds: now),
+            .cold
+        )
+    }
+
+    func testModelWeightDominatedHeuristicAndScanReportFlag() {
+        let report = DemoStorageReport.make()
+        XCTAssertTrue(report.includesModelWeights)
+        let ollama = report.apps.first { $0.id == "ollama" }
+        let hf = report.apps.first { $0.id == "huggingface-cache" }
+        let cursor = report.apps.first { $0.id == "cursor" }
+        XCTAssertEqual(ollama?.isModelWeightDominated, true)
+        XCTAssertEqual(hf?.isModelWeightDominated, true)
+        XCTAssertEqual(cursor?.isModelWeightDominated, false)
+    }
+
     func testScannerBucketsRealFilesystemMtimes() throws {
         let root = try makeTempDir()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -129,8 +169,9 @@ final class AgeBucketsTests: XCTestCase {
         )
         XCTAssertEqual(jsonRes.exitCode, 0)
         let payload = try JSONDecoder().decode(HeadlessDiagnosticPayload.self, from: Data(jsonRes.stdout.utf8))
-        XCTAssertEqual(payload.toolVersion, "0.39.0")
+        XCTAssertEqual(payload.toolVersion, "0.40.0")
         XCTAssertEqual(payload.summary.freedBytes, 0)
+        XCTAssertEqual(payload.summary.ageSignal, "max(mtime, atime)")
         XCTAssertGreaterThan(payload.summary.staleAllocatedBytes, 0)
         XCTAssertEqual(payload.summary.ageBreakdown?.totalBytes, payload.summary.totalAllocatedBytes)
         XCTAssertEqual(payload.summary.ageBreakdown?.staleBytes, payload.summary.staleAllocatedBytes)
@@ -140,8 +181,9 @@ final class AgeBucketsTests: XCTestCase {
             executableName: "AIStorageMap"
         )
         XCTAssertEqual(mdRes.exitCode, 0)
-        XCTAssertTrue(mdRes.stdout.contains("## Data Age Stratification (Read-Only · mtime)"))
-        XCTAssertTrue(mdRes.stdout.contains("Stale Data (>= 30d, Read-Only)"))
+        XCTAssertTrue(mdRes.stdout.contains("## Data Age Stratification (Read-Only · max mtime/atime)"))
+        XCTAssertTrue(mdRes.stdout.contains("30d+ Inactive (Read-Only · max mtime/atime)"))
+        XCTAssertTrue(mdRes.stdout.contains("Immutable model weights are write-once"))
         XCTAssertTrue(mdRes.stdout.contains("Recent (< 7d)"))
         XCTAssertTrue(mdRes.stdout.contains("Cold (> 90d)"))
     }

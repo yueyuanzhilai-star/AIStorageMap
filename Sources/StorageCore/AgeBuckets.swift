@@ -17,6 +17,7 @@ public struct StorageAgeBreakdown: Codable, Equatable, Sendable {
     public static let sevenDaysSeconds: Int64 = 7 * 86_400
     public static let thirtyDaysSeconds: Int64 = 30 * 86_400
     public static let ninetyDaysSeconds: Int64 = 90 * 86_400
+    public static let ageSignalDescription = "max(mtime, atime)"
 
     public let recentBytes: Int64
     public let warmBytes: Int64
@@ -36,7 +37,7 @@ public struct StorageAgeBreakdown: Codable, Equatable, Sendable {
         Self.safeAdd(Self.safeAdd(recentBytes, warmBytes), Self.safeAdd(coolBytes, coldBytes))
     }
 
-    /// Bytes untouched for 30 days or longer (`30–90d` + `>90d`).
+    /// Bytes with no recorded modification or access for 30 days or longer (`30–90d` + `>90d`).
     public var staleBytes: Int64 {
         Self.safeAdd(coolBytes, coldBytes)
     }
@@ -70,6 +71,13 @@ public struct StorageAgeBreakdown: Codable, Equatable, Sendable {
         if age < thirtyDaysSeconds { return .warm }
         if age < ninetyDaysSeconds { return .cool }
         return .cold
+    }
+
+    /// Classifies a file by its latest observed activity timestamp `max(mtimeSeconds, atimeSeconds)`.
+    /// Immutable model weights are write-once, so factoring in `atime` from the existing `fstatat` call
+    /// avoids labeling recently loaded models as cold whenever APFS updates `atime`.
+    public static func classify(mtimeSeconds: Int64, atimeSeconds: Int64, nowSeconds: Int64) -> StorageAgeBucket {
+        classify(mtimeSeconds: max(mtimeSeconds, atimeSeconds), nowSeconds: nowSeconds)
     }
 
     public func adding(_ bytes: Int64, bucket: StorageAgeBucket) -> StorageAgeBreakdown {

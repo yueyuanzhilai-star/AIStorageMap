@@ -76,7 +76,7 @@ final class SnapshotDiffTests: XCTestCase {
         XCTAssertEqual(result.exitCode, 0)
         let data = try XCTUnwrap(result.stdout.data(using: .utf8))
         let payload = try JSONDecoder().decode(HeadlessDiagnosticPayload.self, from: data)
-        XCTAssertEqual(payload.toolVersion, "0.39.0")
+        XCTAssertEqual(payload.toolVersion, "0.40.0")
         XCTAssertEqual(payload.summary.freedBytes, 0)
         let diff = try XCTUnwrap(payload.snapshotDiff)
         XCTAssertEqual(diff.elapsedDays, 7)

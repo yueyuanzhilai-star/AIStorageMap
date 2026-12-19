@@ -642,8 +642,6 @@
 "Compare any two saved daily snapshots to see which AI tool grew the most." = "저장된 일별 스냅샷 두 개를 비교해 가장 많이 증가한 AI 도구를 확인합니다.";
 
 /* Data Age & Staleness (Read-Only) */
-"Data Age (mtime)" = "데이터 경과 기간 (mtime)";
-"Stale (30d+): %@" = "30일 이상 미사용: %@";
 "< 7d" = "7일 미만";
 "7–30d" = "7–30일";
 "30–90d" = "30–90일";
@@ -652,8 +650,6 @@
 "Warm (7–30d)" = "근래 (7–30일)";
 "Cool (30–90d)" = "오래됨 (30–90일)";
 "Cold (> 90d)" = "휴면 (90일 초과)";
-"Data Age & Staleness (Read-Only)" = "데이터 경과 기간 및 노후도 (읽기 전용)";
-"Grouped by file modification time (mtime) on disk blocks. Informational only — never changes protection rules." = "파일 수정 시간(mtime)을 기준으로 실제 할당된 디스크 블록을 분류합니다. 참고용이며 보호 규칙을 변경하지 않습니다.";
 
 /* Model Layer Inspector (Read-Only) */
 "Model Layer Audit (Read-Only)" = "모델 레이어 감사 (읽기 전용)";
@@ -674,3 +670,12 @@
 "Copy" = "복사";
 "Copied" = "복사됨";
 "No local model store found at default path." = "기본 경로에서 로컬 모델 저장소를 찾을 수 없습니다.";
+
+/* Activity-Aware Data Age (max mtime/atime) */
+"Data Age (Last Activity)" = "데이터 경과 기간(최근 활동)";
+"30d+ Inactive: %@" = "30일 이상 비활성: %@";
+"30d+ On Disk: %@" = "디스크 보관 30일+: %@";
+"Data Age on Disk (Read-Only)" = "디스크 보관 기간(읽기 전용)";
+"Data Age & Activity (Read-Only)" = "데이터 경과 기간 및 활동(읽기 전용)";
+"Uses latest file activity (max of mtime/atime). Model weights are write-once and APFS updates access time lazily — a daily-used model may still show its download age. Informational only." = "최신 파일 활동 시각(mtime/atime 중 최신값)을 사용합니다. 모델 가중치는 한 번만 기록되고 APFS가 접근 시각을 지연 갱신하므로 매일 불러오는 모델도 다운로드 경과 기간으로 표시될 수 있습니다. 참고용입니다.";
+"Grouped by latest file activity (max of mtime/atime) on disk blocks. Informational only — never changes protection rules." = "할당된 디스크 블록의 최신 파일 활동 시각(mtime/atime 중 최신값) 기준으로 분류합니다. 참고용이며 보호 규칙을 변경하지 않습니다.";

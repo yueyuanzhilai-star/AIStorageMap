@@ -642,8 +642,6 @@
 "Compare any two saved daily snapshots to see which AI tool grew the most." = "Vergleichen Sie zwei gespeicherte tägliche Snapshots, um zu sehen, welches KI-Tool am stärksten gewachsen ist.";
 
 /* Data Age & Staleness (Read-Only) */
-"Data Age (mtime)" = "Datenalter (mtime)";
-"Stale (30d+): %@" = "Alt (30T+): %@";
 "< 7d" = "< 7T";
 "7–30d" = "7–30T";
 "30–90d" = "30–90T";
@@ -652,8 +650,6 @@
 "Warm (7–30d)" = "Warm (7–30T)";
 "Cool (30–90d)" = "Älter (30–90T)";
 "Cold (> 90d)" = "Kalt (> 90T)";
-"Data Age & Staleness (Read-Only)" = "Datenalter & Inaktivität (Nur Lesen)";
-"Grouped by file modification time (mtime) on disk blocks. Informational only — never changes protection rules." = "Nach Datei-Änderungszeit (mtime) auf belegten Blöcken gruppiert. Nur zur Information — ändert keine Schutzregeln.";
 
 /* Model Layer Inspector (Read-Only) */
 "Model Layer Audit (Read-Only)" = "Modellschicht-Prüfung (Nur Lesen)";
@@ -674,3 +670,12 @@
 "Copy" = "Kopieren";
 "Copied" = "Kopiert";
 "No local model store found at default path." = "Kein lokaler Modellspeicher am Standardpfad gefunden.";
+
+/* Activity-Aware Data Age (max mtime/atime) */
+"Data Age (Last Activity)" = "Datenalter (Letzte Aktivität)";
+"30d+ Inactive: %@" = "30 T.+ inaktiv: %@";
+"30d+ On Disk: %@" = "30 T.+ auf Disk: %@";
+"Data Age on Disk (Read-Only)" = "Alter auf Datenträger (Nur Lesen)";
+"Data Age & Activity (Read-Only)" = "Datenalter & Aktivität (Nur Lesen)";
+"Uses latest file activity (max of mtime/atime). Model weights are write-once and APFS updates access time lazily — a daily-used model may still show its download age. Informational only." = "Nutzt die letzte Dateiaktivität (Max aus mtime/atime). Modellgewichte werden nur einmal geschrieben und APFS aktualisiert atime verzögert — täglich genutzte Modelle zeigen ggf. ihr Download-Alter. Nur zur Information.";
+"Grouped by latest file activity (max of mtime/atime) on disk blocks. Informational only — never changes protection rules." = "Gruppiert nach letzter Dateiaktivität (Max aus mtime/atime) auf belegten Blöcken. Nur zur Information — ändert nie Schutzregeln.";

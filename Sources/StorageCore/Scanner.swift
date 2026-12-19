@@ -247,6 +247,15 @@ public struct AppUsage: Codable, Sendable {
         effectiveAgeBreakdown.staleBytes
     }
 
+    /// True when immutable local model weights represent at least half of this tool's allocated disk blocks.
+    public var isModelWeightDominated: Bool {
+        guard allocatedBytes > 0 else { return false }
+        let modelBytes = categories
+            .filter { $0.category == .models }
+            .reduce(Int64(0)) { saturatedSum($0, $1.allocatedBytes) }
+        return Double(modelBytes) / Double(allocatedBytes) >= 0.50
+    }
+
     /// Unallocated logical space (e.g. sparse VM disk images or APFS compression).
     public var sparseSavingsBytes: Int64 {
         max(0, bytes - allocatedBytes)
@@ -326,6 +335,12 @@ public struct ScanReport: Codable, Sendable {
 
     public var totalStaleAllocatedBytes: Int64 {
         totalAgeBreakdown.staleBytes
+    }
+
+    public var includesModelWeights: Bool {
+        apps.contains { app in
+            app.categories.contains { $0.category == .models && $0.allocatedBytes > 0 }
+        }
     }
 }
 
@@ -491,7 +506,11 @@ private struct LocationMeasurement {
         let (blockBytes, overflow) = max(0, info.st_blocks).multipliedReportingOverflow(by: 512)
         let allocated = overflow ? Int64.max : blockBytes
         if allocated > 0 {
-            let bucket = StorageAgeBreakdown.classify(mtimeSeconds: Int64(info.st_mtimespec.tv_sec), nowSeconds: nowSeconds)
+            let bucket = StorageAgeBreakdown.classify(
+                mtimeSeconds: Int64(info.st_mtimespec.tv_sec),
+                atimeSeconds: Int64(info.st_atimespec.tv_sec),
+                nowSeconds: nowSeconds
+            )
             ageBreakdown = ageBreakdown.adding(allocated, bucket: bucket)
         }
     }

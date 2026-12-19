@@ -1424,7 +1424,10 @@ struct AppStorageDetailView: View {
                     DiskBlockAccountingCard(app: app)
                 }
                 if app.status != .notScanned, !app.effectiveAgeBreakdown.isEmpty {
-                    StorageAgeBreakdownCard(breakdown: app.effectiveAgeBreakdown)
+                    StorageAgeBreakdownCard(
+                        breakdown: app.effectiveAgeBreakdown,
+                        isModelWeightDominated: app.isModelWeightDominated
+                    )
                 }
                 if app.status != .notScanned, ModelLayerAuditor.supportsModelLayerInspector(appID: app.id) {
                     ModelLayerInspectorCard(appID: app.id, isDemoMode: isDemoMode)
@@ -2670,12 +2673,12 @@ private struct StorageAgeBreakdownStrip: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(StorageTheme.accent)
                     .accessibilityHidden(true)
-                Text(L10n.text("Data Age (mtime)"))
+                Text(L10n.text("Data Age (Last Activity)"))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(StorageTheme.ink)
                 Spacer(minLength: 6)
                 if breakdown.staleBytes > 0 {
-                    Text(L10n.text("Stale (30d+): %@", storageSize(breakdown.staleBytes)))
+                    Text(L10n.text("30d+ Inactive: %@", storageSize(breakdown.staleBytes)))
                         .font(.caption2.weight(.semibold))
                         .monospacedDigit()
                         .foregroundStyle(StorageTheme.warning)
@@ -2723,24 +2726,31 @@ private struct StorageAgeBreakdownStrip: View {
 
 private struct StorageAgeBreakdownCard: View {
     let breakdown: StorageAgeBreakdown
+    let isModelWeightDominated: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 StorageGlyph(symbol: "clock.arrow.circlepath", tint: StorageTheme.accent, size: 30)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.text("Data Age & Staleness (Read-Only)"))
+                    Text(isModelWeightDominated
+                         ? L10n.text("Data Age on Disk (Read-Only)")
+                         : L10n.text("Data Age & Activity (Read-Only)"))
                         .font(.callout.weight(.semibold))
                         .foregroundStyle(StorageTheme.ink)
                         .accessibilityAddTraits(.isHeader)
-                    Text(L10n.text("Grouped by file modification time (mtime) on disk blocks. Informational only — never changes protection rules."))
+                    Text(isModelWeightDominated
+                         ? L10n.text("Uses latest file activity (max of mtime/atime). Model weights are write-once and APFS updates access time lazily — a daily-used model may still show its download age. Informational only.")
+                         : L10n.text("Grouped by latest file activity (max of mtime/atime) on disk blocks. Informational only — never changes protection rules."))
                         .font(.caption)
                         .foregroundStyle(StorageTheme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 6)
                 if breakdown.staleBytes > 0 {
-                    Text(L10n.text("Stale (30d+): %@", storageSize(breakdown.staleBytes)))
+                    Text(isModelWeightDominated
+                         ? L10n.text("30d+ On Disk: %@", storageSize(breakdown.staleBytes))
+                         : L10n.text("30d+ Inactive: %@", storageSize(breakdown.staleBytes)))
                         .font(.caption2.weight(.semibold))
                         .monospacedDigit()
                         .foregroundStyle(StorageTheme.warning)

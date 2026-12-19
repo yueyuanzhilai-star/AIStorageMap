@@ -2,6 +2,13 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.40.0 (Build 43)
+
+- **Activity-Aware Data Age (`max(mtime, atime)`) & Immutable Model Weight Clarity**: Fixed a false-positive staleness pitfall where immutable local model weights (e.g. Ollama GGUF blobs, Hugging Face `.safetensors` files) downloaded months ago but loaded daily for inference still appeared as `Stale (30d+)` / `Cold (> 90d)` under `mtime`-only bucketing:
+  - **Zero-Syscall `max(mtime, atime)` Classification (`Sources/StorageCore/AgeBuckets.swift` & `Scanner.swift`)**: Added `StorageAgeBreakdown.classify(mtimeSeconds:atimeSeconds:nowSeconds:)` and wired `Scanner.swift` to take `max(st_mtimespec, st_atimespec)` directly from the existing `fstatat(AT_SYMLINK_NOFOLLOW)` struct with zero extra syscalls. Added `AppUsage.isModelWeightDominated` (`>= 50%` `.models` disk blocks) and `ScanReport.includesModelWeights`.
+  - **Honest Model-vs-Cache UI & CLI Copy (`StorageScreens.swift` & `HeadlessDiagnostics.swift`)**: Updated Overview and Detail age cards to surface **Data Age (Last Activity)** / **30d+ Inactive**, and automatically switch model-weight-dominated apps (Ollama, Hugging Face Cache, LM Studio) to **Data Age on Disk (Read-Only)** / **30d+ On Disk** with an explicit note explaining that model weights are write-once and APFS updates `atime` lazily. Exposed `ageSignal: "max(mtime, atime)"` in `--json` and updated `--markdown` stratification headers & APFS model-weight notes (`freedBytes: 0`).
+- **9-Language Localization & Unit Tests**: Aligned all 9 built-in locales (`668` verified strings per language) and added 2 new tests in `Tests/StorageCoreTests/AgeBucketsTests.swift` covering daily-loaded old models (`max(mtime, atime)`) and `isModelWeightDominated` heuristics (`272` total isolated tests).
+
 ## 0.39.0 (Build 42)
 
 - **Desktop Read-Only Model Layers Inspector UI (`Ollama` & `Hugging Face Hub`)**: Surfaced the POSIX `ModelLayerAuditor` engine directly inside macOS SwiftUI App Storage Detail views (`Sources/StorageMapApp/ModelLayerInspectorCard.swift` & `StorageScreens.swift`) so developers can inspect orphaned weights and detached snapshots visually without dropping to the terminal:

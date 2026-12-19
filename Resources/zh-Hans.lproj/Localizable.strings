@@ -642,8 +642,6 @@
 "Compare any two saved daily snapshots to see which AI tool grew the most." = "对比任意两份每日本地快照，一眼看出哪款 AI 工具增长最多。";
 
 /* Data Age & Staleness (Read-Only) */
-"Data Age (mtime)" = "数据冷热分层（修改时间）";
-"Stale (30d+): %@" = "超过 30 天未动：%@";
 "< 7d" = "7 天内";
 "7–30d" = "7–30 天";
 "30–90d" = "30–90 天";
@@ -652,8 +650,6 @@
 "Warm (7–30d)" = "近期（7–30 天）";
 "Cool (30–90d)" = "陈旧（30–90 天）";
 "Cold (> 90d)" = "沉睡（90 天以上）";
-"Data Age & Staleness (Read-Only)" = "数据冷热分层与陈旧度（只读）";
-"Grouped by file modification time (mtime) on disk blocks. Informational only — never changes protection rules." = "按文件修改时间（mtime）统计实际占用磁盘块。仅作参考，绝不改变保护策略。";
 
 /* Model Layer Inspector (Read-Only) */
 "Model Layer Audit (Read-Only)" = "模型层审计（只读）";
@@ -674,3 +670,12 @@
 "Copy" = "复制";
 "Copied" = "已复制";
 "No local model store found at default path." = "默认路径下未发现本地模型存储目录。";
+
+/* Activity-Aware Data Age (max mtime/atime) */
+"Data Age (Last Activity)" = "数据账龄（最近活动）";
+"30d+ Inactive: %@" = "30 天以上未活动：%@";
+"30d+ On Disk: %@" = "存盘超 30 天：%@";
+"Data Age on Disk (Read-Only)" = "磁盘存盘账龄（只读）";
+"Data Age & Activity (Read-Only)" = "数据账龄与活跃度（只读）";
+"Uses latest file activity (max of mtime/atime). Model weights are write-once and APFS updates access time lazily — a daily-used model may still show its download age. Informational only." = "按文件最近活动时间（mtime/atime 取较新值）统计。模型权重写入一次且 APFS 延迟更新访问时间，每日加载的模型仍可能显示下载账龄，仅供参考。";
+"Grouped by latest file activity (max of mtime/atime) on disk blocks. Informational only — never changes protection rules." = "按实际占盘块的文件最近活动时间（mtime/atime 取较新值）分层。仅供参考，绝不改变保护规则。";
