@@ -208,6 +208,7 @@ public struct AppDiscovery: Sendable {
                 guard let bundleID = rule.bundleID, found[bundleID] == nil else { continue }
                 for name in rule.bundleNames {
                     let url = folder.appendingPathComponent(name, isDirectory: true)
+                    guard FileManager.default.fileExists(atPath: url.path) else { continue }
                     if let bundle = Bundle(url: url), bundle.bundleIdentifier == bundleID {
                         found[bundleID] = bundle
                         break
