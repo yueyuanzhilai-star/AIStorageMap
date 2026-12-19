@@ -185,6 +185,8 @@ public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
         public let sparseSavingsBytes: Int64
         public let deduplicatedHardLinkCount: Int
         public let deduplicatedHardLinkBytes: Int64
+        public let staleAllocatedBytes: Int64
+        public let ageBreakdown: StorageAgeBreakdown?
         public let protectedAllocatedBytes: Int64
         public let needsVerificationAllocatedBytes: Int64
         public let previewableEstimateAllocatedBytes: Int64
@@ -220,6 +222,8 @@ public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
         public let allocatedBytes: Int64
         public let logicalBytes: Int64
         public let sparseSavingsBytes: Int64
+        public let staleAllocatedBytes: Int64
+        public let ageBreakdown: StorageAgeBreakdown?
         public let protectedAllocatedBytes: Int64
         public let previewableEstimateAllocatedBytes: Int64
         public let needsVerificationAllocatedBytes: Int64
@@ -243,7 +247,7 @@ public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
 }
 
 public enum HeadlessReportFormatter {
-    public static let toolVersion = "0.37.0"
+    public static let toolVersion = "0.38.0"
     public static let accountingContract =
         "Read-only metadata scan. previewableEstimateAllocatedBytes is an unfreed preview estimate and never represents freed disk space."
 
@@ -452,6 +456,8 @@ public enum HeadlessReportFormatter {
                     allocatedBytes: app.allocatedBytes,
                     logicalBytes: app.bytes,
                     sparseSavingsBytes: sparseDelta,
+                    staleAllocatedBytes: app.staleAllocatedBytes,
+                    ageBreakdown: app.effectiveAgeBreakdown.isEmpty ? nil : app.effectiveAgeBreakdown,
                     protectedAllocatedBytes: appProtected,
                     previewableEstimateAllocatedBytes: appPreviewable,
                     needsVerificationAllocatedBytes: appVerify,
@@ -492,6 +498,8 @@ public enum HeadlessReportFormatter {
                 sparseSavingsBytes: totalSparse,
                 deduplicatedHardLinkCount: report.totalDeduplicatedHardLinkCount,
                 deduplicatedHardLinkBytes: report.totalDeduplicatedHardLinkBytes,
+                staleAllocatedBytes: report.totalStaleAllocatedBytes,
+                ageBreakdown: report.totalAgeBreakdown.isEmpty ? nil : report.totalAgeBreakdown,
                 protectedAllocatedBytes: totalProtected,
                 needsVerificationAllocatedBytes: totalVerify,
                 previewableEstimateAllocatedBytes: totalPreviewable,
@@ -601,12 +609,32 @@ public enum HeadlessReportFormatter {
             "| Logical File Size | \(humanBytes(payload.summary.totalLogicalBytes)) (\(payload.summary.totalLogicalBytes) B) |",
             "| Sparse / Compression Delta | \(humanBytes(payload.summary.sparseSavingsBytes)) |",
             "| Hard-Links Deduplicated | \(payload.summary.deduplicatedHardLinkCount) (\(humanBytes(payload.summary.deduplicatedHardLinkBytes))) |",
+            "| Stale Data (>= 30d, Read-Only) | \(humanBytes(payload.summary.staleAllocatedBytes)) |",
             "| Protected Data (Keep) | \(humanBytes(payload.summary.protectedAllocatedBytes)) |",
             "| Needs Verification | \(humanBytes(payload.summary.needsVerificationAllocatedBytes)) |",
             "| Previewable Estimate (Not Freed Yet) | \(humanBytes(payload.summary.previewableEstimateAllocatedBytes)) |",
             "| Freed Disk Space | 0 B (read-only scan) |",
             "| Scan Duration | \(String(format: "%.3f s", payload.summary.elapsedSeconds)) |"
         ]
+
+        if let age = payload.summary.ageBreakdown, !age.isEmpty {
+            lines.append("")
+            lines.append("## Data Age Stratification (Read-Only · mtime)")
+            lines.append("")
+            lines.append("| Age Bucket | Allocated on Disk | Share |")
+            lines.append("| --- | --- | --- |")
+            let bucketRows: [(String, Int64)] = [
+                ("Recent (< 7d)", age.recentBytes),
+                ("Warm (7–30d)", age.warmBytes),
+                ("Cool (30–90d)", age.coolBytes),
+                ("Cold (> 90d)", age.coldBytes)
+            ]
+            for (label, bytes) in bucketRows {
+                lines.append(
+                    "| \(label) | \(humanBytes(bytes)) | \(String(format: "%.1f%%", sharePercent(part: bytes, whole: age.totalBytes))) |"
+                )
+            }
+        }
 
         if !payload.categories.isEmpty {
             lines.append("")

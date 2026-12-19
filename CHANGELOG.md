@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.38.0 (Build 41)
+
+- **Read-Only Stale Age Buckets & Cold-Data Heat Stratification (`mtime` `<7d` / `7–30d` / `30–90d` / `>90d`)**: Benchmarked `tw93/Mole` (7-day active/recent protection window), `vyrti/cleaner`, and `lemehmet/ccdu` (`mtime` staleness stratification) to help developers spot dormant models and untouched caches without adding a single extra syscall:
+  - **Zero-Syscall Age Engine (`Sources/StorageCore/AgeBuckets.swift` & `Scanner.swift`)**: Added `StorageAgeBucket` (`.recent` `<7d`, `.warm` `7–30d`, `.cool` `30–90d`, `.cold` `>90d`) and `StorageAgeBreakdown` weighted by allocated disk blocks (`st_blocks * 512`) directly from the existing `fstatat(AT_SYMLINK_NOFOLLOW)` pass, preserving 100% Codable backward compatibility with older saved reports. Stale age is strictly informational and never overrides safety or protection tiers.
+  - **Demo Mode & SwiftUI Heat Visualization (`DemoStorageReport.swift` & `StorageScreens.swift`)**: Populated deterministic, category-realistic `ageBreakdown` distributions in Demo Mode and added a compact 4-segment `StorageAgeBreakdownStrip` on the Storage Overview dashboard plus a full `StorageAgeBreakdownCard` on App Storage Detail views with a `Stale (30d+)` pill and VoiceOver accessibility labels.
+  - **Headless CLI Age Stratification (`Sources/StorageCore/HeadlessDiagnostics.swift`)**: Exposed `staleAllocatedBytes` and `ageBreakdown` in `--json` (`summary` & `apps`) and added a `Stale Data (>= 30d, Read-Only)` summary row plus `## Data Age Stratification (Read-Only · mtime)` table in `--markdown` while keeping `freedBytes: 0`.
+- **9-Language Localization & Unit Tests**: Added 12 new localized strings across all 9 built-in locales (`647` verified strings per language) and added `Tests/StorageCoreTests/AgeBucketsTests.swift` covering real filesystem `utimes` mtime bucketing, Codable legacy decoding, Demo Mode totals parity, and CLI `--demo --json` / `--markdown` output (`266` total isolated tests).
+
 ## 0.37.0 (Build 40)
 
 - **Local Metadata Snapshot Diff (`--diff` & Interactive Trends Diff) + 25-Tool History Fix**: Benchmarked open-source disk snapshot diff workflows (`ncdu-compare`, `ncdu-diff`, `gdu`) to let developers see in one glance which AI tool grew the most over any timeframe:

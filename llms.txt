@@ -52,6 +52,8 @@ swift run storage-map-check --markdown --model-layers --diff --top 10
 - `summary.sparseSavingsBytes` — Unallocated sparse/compressed delta (`max(0, logical - allocated)`).
 - `summary.deduplicatedHardLinkCount` — Count of duplicate hard-link directory entries (`st_nlink > 1`) skipped to prevent double-counting.
 - `summary.deduplicatedHardLinkBytes` — Total bytes avoided from double-counting across deduplicated hard-link entries.
+- `summary.staleAllocatedBytes` — Read-only allocated bytes untouched for 30 days or longer (`30–90d` + `>90d`, informational only).
+- `summary.ageBreakdown` — Read-only `mtime` heat stratification (`recentBytes` `<7d`, `warmBytes` `7–30d`, `coolBytes` `30–90d`, `coldBytes` `>90d`) weighted by allocated disk blocks.
 - `summary.protectedAllocatedBytes` — Bytes marked **Keep** (agent transcripts, sessions, models, VM bundles, credentials/state).
 - `summary.previewableEstimateAllocatedBytes` — Bytes matching triple-gated verified cache rules (requires interactive preview in the desktop app while target app is closed).
 - `summary.needsVerificationAllocatedBytes` — Read-only caches/logs without an active verified cleanup rule.

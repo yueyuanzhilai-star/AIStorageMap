@@ -586,6 +586,12 @@ struct StorageOverviewView: View {
                         compact: compact
                     )
                 }
+                if !report.totalAgeBreakdown.isEmpty {
+                    StorageAgeBreakdownStrip(
+                        breakdown: report.totalAgeBreakdown,
+                        compact: compact
+                    )
+                }
             }
 
             if let largest = positive.first {
@@ -1416,6 +1422,9 @@ struct AppStorageDetailView: View {
                 safetyNotice
                 if app.status != .notScanned, (app.hasSignificantSparseSavings || app.effectiveDeduplicatedHardLinkCount > 0) {
                     DiskBlockAccountingCard(app: app)
+                }
+                if app.status != .notScanned, !app.effectiveAgeBreakdown.isEmpty {
+                    StorageAgeBreakdownCard(breakdown: app.effectiveAgeBreakdown)
                 }
                 reviewWorkspace(items)
                 coworkStorage(items)
@@ -2590,6 +2599,183 @@ private struct SparseLocationComparisonBar: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(StorageTheme.raised, in: shape)
         .accessibilityElement(children: .combine)
+    }
+}
+
+
+private func ageBucketTint(_ bucket: StorageAgeBucket) -> Color {
+    switch bucket {
+    case .recent: StorageTheme.accent
+    case .warm: StorageTheme.success
+    case .cool: StorageTheme.warning
+    case .cold: StorageTheme.muted
+    }
+}
+
+private func ageBucketShortLabel(_ bucket: StorageAgeBucket) -> String {
+    switch bucket {
+    case .recent: L10n.text("< 7d")
+    case .warm: L10n.text("7–30d")
+    case .cool: L10n.text("30–90d")
+    case .cold: L10n.text("> 90d")
+    }
+}
+
+private func ageBucketLongLabel(_ bucket: StorageAgeBucket) -> String {
+    switch bucket {
+    case .recent: L10n.text("Recent (< 7d)")
+    case .warm: L10n.text("Warm (7–30d)")
+    case .cool: L10n.text("Cool (30–90d)")
+    case .cold: L10n.text("Cold (> 90d)")
+    }
+}
+
+private struct StorageAgeSegmentedBar: View {
+    let breakdown: StorageAgeBreakdown
+    let height: CGFloat
+
+    var body: some View {
+        let active = StorageAgeBucket.allCases.filter { breakdown.bytes(for: $0) > 0 }
+        let total = max(Double(breakdown.totalBytes), 1)
+        GeometryReader { geometry in
+            let spacing: CGFloat = active.count > 1 ? 2 : 0
+            let usable = max(geometry.size.width - spacing * CGFloat(max(active.count - 1, 0)), 1)
+            HStack(spacing: spacing) {
+                ForEach(active, id: \.self) { bucket in
+                    let fraction = Double(breakdown.bytes(for: bucket)) / total
+                    Capsule()
+                        .fill(ageBucketTint(bucket))
+                        .frame(width: max(3, usable * CGFloat(fraction)), height: height)
+                }
+            }
+        }
+        .frame(height: height)
+        .background(StorageTheme.border.opacity(0.45), in: Capsule())
+        .accessibilityHidden(true)
+    }
+}
+
+private struct StorageAgeBreakdownStrip: View {
+    let breakdown: StorageAgeBreakdown
+    let compact: Bool
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
+                Image(systemName: "clock.arrow.circlepath")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(StorageTheme.accent)
+                    .accessibilityHidden(true)
+                Text(L10n.text("Data Age (mtime)"))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(StorageTheme.ink)
+                Spacer(minLength: 6)
+                if breakdown.staleBytes > 0 {
+                    Text(L10n.text("Stale (30d+): %@", storageSize(breakdown.staleBytes)))
+                        .font(.caption2.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(StorageTheme.warning)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(StorageTheme.warning.opacity(0.13), in: Capsule())
+                }
+            }
+
+            StorageAgeSegmentedBar(breakdown: breakdown, height: 6)
+
+            let columns = compact
+                ? [GridItem(.flexible()), GridItem(.flexible())]
+                : [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())]
+            LazyVGrid(columns: columns, alignment: .leading, spacing: 6) {
+                ForEach(StorageAgeBucket.allCases, id: \.self) { bucket in
+                    HStack(spacing: 5) {
+                        Circle()
+                            .fill(ageBucketTint(bucket))
+                            .frame(width: 6.5, height: 6.5)
+                            .accessibilityHidden(true)
+                        Text(ageBucketShortLabel(bucket))
+                            .font(.caption2)
+                            .foregroundStyle(StorageTheme.muted)
+                        Spacer(minLength: 2)
+                        Text(storageSize(breakdown.bytes(for: bucket)))
+                            .font(.caption2.monospacedDigit().weight(.semibold))
+                            .foregroundStyle(StorageTheme.ink)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(StorageTheme.raised.opacity(0.72), in: shape)
+        .overlay {
+            shape.strokeBorder(StorageTheme.border.opacity(0.8), lineWidth: 0.9)
+                .allowsHitTesting(false)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("overview-age-breakdown")
+    }
+}
+
+private struct StorageAgeBreakdownCard: View {
+    let breakdown: StorageAgeBreakdown
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                StorageGlyph(symbol: "clock.arrow.circlepath", tint: StorageTheme.accent, size: 30)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L10n.text("Data Age & Staleness (Read-Only)"))
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(StorageTheme.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(L10n.text("Grouped by file modification time (mtime) on disk blocks. Informational only — never changes protection rules."))
+                        .font(.caption)
+                        .foregroundStyle(StorageTheme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 6)
+                if breakdown.staleBytes > 0 {
+                    Text(L10n.text("Stale (30d+): %@", storageSize(breakdown.staleBytes)))
+                        .font(.caption2.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(StorageTheme.warning)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(StorageTheme.warning.opacity(0.13), in: Capsule())
+                }
+            }
+
+            StorageAgeSegmentedBar(breakdown: breakdown, height: 7)
+
+            HStack(spacing: 12) {
+                ForEach(StorageAgeBucket.allCases, id: \.self) { bucket in
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 4) {
+                            Circle()
+                                .fill(ageBucketTint(bucket))
+                                .frame(width: 6.5, height: 6.5)
+                                .accessibilityHidden(true)
+                            Text(ageBucketLongLabel(bucket))
+                                .font(.caption2)
+                                .foregroundStyle(StorageTheme.muted)
+                                .lineLimit(1)
+                        }
+                        Text(storageSize(breakdown.bytes(for: bucket)))
+                            .font(.callout.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(StorageTheme.ink)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .storagePanel()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("app-age-breakdown")
     }
 }
 

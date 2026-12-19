@@ -640,3 +640,17 @@
 "%lld days" = "%lld日間";
 "Added: %1$lld · Removed: %2$lld" = "追加: %1$lld · 削除: %2$lld";
 "Compare any two saved daily snapshots to see which AI tool grew the most." = "保存済みの日次スナップショット2件を比較し、最も増加したAIツールを確認します。";
+
+/* Data Age & Staleness (Read-Only) */
+"Data Age (mtime)" = "データ経過期間 (mtime)";
+"Stale (30d+): %@" = "30日以上未更新: %@";
+"< 7d" = "7日未満";
+"7–30d" = "7–30日";
+"30–90d" = "30–90日";
+"> 90d" = "90日超";
+"Recent (< 7d)" = "最近 (7日未満)";
+"Warm (7–30d)" = "やや前 (7–30日)";
+"Cool (30–90d)" = "古い (30–90日)";
+"Cold (> 90d)" = "休眠 (90日超)";
+"Data Age & Staleness (Read-Only)" = "データ経過期間と古さ（読み取り専用）";
+"Grouped by file modification time (mtime) on disk blocks. Informational only — never changes protection rules." = "ファイルの更新日時（mtime）別に割り当てブロックを集計します。参考情報のみで、保護ルールは変更しません。";

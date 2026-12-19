@@ -174,6 +174,33 @@ public enum DemoStorageReport {
         indexedShader: Bool? = nil
     ) -> LocationUsage {
         let logical = logicalGib.map(gib) ?? Int64((Double(allocatedBytes) * 0.985).rounded())
+        let age: StorageAgeBreakdown
+        switch category {
+        case .models:
+            let recent = Int64(Double(allocatedBytes) * 0.20)
+            let warm = Int64(Double(allocatedBytes) * 0.25)
+            let cool = Int64(Double(allocatedBytes) * 0.25)
+            let cold = max(0, allocatedBytes - recent - warm - cool)
+            age = StorageAgeBreakdown(recentBytes: recent, warmBytes: warm, coolBytes: cool, coldBytes: cold)
+        case .cache:
+            let recent = Int64(Double(allocatedBytes) * 0.55)
+            let warm = Int64(Double(allocatedBytes) * 0.25)
+            let cool = Int64(Double(allocatedBytes) * 0.15)
+            let cold = max(0, allocatedBytes - recent - warm - cool)
+            age = StorageAgeBreakdown(recentBytes: recent, warmBytes: warm, coolBytes: cool, coldBytes: cold)
+        case .logs:
+            let recent = Int64(Double(allocatedBytes) * 0.35)
+            let warm = Int64(Double(allocatedBytes) * 0.30)
+            let cool = Int64(Double(allocatedBytes) * 0.20)
+            let cold = max(0, allocatedBytes - recent - warm - cool)
+            age = StorageAgeBreakdown(recentBytes: recent, warmBytes: warm, coolBytes: cool, coldBytes: cold)
+        default:
+            let recent = Int64(Double(allocatedBytes) * 0.65)
+            let warm = Int64(Double(allocatedBytes) * 0.20)
+            let cool = Int64(Double(allocatedBytes) * 0.10)
+            let cold = max(0, allocatedBytes - recent - warm - cool)
+            age = StorageAgeBreakdown(recentBytes: recent, warmBytes: warm, coolBytes: cool, coldBytes: cold)
+        }
         return LocationUsage(
             path: demoHomePath + "/" + relativePath,
             category: category,
@@ -187,7 +214,8 @@ public enum DemoStorageReport {
             containsCompiledWasmEntries: relativePath.hasSuffix("/wasm") ? compiledEntries : nil,
             containsCompiledCacheEntries: compiledEntries,
             hasIndexedShaderData: indexedShader,
-            isDesktopLeftoverRoot: false
+            isDesktopLeftoverRoot: false,
+            ageBreakdown: age
         )
     }
 
@@ -223,7 +251,8 @@ public enum DemoStorageReport {
                 hasSharedStorage: false,
                 skippedSymbolicLinkCount: 0,
                 locations: locations,
-                desktopInstallation: installed
+                desktopInstallation: installed,
+                ageBreakdown: locations.reduce(.empty) { $0 + ($1.ageBreakdown ?? .empty) }
             )
         }
     }

@@ -640,3 +640,17 @@
 "%lld days" = "%lld 天";
 "Added: %1$lld · Removed: %2$lld" = "新增：%1$lld · 移除：%2$lld";
 "Compare any two saved daily snapshots to see which AI tool grew the most." = "比對任意兩份每日本機快照，一眼看出哪款 AI 工具增長最多。";
+
+/* Data Age & Staleness (Read-Only) */
+"Data Age (mtime)" = "資料冷熱分層（修改時間）";
+"Stale (30d+): %@" = "超過 30 天未動：%@";
+"< 7d" = "7 天內";
+"7–30d" = "7–30 天";
+"30–90d" = "30–90 天";
+"> 90d" = "90 天以上";
+"Recent (< 7d)" = "活躍（7 天內）";
+"Warm (7–30d)" = "近期（7–30 天）";
+"Cool (30–90d)" = "陳舊（30–90 天）";
+"Cold (> 90d)" = "沉睡（90 天以上）";
+"Data Age & Staleness (Read-Only)" = "資料冷熱分層與陳舊度（唯讀）";
+"Grouped by file modification time (mtime) on disk blocks. Informational only — never changes protection rules." = "依檔案修改時間（mtime）統計實際佔用磁碟區塊。僅供參考，絕不改變保護規則。";

@@ -640,3 +640,17 @@
 "%lld days" = "%lld jours";
 "Added: %1$lld · Removed: %2$lld" = "Ajoutés : %1$lld · Supprimés : %2$lld";
 "Compare any two saved daily snapshots to see which AI tool grew the most." = "Comparez deux instantanés quotidiens enregistrés pour identifier l'outil d'IA qui a le plus grossi.";
+
+/* Data Age & Staleness (Read-Only) */
+"Data Age (mtime)" = "Âge des données (mtime)";
+"Stale (30d+): %@" = "Ancien (30j+) : %@";
+"< 7d" = "< 7j";
+"7–30d" = "7–30j";
+"30–90d" = "30–90j";
+"> 90d" = "> 90j";
+"Recent (< 7d)" = "Récent (< 7j)";
+"Warm (7–30d)" = "Tiède (7–30j)";
+"Cool (30–90d)" = "Ancien (30–90j)";
+"Cold (> 90d)" = "Froid (> 90j)";
+"Data Age & Staleness (Read-Only)" = "Âge et ancienneté des données (Lecture seule)";
+"Grouped by file modification time (mtime) on disk blocks. Informational only — never changes protection rules." = "Regroupé par date de modification (mtime) sur les blocs alloués. Informatif uniquement — ne modifie jamais les règles de protection.";

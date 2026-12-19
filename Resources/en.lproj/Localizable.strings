@@ -640,3 +640,17 @@
 "%lld days" = "%lld days";
 "Added: %1$lld · Removed: %2$lld" = "Added: %1$lld · Removed: %2$lld";
 "Compare any two saved daily snapshots to see which AI tool grew the most." = "Compare any two saved daily snapshots to see which AI tool grew the most.";
+
+/* Data Age & Staleness (Read-Only) */
+"Data Age (mtime)" = "Data Age (mtime)";
+"Stale (30d+): %@" = "Stale (30d+): %@";
+"< 7d" = "< 7d";
+"7–30d" = "7–30d";
+"30–90d" = "30–90d";
+"> 90d" = "> 90d";
+"Recent (< 7d)" = "Recent (< 7d)";
+"Warm (7–30d)" = "Warm (7–30d)";
+"Cool (30–90d)" = "Cool (30–90d)";
+"Cold (> 90d)" = "Cold (> 90d)";
+"Data Age & Staleness (Read-Only)" = "Data Age & Staleness (Read-Only)";
+"Grouped by file modification time (mtime) on disk blocks. Informational only — never changes protection rules." = "Grouped by file modification time (mtime) on disk blocks. Informational only — never changes protection rules.";

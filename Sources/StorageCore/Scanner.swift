@@ -115,6 +115,8 @@ public struct LocationUsage: Codable, Identifiable, Sendable {
     public let deduplicatedHardLinkCount: Int?
     /// Bytes avoided from double-counting across deduplicated hard-link entries in this location.
     public let deduplicatedHardLinkBytes: Int64?
+    /// Read-only `mtime` age stratification across allocated disk blocks in this location.
+    public let ageBreakdown: StorageAgeBreakdown?
 
     public var id: String { path }
 
@@ -151,7 +153,8 @@ public struct LocationUsage: Codable, Identifiable, Sendable {
         containsCompiledCacheEntries: Bool? = nil, hasIndexedShaderData: Bool? = nil,
         isDesktopLeftoverRoot: Bool? = nil,
         deduplicatedHardLinkCount: Int? = nil,
-        deduplicatedHardLinkBytes: Int64? = nil
+        deduplicatedHardLinkBytes: Int64? = nil,
+        ageBreakdown: StorageAgeBreakdown? = nil
     ) {
         self.path = path
         self.category = category
@@ -168,6 +171,7 @@ public struct LocationUsage: Codable, Identifiable, Sendable {
         self.isDesktopLeftoverRoot = isDesktopLeftoverRoot
         self.deduplicatedHardLinkCount = deduplicatedHardLinkCount
         self.deduplicatedHardLinkBytes = deduplicatedHardLinkBytes
+        self.ageBreakdown = ageBreakdown
     }
 }
 
@@ -194,6 +198,8 @@ public struct AppUsage: Codable, Sendable {
     public let deduplicatedHardLinkCount: Int?
     /// Bytes avoided from double-counting across deduplicated hard-link entries.
     public let deduplicatedHardLinkBytes: Int64?
+    /// Read-only `mtime` age stratification across this app's allocated disk blocks.
+    public let ageBreakdown: StorageAgeBreakdown?
 
     public init(
         id: String,
@@ -211,7 +217,8 @@ public struct AppUsage: Codable, Sendable {
         locations: [LocationUsage]?,
         desktopInstallation: DesktopInstallation? = nil,
         deduplicatedHardLinkCount: Int? = nil,
-        deduplicatedHardLinkBytes: Int64? = nil
+        deduplicatedHardLinkBytes: Int64? = nil,
+        ageBreakdown: StorageAgeBreakdown? = nil
     ) {
         self.id = id
         self.name = name
@@ -229,6 +236,15 @@ public struct AppUsage: Codable, Sendable {
         self.desktopInstallation = desktopInstallation
         self.deduplicatedHardLinkCount = deduplicatedHardLinkCount
         self.deduplicatedHardLinkBytes = deduplicatedHardLinkBytes
+        self.ageBreakdown = ageBreakdown
+    }
+
+    public var effectiveAgeBreakdown: StorageAgeBreakdown {
+        ageBreakdown ?? .empty
+    }
+
+    public var staleAllocatedBytes: Int64 {
+        effectiveAgeBreakdown.staleBytes
     }
 
     /// Unallocated logical space (e.g. sparse VM disk images or APFS compression).
@@ -302,6 +318,14 @@ public struct ScanReport: Codable, Sendable {
 
     public var totalDeduplicatedHardLinkBytes: Int64 {
         apps.reduce(0) { saturatedSum($0, $1.effectiveDeduplicatedHardLinkBytes) }
+    }
+
+    public var totalAgeBreakdown: StorageAgeBreakdown {
+        apps.reduce(.empty) { $0 + $1.effectiveAgeBreakdown }
+    }
+
+    public var totalStaleAllocatedBytes: Int64 {
+        totalAgeBreakdown.staleBytes
     }
 }
 
@@ -456,13 +480,20 @@ private struct LocationMeasurement {
     var skippedSymbolicLinkIdentities: Set<FileIdentity> = []
     var deduplicatedHardLinkCount = 0
     var deduplicatedHardLinkBytes: Int64 = 0
+    var ageBreakdown = StorageAgeBreakdown.empty
     var containsCompiledCacheEntries: Bool?
     var hasIndexedShaderData: Bool?
 
-    mutating func add(_ info: stat) {
+    mutating func add(_ info: stat, nowSeconds: Int64) {
         var measured = bytes ?? FileBytes()
         measured.add(info)
         bytes = measured
+        let (blockBytes, overflow) = max(0, info.st_blocks).multipliedReportingOverflow(by: 512)
+        let allocated = overflow ? Int64.max : blockBytes
+        if allocated > 0 {
+            let bucket = StorageAgeBreakdown.classify(mtimeSeconds: Int64(info.st_mtimespec.tv_sec), nowSeconds: nowSeconds)
+            ageBreakdown = ageBreakdown.adding(allocated, bucket: bucket)
+        }
     }
 
     func result(for root: ScanRoot, scanned: Bool) -> LocationUsage {
@@ -483,7 +514,8 @@ private struct LocationMeasurement {
             hasIndexedShaderData: status == .complete && !hasCountedElsewhere ? hasIndexedShaderData : nil,
             isDesktopLeftoverRoot: root.isDesktopLeftoverRoot,
             deduplicatedHardLinkCount: deduplicatedHardLinkCount > 0 ? deduplicatedHardLinkCount : nil,
-            deduplicatedHardLinkBytes: deduplicatedHardLinkBytes > 0 ? deduplicatedHardLinkBytes : nil
+            deduplicatedHardLinkBytes: deduplicatedHardLinkBytes > 0 ? deduplicatedHardLinkBytes : nil,
+            ageBreakdown: ageBreakdown.isEmpty ? nil : ageBreakdown
         )
     }
 }
@@ -495,6 +527,7 @@ private struct AppMeasurement {
     var hasSharedStorage = false
     var deduplicatedHardLinkCount = 0
     var deduplicatedHardLinkBytes: Int64 = 0
+    var ageBreakdown = StorageAgeBreakdown.empty
     private var skippedSymbolicLinkIdentities: Set<FileIdentity> = []
 
     mutating func add(_ measurement: LocationMeasurement, category: StorageCategory, scanned: Bool) {
@@ -506,6 +539,7 @@ private struct AppMeasurement {
         hasSharedStorage = hasSharedStorage || measurement.hasSharedStorage
         deduplicatedHardLinkCount += measurement.deduplicatedHardLinkCount
         deduplicatedHardLinkBytes = saturatedSum(deduplicatedHardLinkBytes, measurement.deduplicatedHardLinkBytes)
+        ageBreakdown = ageBreakdown + measurement.ageBreakdown
         skippedSymbolicLinkIdentities.formUnion(measurement.skippedSymbolicLinkIdentities)
     }
 
@@ -532,7 +566,8 @@ private struct AppMeasurement {
             locations: locations,
             desktopInstallation: target.desktopInstallation,
             deduplicatedHardLinkCount: deduplicatedHardLinkCount > 0 ? deduplicatedHardLinkCount : nil,
-            deduplicatedHardLinkBytes: deduplicatedHardLinkBytes > 0 ? deduplicatedHardLinkBytes : nil
+            deduplicatedHardLinkBytes: deduplicatedHardLinkBytes > 0 ? deduplicatedHardLinkBytes : nil,
+            ageBreakdown: ageBreakdown.isEmpty ? nil : ageBreakdown
         )
     }
 }
@@ -550,6 +585,7 @@ private struct RootOwner: Equatable {
 private struct ScanContext {
     private var seen: [FileIdentity: RootOwner] = [:]
     private var incompleteDirectories: Set<FileIdentity> = []
+    private let nowSeconds = Int64(Date().timeIntervalSince1970)
     private(set) var cancelled = false
 
     mutating func shouldStop(_ isCancelled: () -> Bool) -> Bool {
@@ -625,7 +661,7 @@ private struct ScanContext {
         switch kind {
         case mode_t(S_IFREG):
             guard claim(identity, info: info, owner: owner, usage: &usage) else { return true }
-            usage.add(info)
+            usage.add(info, nowSeconds: nowSeconds)
             if depth == 1, usage.containsCompiledCacheEntries == false, info.st_nlink == 1,
                info.st_size >= 8, isCompiledCacheEntryName(String(cString: name)) {
                 usage.containsCompiledCacheEntries = true
