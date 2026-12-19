@@ -2071,6 +2071,11 @@ struct AppStorageGlyph: View {
         case "uv-cache": "bolt.circle"
         case "aider": "chevron.right.square"
         case "openhands": "hands.sparkles"
+        case "llama-cpp": "memorychip"
+        case "comfyui": "photo.stack"
+        case "jan": "bubble.left.and.text.bubble.right"
+        case "kilo-code": "curlybraces"
+        case "pytorch-cache": "flame"
         default: "app"
         }
     }

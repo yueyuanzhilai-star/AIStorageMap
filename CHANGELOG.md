@@ -2,6 +2,18 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.44.0 (Build 47)
+
+- **Local AI Inference, Multimodal & Coding Ecosystem Expansion (macOS 30 Tools / Windows 22 Tools) + OpenCode Windows XDG Parity**: Benchmarked the fastest-growing local model & multimodal storage layouts (`ggml-org/llama.cpp`, `Comfy-Org/Comfy-Desktop`, `janhq/jan`, `Kilo-Org/kilocode`, `pytorch/pytorch`, `openai/whisper`, and `anomalyco/opencode` cross-platform XDG paths) to close major blind spots across both macOS (`Sources/StorageCore/AppDiscovery.swift`) and Windows (`windows/StorageInventory.cs`):
+  - **llama.cpp** (`llama-cpp`): Tracks `~/Library/Caches/llama.cpp`, `~/.cache/llama.cpp`, and Windows `%LOCALAPPDATA%\llama.cpp` where `-hf` downloaded GGUF weights and OpenCL/Metal caches accumulate (zero credentials).
+  - **ComfyUI** (`comfyui`): Tracks `~/Documents/ComfyUI/models`, `~/Documents/ComfyUI/output`, `~/Library/Application Support/ComfyUI/{logs,Cache,GPUCache,Code Cache/js}`, and `~/Library/Caches/ComfyUI` (plus Windows `Documents\ComfyUI\{models,output}` & `AppData\Roaming\ComfyUI\{logs,Cache,GPUCache}`), strictly excluding root `.env` and config files.
+  - **Jan** (`jan`): Tracks `~/Library/Application Support/Jan/data/{models,threads,logs}`, `~/Library/Caches/Jan`, and `~/jan/{models,threads,logs}` (plus Windows `AppData\Roaming\Jan\data\{models,threads,logs}` & `jan\{models,threads,logs}`), strictly excluding `data/settings` and `jan/settings` where provider API keys live.
+  - **Kilo Code** (`kilo-code`): Tracks VS Code `globalStorage/kilocode.kilo-code` (`tasks`, `checkpoints`, `cache`) on both macOS and Windows.
+  - **PyTorch / Whisper Cache** (`pytorch-cache`): Tracks `~/.cache/torch` and `~/.cache/whisper` on both macOS and Windows (zero credentials).
+  - **OpenCode Windows XDG Parity**: Added **OpenCode** to Windows using its actual cross-platform Unix XDG directories (`.local\share\opencode`, `.cache\opencode`) rather than `%LOCALAPPDATA%`.
+- **30-Tool History & Design Sync (`StorageHistory.swift`, `StorageMapDesign.swift`, `StorageScreens.swift`)**: Expanded `StorageHistory.supportedIDs` from 25 to all **30 built-in macOS tools** so daily trends and `--diff` track every new tool without silent skipping, and added 5 bespoke adaptive light/dark tints + SF Symbols icons.
+- **Isolated Unit & Fixture Tests**: Added `Tests/StorageCoreTests/LocalInferenceEcosystemTests.swift` (5 new isolated tests verifying discovery, strict Jan/ComfyUI credential exclusion, symlink protection, and 30-tool history coverage -> `290` total isolated tests) and added 6-tool Windows fixture assertions to `windows/Test-StorageInventory.ps1`.
+
 ## 0.43.0 (Build 46)
 
 - **Zero-Syscall Read-Only Cross-Tool Exact-Size Duplicate Candidate Radar (`--duplicates` & Overview Liquid Glass Card)**: Benchmarked open-source local model & macOS duplicate analyzers (`lmm`, `StorageScope`, `Headroom`) to surface multi-GB cross-tool duplicate models (such as the same GGUF/safetensors weights stored separately in LM Studio, Ollama, and Hugging Face Cache) without reading a single byte of file payload or adding any extra filesystem syscall:

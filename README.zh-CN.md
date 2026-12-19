@@ -41,10 +41,15 @@
 | **Cline**（`saoudrizwan.claude-dev` 及 `~/.cline`） | 精确限定 VS Code 扩展 `tasks`/`checkpoints`/`cache` 与 `~/.cline/data`，不误扫通用 VS Code 数据 | 只读任务/检查点与扩展状态统计 | 任务与检查点**建议保留**；缓存**待核实** |
 | **Roo Code**（`rooveterinaryinc.roo-cline`） | 精确限定 VS Code 扩展 `tasks`、`checkpoints`、`cache` 与配置只读计量 | 只读任务/检查点与扩展状态统计 | 任务与检查点**建议保留**；缓存**待核实** |
 | **Devin Desktop / Windsurf** | 新旧目录归集、扩展与诊断日志只读计量 | — | **建议保留**（只读） |
-| **OpenCode** | `~/.local/share/opencode` 与 `~/.config/opencode` | — | 状态**建议保留**；日志**待核实** |
+| **OpenCode** | `~/.local/share/opencode` 与 `~/.config/opencode` | 只读 `.local\share\opencode` 与 `.cache\opencode`（跨平台 XDG 布局） | 状态**建议保留**；缓存与日志**待核实** |
 | **Hugging Face 本地缓存**（`~/.cache/huggingface`） | 严格限定 `hub`、`datasets`、`xet` 与 `assets` 子目录（绝不触碰 `token` 凭据文件） | 严格限定 `hub`、`datasets`、`xet` 与 `assets` 只读统计 | 模型与数据集**建议保留**；传输缓存**待核实** |
 | **Ollama** | 模型目录占用、签名核验回环服务清单、扣除共享权重后的独占释放量估算与标签移除 | 只读 `.ollama\models` 与 `logs` 统计 | 默认**建议保留**（仅经核验本地服务可确认移除） |
 | **LM Studio** | 模型、会话与预设占用，已加载实例 ID 与上下文长度查看及原工具跳转 | 只读 `.lmstudio\models`、`conversations` 与 `config-presets` 统计 | **建议保留**（引导至原工具管理） |
+| **llama.cpp** | `~/Library/Caches/llama.cpp` 与 `~/.cache/llama.cpp`（`-hf` GGUF 权重与 Metal/OpenCL 缓存） | 只读 `AppData\Local\llama.cpp` | 模型与缓存**建议保留**（只读） |
+| **ComfyUI** | `~/Documents/ComfyUI/{models,output}` 与桌面端缓存/日志（严格排除根目录 `.env`/配置） | 只读 `Documents\ComfyUI\{models,output}` 与 `Roaming\ComfyUI` 缓存/日志 | 模型与输出**建议保留**；缓存与日志**待核实** |
+| **Jan** | `Jan/data/{models,threads,logs}` 与 `jan/{models,threads,logs}`（严格排除 `settings/` 密钥） | 只读 `Roaming\Jan\data\{models,threads,logs}` 与 `jan\{models,threads,logs}`（排除 `settings`） | 模型与对话**建议保留**；日志与缓存**待核实** |
+| **Kilo Code**（`kilocode.kilo-code`） | 精确限定 VS Code/Cursor/Windsurf 扩展 `tasks`、`checkpoints`、`cache` 与配置只读计量 | 只读 `kilocode.kilo-code` 扩展 `tasks`、`checkpoints`、`cache` | 任务与检查点**建议保留**；缓存**待核实** |
+| **PyTorch / Whisper Cache** | `~/.cache/torch`、`~/.cache/whisper` 与 `~/.cache/clip` 本地 ML 模型与 Hub 缓存 | 只读 `.cache\torch`、`.cache\whisper` 与 `.cache\clip` | 模型权重**建议保留**（只读） |
 | **Goose** | 会话、本地 Whisper 模型、日志与桌面端缓存（严格排除 `~/.config/goose` 与 `Block/goose/config` 密钥目录） | 只读 `Block\goose\data`、`Goose` 与 `.local\share\goose`（排除 `config`） | 会话与模型**建议保留**；缓存与日志**待核实** |
 | **Playwright / Browser MCP** | `~/Library/Caches/ms-playwright` 与 `~/.cache/ms-playwright` 无头浏览器及 MCP 配置缓存 | 只读 `AppData\Local\ms-playwright` | **待核实**（只读） |
 | **uv Cache**（`uv` / `uvx` MCP） | `~/Library/Caches/uv` 与 `~/.cache/uv` 的 MCP 隔离环境与 Python AI 依赖缓存 | 只读 `AppData\Local\uv\cache` | **待核实**（只读） |
@@ -58,7 +63,7 @@
 - **清理演练（Cleanup Practice）**：在系统临时目录生成专用合成缓存样本，零风险体验「预览 → 确认暂存/清理 → 内容校验恢复」全流程。
 - **项目级占用分析**：选择任意本地开发目录，汇总构建产物、依赖、`.git` 体积，并自动按目录身份（兼容 macOS Data 卷路径）核对关联的 Codex 与 Gemini CLI 会话占用。
 - **外置硬盘归档与导出包转移**：支持将会话组或最多 32 个 `ZIP` / 未压缩 POSIX `ustar` `TAR` 导出包备份至外置 APFS、HFS+ 或 exFAT 磁盘（exFAT 采用单文件 `.asmarchive` 格式并逐项回读校验），校验通过后方可暂存或释放本机原件。
-- **本机趋势、快照对比（`--diff`）与菜单栏监控**：每日最多保存一份覆盖全部 25 类 AI/MCP 工具的不含路径匿名摘要（上限 365 天），支持在界面「存储趋势」或命令行 `--diff` 中对比任意两份快照，一眼定位最大增长工具、新增/移除工具与日均增幅，并可选开启菜单栏剩余空间显示与显著增长通知提醒。
+- **本机趋势、快照对比（`--diff`）与菜单栏监控**：每日最多保存一份覆盖全部 30 类 AI/MCP 工具的不含路径匿名摘要（上限 365 天），支持在界面「存储趋势」或命令行 `--diff` 中对比任意两份快照，一眼定位最大增长工具、新增/移除工具与日均增幅，并可选开启菜单栏剩余空间显示与显著增长通知提醒。
 - **隐私分级报告**：支持导出「标准报告」（省略原始路径）与「匿名报告」（同时隐去应用名称、版本与具体特征提示）。
 - **活跃度感知数据账龄分层（`max(mtime, atime)` `7 天内` / `7–30 天` / `30–90 天` / `90 天以上`）**：复用扫描期 `fstatat` 元数据（零额外系统调用），按实际占用磁盘块的文件最近活动时间分层，并在总览条、应用详情页与 `--json` / `--markdown` 报告中自动区分不可变模型权重（「存盘超 30 天」并注明 APFS 延迟更新 `atime`）与滚动缓存（「30 天以上未活动」），仅作参考绝不改变保护规则。
 - **桌面端只读模型层审计面板（Ollama & Hugging Face Hub）**：在 macOS 应用详情页直接可视化展示共享层、0 引用孤儿权重块、中断下载残留与游离快照独占体积，并提供一键复制官方 CLI 指引命令（`ollama list`、`huggingface-cli scan-cache` / `delete-cache`），严格坚持只读且 `已释放 0 B`。
@@ -82,7 +87,7 @@ open "dist/AI Storage Map.app" --args --demo
 > 说明：本地构建脚本默认使用临时自签名（`codesign --sign -`），无需付费 Apple Developer ID 证书即可直接编译运行。
 
 ```bash
-# 运行全部 285 项隔离样本单元测试
+# 运行全部 290 项隔离样本单元测试
 swift test
 
 # 终端无头输出结构化 JSON 或 Markdown 拆账报告（纯只读，支持 Coding Agent 直接调用，详见 llms.txt）

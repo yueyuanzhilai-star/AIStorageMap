@@ -51,7 +51,12 @@ public struct AppDiscovery: Sendable {
             playwrightMCPCache(under: home),
             uvRuntimeCache(under: home),
             aiderAgent(under: home),
-            openHandsAgent(under: home)
+            openHandsAgent(under: home),
+            llamaCppCache(under: home),
+            comfyUIDesktop(under: home),
+            janLocalAI(under: home),
+            kiloCodeAgent(under: home),
+            pytorchWhisperCache(under: home)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -73,6 +78,11 @@ public struct AppDiscovery: Sendable {
         case "uv-cache": return "uv Cache"
         case "aider": return "Aider"
         case "openhands": return "OpenHands"
+        case "llama-cpp": return "llama.cpp"
+        case "comfyui": return "ComfyUI"
+        case "jan": return "Jan"
+        case "kilo-code": return "Kilo Code"
+        case "pytorch-cache": return "PyTorch / Whisper Cache"
         default: return appID
         }
     }
@@ -241,6 +251,63 @@ public struct AppDiscovery: Sendable {
             Location(".openhands-state", .appData, .appState)
         ]
         return localData(id: "openhands", name: "OpenHands", markers: locations, locations: locations, under: home)
+    }
+
+    private func llamaCppCache(under home: URL) -> ScanTarget? {
+        // Default llama.cpp / llama-server -hf GGUF model download cache and shader cache (zero credentials).
+        let locations = [
+            Location("Library/Caches/llama.cpp", .models, .localModels),
+            Location(".cache/llama.cpp", .models, .localModels)
+        ]
+        return localData(id: "llama-cpp", name: "llama.cpp", markers: locations, locations: locations, under: home)
+    }
+
+    private func comfyUIDesktop(under home: URL) -> ScanTarget? {
+        // Scope to ComfyUI model weights, outputs, logs, and browser/Electron caches; exclude config/.env files.
+        let locations = [
+            Location("Documents/ComfyUI/models", .models, .localModels),
+            Location("Documents/ComfyUI/output", .appData, .appState),
+            Location("Library/Application Support/ComfyUI/logs", .logs, .diagnosticLog),
+            Location("Library/Application Support/ComfyUI/Cache", .cache, .webResponseCache),
+            Location("Library/Application Support/ComfyUI/GPUCache", .cache, .componentCache),
+            Location("Library/Application Support/ComfyUI/Code Cache/js", .cache, .componentCache),
+            Location("Library/Caches/ComfyUI", .cache, .systemCache)
+        ]
+        return localData(id: "comfyui", name: "ComfyUI", markers: locations, locations: locations, under: home)
+    }
+
+    private func janLocalAI(under home: URL) -> ScanTarget? {
+        // Strictly exclude Jan data/settings and extensions where remote provider API keys may be stored.
+        let locations = [
+            Location("Library/Application Support/Jan/data/models", .models, .localModels),
+            Location("Library/Application Support/Jan/data/threads", .sessions, .workHistory),
+            Location("Library/Application Support/Jan/data/logs", .logs, .diagnosticLog),
+            Location("Library/Caches/Jan", .cache, .systemCache),
+            Location("jan/models", .models, .localModels),
+            Location("jan/threads", .sessions, .workHistory),
+            Location("jan/logs", .logs, .diagnosticLog)
+        ]
+        return localData(id: "jan", name: "Jan", markers: locations, locations: locations, under: home)
+    }
+
+    private func kiloCodeAgent(under home: URL) -> ScanTarget? {
+        let ext = "Library/Application Support/Code/User/globalStorage/kilocode.kilo-code"
+        let locations = [
+            Location(ext + "/tasks", .sessions, .workHistory),
+            Location(ext + "/checkpoints", .sessions, .workHistory),
+            Location(ext + "/cache", .cache, .componentCache),
+            Location(ext, .appData, .appState)
+        ]
+        return localData(id: "kilo-code", name: "Kilo Code", markers: locations, locations: locations, under: home)
+    }
+
+    private func pytorchWhisperCache(under home: URL) -> ScanTarget? {
+        // Local PyTorch Hub / TorchInductor and OpenAI Whisper weight caches (zero credentials).
+        let locations = [
+            Location(".cache/torch", .models, .localModels),
+            Location(".cache/whisper", .models, .localModels)
+        ]
+        return localData(id: "pytorch-cache", name: "PyTorch / Whisper Cache", markers: locations, locations: locations, under: home)
     }
 
     private func localData(id: String, name: String, markers: [Location], locations: [Location], under home: URL) -> ScanTarget? {

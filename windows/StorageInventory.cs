@@ -161,7 +161,23 @@ namespace StorageMap.Windows
             new Rule("Playwright / Browser MCP", new[] { @"AppData\Local\ms-playwright" }, new string[0], new string[0]),
             new Rule("uv Cache", new[] { @"AppData\Local\uv\cache" }, new string[0], new string[0]),
             new Rule("Aider", new[] { @"AppData\Local\aider", @".aider\caches" }, new string[0], new string[0]),
-            new Rule("OpenHands", new[] { ".openhands", ".openhands-state" }, new[] { "sessions" }, new string[0])
+            new Rule("OpenHands", new[] { ".openhands", ".openhands-state" }, new[] { "sessions" }, new string[0]),
+            // OpenCode uses Unix-style XDG paths cross-platform on Windows (~/.local/share/opencode & ~/.cache/opencode).
+            new Rule("OpenCode", new[] { @".local\share\opencode", @".cache\opencode" }, new string[0], new string[0]),
+            new Rule("llama.cpp", new[] { @"AppData\Local\llama.cpp", @".cache\llama.cpp" }, new string[0], new string[0]),
+            new Rule("ComfyUI", new[] {
+                @"Documents\ComfyUI\models", @"Documents\ComfyUI\output",
+                @"AppData\Roaming\ComfyUI\logs", @"AppData\Roaming\ComfyUI\Cache",
+                @"AppData\Roaming\ComfyUI\GPUCache", @"AppData\Local\ComfyUI"
+            }, new string[0], new string[0]),
+            // Strictly exclude Jan data\settings and jan\settings where provider API keys may be stored.
+            new Rule("Jan", new[] {
+                @"AppData\Roaming\Jan\data\models", @"AppData\Roaming\Jan\data\threads",
+                @"AppData\Roaming\Jan\data\logs", @"jan\models", @"jan\threads", @"jan\logs"
+            }, new[] { "threads" }, new string[0]),
+            new Rule("Kilo Code", new[] { @"AppData\Roaming\Code\User\globalStorage\kilocode.kilo-code" },
+                new[] { "tasks", "checkpoints" }, new string[0]),
+            new Rule("PyTorch / Whisper Cache", new[] { @".cache\torch", @".cache\whisper" }, new string[0], new string[0])
         };
 
         public static InventoryReport Scan(string profilePath, CancellationToken cancellation)

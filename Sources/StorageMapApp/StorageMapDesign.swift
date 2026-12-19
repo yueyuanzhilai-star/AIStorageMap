@@ -71,6 +71,16 @@ enum StorageTheme {
             adaptive(0xB45309, 0xFCD34D)
         case "openhands":
             adaptive(0xBE185D, 0xF9A8D4)
+        case "llama-cpp":
+            adaptive(0x0E7490, 0x67E8F9)
+        case "comfyui":
+            adaptive(0x6D28D9, 0xC4B5FD)
+        case "jan":
+            adaptive(0x047857, 0x6EE7B7)
+        case "kilo-code":
+            adaptive(0xC2410C, 0xFDBA74)
+        case "pytorch-cache":
+            adaptive(0xB91C1C, 0xFCA5A5)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

@@ -138,6 +138,31 @@ try {
     $openhands = $agentReport.Apps | Where-Object Name -eq 'OpenHands'
     Assert-Equal (@($openhands.Locations | Where-Object Area -eq WorkHistory).Count) 1 'OpenHands sessions should be classified as protected WorkHistory.'
 
+    $inferenceProfile = Join-Path $fixture 'inference-ecosystem-profile'
+    [void] [IO.Directory]::CreateDirectory($inferenceProfile)
+    Add-FixtureFile (Join-Path $inferenceProfile '.local\share\opencode\opencode.db') 350
+    Add-FixtureFile (Join-Path $inferenceProfile '.cache\opencode\models.bin') 150
+    Add-FixtureFile (Join-Path $inferenceProfile 'AppData\Local\llama.cpp\qwen2.5-14b.gguf') 1024
+    Add-FixtureFile (Join-Path $inferenceProfile 'Documents\ComfyUI\models\checkpoints\flux.safetensors') 2048
+    Add-FixtureFile (Join-Path $inferenceProfile 'AppData\Roaming\ComfyUI\.env') 777
+    Add-FixtureFile (Join-Path $inferenceProfile 'AppData\Roaming\Jan\data\models\llama3.gguf') 512
+    Add-FixtureFile (Join-Path $inferenceProfile 'AppData\Roaming\Jan\data\settings\providers.json') 888
+    Add-FixtureFile (Join-Path $inferenceProfile 'AppData\Roaming\Code\User\globalStorage\kilocode.kilo-code\tasks\t1\history.json') 220
+    Add-FixtureFile (Join-Path $inferenceProfile '.cache\torch\hub\checkpoints\model.pt') 600
+    Add-FixtureFile (Join-Path $inferenceProfile '.cache\whisper\large-v3.pt') 400
+    $inferenceReport = [StorageMap.Windows.Scanner]::Scan($inferenceProfile, $cancellation)
+    Assert-Equal $inferenceReport.Apps.Count 6 'Local inference, multimodal, and OpenCode XDG tools should be discovered on Windows.'
+    $opencode = $inferenceReport.Apps | Where-Object Name -eq 'OpenCode'
+    Assert-Equal $opencode.Bytes 500 'OpenCode should be measured from its cross-platform Unix XDG paths on Windows.'
+    $comfyui = $inferenceReport.Apps | Where-Object Name -eq 'ComfyUI'
+    Assert-Equal $comfyui.Bytes 2048 'ComfyUI root .env must remain strictly outside the scanned data footprint.'
+    $jan = $inferenceReport.Apps | Where-Object Name -eq 'Jan'
+    Assert-Equal $jan.Bytes 512 'Jan data\settings credentials must remain strictly outside the scanned data footprint.'
+    $kilo = $inferenceReport.Apps | Where-Object Name -eq 'Kilo Code'
+    Assert-Equal (@($kilo.Locations | Where-Object Area -eq WorkHistory).Count) 1 'Kilo Code tasks should be classified as protected WorkHistory.'
+    $pytorch = $inferenceReport.Apps | Where-Object Name -eq 'PyTorch / Whisper Cache'
+    Assert-Equal $pytorch.Bytes 1000 'PyTorch and Whisper local model caches should be combined accurately.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {
