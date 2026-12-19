@@ -679,3 +679,7 @@
 "Data Age & Activity (Read-Only)" = "데이터 경과 기간 및 활동(읽기 전용)";
 "Uses latest file activity (max of mtime/atime). Model weights are write-once and APFS updates access time lazily — a daily-used model may still show its download age. Informational only." = "최신 파일 활동 시각(mtime/atime 중 최신값)을 사용합니다. 모델 가중치는 한 번만 기록되고 APFS가 접근 시각을 지연 갱신하므로 매일 불러오는 모델도 다운로드 경과 기간으로 표시될 수 있습니다. 참고용입니다.";
 "Grouped by latest file activity (max of mtime/atime) on disk blocks. Informational only — never changes protection rules." = "할당된 디스크 블록의 최신 파일 활동 시각(mtime/atime 중 최신값) 기준으로 분류합니다. 참고용이며 보호 규칙을 변경하지 않습니다.";
+"Largest Individual Files" = "최대 개별 파일";
+"Top %lld files by allocated disk space (read-only · zero extra disk reads)" = "할당된 디스크 공간 기준 상위 %lld개 파일(읽기 전용 · 추가 디스크 읽기 없음)";
+"Largest Files (Read-Only)" = "최대 파일 (읽기 전용)";
+"Read-only metadata view of the biggest individual files in this tool. Never deletes or modifies files." = "이 도구에서 가장 큰 개별 파일의 읽기 전용 메타데이터 보기입니다. 파일을 삭제하거나 수정하지 않습니다.";

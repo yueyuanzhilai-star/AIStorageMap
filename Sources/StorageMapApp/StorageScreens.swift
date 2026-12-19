@@ -286,6 +286,15 @@ struct StorageOverviewView: View {
             } else {
                 summary(report, apps: apps, candidates: candidates, compact: compact)
 
+                let topFiles = report.topLargestFiles(limit: LargestFilesCollector.defaultOverviewLimit)
+                if !topFiles.isEmpty {
+                    LargestFilesOverviewCard(
+                        files: topFiles,
+                        compact: compact,
+                        onSelectApp: onSelectApp
+                    )
+                }
+
                 VStack(alignment: .leading, spacing: compact ? 8 : 11) {
                     HStack(alignment: .center, spacing: 10) {
                         Text(L10n.text("By App"))
@@ -1431,6 +1440,9 @@ struct AppStorageDetailView: View {
                 }
                 if app.status != .notScanned, ModelLayerAuditor.supportsModelLayerInspector(appID: app.id) {
                     ModelLayerInspectorCard(appID: app.id, isDemoMode: isDemoMode)
+                }
+                if app.status != .notScanned, !app.effectiveLargestFiles.isEmpty {
+                    AppLargestFilesCard(files: app.effectiveLargestFiles, isDemoMode: isDemoMode)
                 }
                 reviewWorkspace(items)
                 coworkStorage(items)
@@ -2789,6 +2801,207 @@ private struct StorageAgeBreakdownCard: View {
         .storagePanel()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("app-age-breakdown")
+    }
+}
+
+private struct LargestFilesOverviewCard: View {
+    let files: [LargestFileEntry]
+    let compact: Bool
+    let onSelectApp: (String) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                StorageGlyph(symbol: "doc.badge.gearshape", tint: StorageTheme.accent, size: 30)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L10n.text("Largest Individual Files"))
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(StorageTheme.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(L10n.text("Top %lld files by allocated disk space (read-only · zero extra disk reads)", Int64(files.count)))
+                        .font(.caption)
+                        .foregroundStyle(StorageTheme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+            }
+
+            VStack(spacing: 0) {
+                ForEach(Array(files.enumerated()), id: \.element.id) { index, file in
+                    Button {
+                        onSelectApp(file.appID)
+                    } label: {
+                        HStack(spacing: 10) {
+                            Text("#\(index + 1)")
+                                .font(.caption2.monospacedDigit().weight(.semibold))
+                                .foregroundStyle(StorageTheme.muted)
+                                .frame(width: 20, alignment: .leading)
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack(spacing: 6) {
+                                    Text(verbatim: file.fileName)
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(StorageTheme.ink)
+                                        .lineLimit(1)
+                                    if file.hasSignificantSparseSavings {
+                                        Text(L10n.text("Sparse"))
+                                            .font(.system(size: 9.5, weight: .semibold))
+                                            .foregroundStyle(StorageTheme.warning)
+                                            .padding(.horizontal, 5.5)
+                                            .padding(.vertical, 1.5)
+                                            .background(StorageTheme.warning.opacity(0.14), in: Capsule())
+                                            .help(L10n.text("%1$@ on disk · %2$@ logical", storageSize(file.allocatedBytes), storageSize(file.logicalBytes)))
+                                    }
+                                }
+                                HStack(spacing: 5) {
+                                    Circle()
+                                        .fill(StorageTheme.appTint(file.appID))
+                                        .frame(width: 6, height: 6)
+                                        .accessibilityHidden(true)
+                                    Text(file.appName)
+                                        .font(.caption2.weight(.medium))
+                                        .foregroundStyle(StorageTheme.muted)
+                                        .lineLimit(1)
+                                    if !compact {
+                                        Text("·")
+                                            .font(.caption2)
+                                            .foregroundStyle(StorageTheme.muted.opacity(0.7))
+                                        Text(file.category.displayName)
+                                            .font(.caption2)
+                                            .foregroundStyle(StorageTheme.muted)
+                                            .lineLimit(1)
+                                    }
+                                }
+                            }
+                            Spacer(minLength: 6)
+                            Text(storageSize(file.allocatedBytes))
+                                .font(.caption.monospacedDigit().weight(.semibold))
+                                .foregroundStyle(StorageTheme.ink)
+                            Image(systemName: "chevron.right")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(StorageTheme.muted)
+                                .accessibilityHidden(true)
+                        }
+                        .padding(.vertical, 7)
+                        .padding(.horizontal, 8)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(StorageRowStyle())
+                    .accessibilityIdentifier("overview-largest-file-\(index)")
+                    .accessibilityHint(L10n.text("Open storage details"))
+
+                    if index < files.count - 1 {
+                        Rectangle()
+                            .fill(StorageTheme.border.opacity(0.55))
+                            .frame(height: 1)
+                            .padding(.horizontal, 8)
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+            .background(StorageTheme.raised.opacity(0.65), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(StorageTheme.border.opacity(0.75), lineWidth: 0.85)
+                    .allowsHitTesting(false)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .storagePanel()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("overview-largest-files")
+    }
+}
+
+private struct AppLargestFilesCard: View {
+    let files: [LargestFileEntry]
+    let isDemoMode: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                StorageGlyph(symbol: "doc.badge.gearshape", tint: StorageTheme.accent, size: 30)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L10n.text("Largest Files (Read-Only)"))
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(StorageTheme.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(L10n.text("Read-only metadata view of the biggest individual files in this tool. Never deletes or modifies files."))
+                        .font(.caption)
+                        .foregroundStyle(StorageTheme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+            }
+
+            VStack(spacing: 0) {
+                ForEach(Array(files.enumerated()), id: \.element.id) { index, file in
+                    HStack(alignment: .center, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 6) {
+                                Text(verbatim: file.fileName)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(StorageTheme.ink)
+                                    .lineLimit(1)
+                                if file.hasSignificantSparseSavings {
+                                    Text(L10n.text("Sparse"))
+                                        .font(.system(size: 9.5, weight: .semibold))
+                                        .foregroundStyle(StorageTheme.warning)
+                                        .padding(.horizontal, 5.5)
+                                        .padding(.vertical, 1.5)
+                                        .background(StorageTheme.warning.opacity(0.14), in: Capsule())
+                                        .help(L10n.text("%1$@ on disk · %2$@ logical", storageSize(file.allocatedBytes), storageSize(file.logicalBytes)))
+                                }
+                            }
+                            Text(verbatim: DemoStorageReport.abbreviatePath(file.path))
+                                .font(.system(.caption2, design: .monospaced))
+                                .foregroundStyle(StorageTheme.muted)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                                .textSelection(.enabled)
+                        }
+                        Spacer(minLength: 6)
+                        Text(storageSize(file.allocatedBytes))
+                            .font(.caption.monospacedDigit().weight(.semibold))
+                            .foregroundStyle(StorageTheme.ink)
+                        if !isDemoMode {
+                            Button {
+                                NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: file.path)])
+                            } label: {
+                                Image(systemName: "folder")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(StorageTheme.accent)
+                            }
+                            .buttonStyle(.plain)
+                            .help(L10n.text("Show in Finder"))
+                            .accessibilityLabel(L10n.text("Show in Finder"))
+                            .accessibilityIdentifier("app-largest-file-reveal-\(index)")
+                        }
+                    }
+                    .padding(.vertical, 7.5)
+                    .padding(.horizontal, 9)
+
+                    if index < files.count - 1 {
+                        Rectangle()
+                            .fill(StorageTheme.border.opacity(0.55))
+                            .frame(height: 1)
+                            .padding(.horizontal, 9)
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+            .background(StorageTheme.raised.opacity(0.65), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(StorageTheme.border.opacity(0.75), lineWidth: 0.85)
+                    .allowsHitTesting(false)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .storagePanel()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("app-largest-files")
     }
 }
 

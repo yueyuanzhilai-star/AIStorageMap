@@ -198,8 +198,10 @@ public struct AppUsage: Codable, Sendable {
     public let deduplicatedHardLinkCount: Int?
     /// Bytes avoided from double-counting across deduplicated hard-link entries.
     public let deduplicatedHardLinkBytes: Int64?
-    /// Read-only `mtime` age stratification across this app's allocated disk blocks.
+    /// Read-only `max(mtime, atime)` age stratification across this app's allocated disk blocks.
     public let ageBreakdown: StorageAgeBreakdown?
+    /// Read-only Top-K largest individual regular files observed during scanning (zero extra syscalls).
+    public let largestFiles: [LargestFileEntry]?
 
     public init(
         id: String,
@@ -218,7 +220,8 @@ public struct AppUsage: Codable, Sendable {
         desktopInstallation: DesktopInstallation? = nil,
         deduplicatedHardLinkCount: Int? = nil,
         deduplicatedHardLinkBytes: Int64? = nil,
-        ageBreakdown: StorageAgeBreakdown? = nil
+        ageBreakdown: StorageAgeBreakdown? = nil,
+        largestFiles: [LargestFileEntry]? = nil
     ) {
         self.id = id
         self.name = name
@@ -237,6 +240,11 @@ public struct AppUsage: Codable, Sendable {
         self.deduplicatedHardLinkCount = deduplicatedHardLinkCount
         self.deduplicatedHardLinkBytes = deduplicatedHardLinkBytes
         self.ageBreakdown = ageBreakdown
+        self.largestFiles = largestFiles
+    }
+
+    public var effectiveLargestFiles: [LargestFileEntry] {
+        largestFiles ?? []
     }
 
     public var effectiveAgeBreakdown: StorageAgeBreakdown {
@@ -342,6 +350,10 @@ public struct ScanReport: Codable, Sendable {
             app.categories.contains { $0.category == .models && $0.allocatedBytes > 0 }
         }
     }
+
+    public func topLargestFiles(limit: Int = LargestFilesCollector.defaultCLILimit) -> [LargestFileEntry] {
+        LargestFilesCollector.merge(apps.map(\.effectiveLargestFiles), limit: limit)
+    }
 }
 
 public struct ScanProgress: Sendable {
@@ -389,6 +401,9 @@ public struct StorageScanner: Sendable {
                 let tracksIndexedShaderData = root.role == .componentCache &&
                     LiveCleanupTarget.indexedScanTarget(appID: target.id, path: root.url.path) != nil
                 var measurement = LocationMeasurement(
+                    appID: target.id,
+                    appName: target.name,
+                    category: root.category,
                     containsCompiledCacheEntries: tracksCompiledEntries ? false : nil,
                     hasIndexedShaderData: tracksIndexedShaderData ? false : nil
                 )
@@ -487,6 +502,9 @@ private struct IssueLog {
 }
 
 private struct LocationMeasurement {
+    let appID: String
+    let appName: String
+    let category: StorageCategory
     var bytes: FileBytes?
     var issues = IssueLog()
     var hasCountedElsewhere = false
@@ -496,10 +514,11 @@ private struct LocationMeasurement {
     var deduplicatedHardLinkCount = 0
     var deduplicatedHardLinkBytes: Int64 = 0
     var ageBreakdown = StorageAgeBreakdown.empty
+    var largestFiles = LargestFilesCollector()
     var containsCompiledCacheEntries: Bool?
     var hasIndexedShaderData: Bool?
 
-    mutating func add(_ info: stat, nowSeconds: Int64) {
+    mutating func add(_ info: stat, path: String, nowSeconds: Int64) {
         var measured = bytes ?? FileBytes()
         measured.add(info)
         bytes = measured
@@ -512,6 +531,16 @@ private struct LocationMeasurement {
                 nowSeconds: nowSeconds
             )
             ageBreakdown = ageBreakdown.adding(allocated, bucket: bucket)
+            largestFiles.consider(
+                LargestFileEntry(
+                    path: path,
+                    appID: appID,
+                    appName: appName,
+                    category: category,
+                    allocatedBytes: allocated,
+                    logicalBytes: max(0, info.st_size)
+                )
+            )
         }
     }
 
@@ -547,6 +576,7 @@ private struct AppMeasurement {
     var deduplicatedHardLinkCount = 0
     var deduplicatedHardLinkBytes: Int64 = 0
     var ageBreakdown = StorageAgeBreakdown.empty
+    var largestFiles = LargestFilesCollector()
     private var skippedSymbolicLinkIdentities: Set<FileIdentity> = []
 
     mutating func add(_ measurement: LocationMeasurement, category: StorageCategory, scanned: Bool) {
@@ -559,6 +589,7 @@ private struct AppMeasurement {
         deduplicatedHardLinkCount += measurement.deduplicatedHardLinkCount
         deduplicatedHardLinkBytes = saturatedSum(deduplicatedHardLinkBytes, measurement.deduplicatedHardLinkBytes)
         ageBreakdown = ageBreakdown + measurement.ageBreakdown
+        largestFiles.merge(measurement.largestFiles)
         skippedSymbolicLinkIdentities.formUnion(measurement.skippedSymbolicLinkIdentities)
     }
 
@@ -586,7 +617,8 @@ private struct AppMeasurement {
             desktopInstallation: target.desktopInstallation,
             deduplicatedHardLinkCount: deduplicatedHardLinkCount > 0 ? deduplicatedHardLinkCount : nil,
             deduplicatedHardLinkBytes: deduplicatedHardLinkBytes > 0 ? deduplicatedHardLinkBytes : nil,
-            ageBreakdown: ageBreakdown.isEmpty ? nil : ageBreakdown
+            ageBreakdown: ageBreakdown.isEmpty ? nil : ageBreakdown,
+            largestFiles: largestFiles.isEmpty ? nil : largestFiles.sortedEntries
         )
     }
 }
@@ -680,7 +712,7 @@ private struct ScanContext {
         switch kind {
         case mode_t(S_IFREG):
             guard claim(identity, info: info, owner: owner, usage: &usage) else { return true }
-            usage.add(info, nowSeconds: nowSeconds)
+            usage.add(info, path: path, nowSeconds: nowSeconds)
             if depth == 1, usage.containsCompiledCacheEntries == false, info.st_nlink == 1,
                info.st_size >= 8, isCompiledCacheEntryName(String(cString: name)) {
                 usage.containsCompiledCacheEntries = true

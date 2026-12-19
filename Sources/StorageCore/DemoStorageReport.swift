@@ -24,6 +24,11 @@ public enum DemoStorageReport {
                 locations: [
                     loc(".ollama/models", .models, .localModels, gib(22.9)),
                     loc(".ollama/logs", .logs, .diagnosticLog, mib(18))
+                ],
+                largestFiles: [
+                    file(".ollama/models/blobs/sha256-4a1f9c02d7e89b3f1a6e", "ollama", L10n.text("Ollama"), .models, gib(14.8)),
+                    file(".ollama/models/blobs/sha256-8b72c10e5f44a21d9c30", "ollama", L10n.text("Ollama"), .models, gib(5.4)),
+                    file(".ollama/models/blobs/sha256-1d90a34c7b11e88f4a02", "ollama", L10n.text("Ollama"), .models, gib(2.7))
                 ]
             ),
             AppSpec(
@@ -36,6 +41,11 @@ public enum DemoStorageReport {
                     loc(".cache/huggingface/datasets", .models, .localModels, gib(2.4)),
                     loc(".cache/huggingface/xet", .cache, .componentCache, mib(780)),
                     loc(".cache/huggingface/assets", .cache, .componentCache, mib(96))
+                ],
+                largestFiles: [
+                    file(".cache/huggingface/hub/models--Qwen--Qwen2.5-Coder-14B/blobs/e91f8c44a0b2", "huggingface-cache", L10n.text("Hugging Face Cache"), .models, gib(8.9)),
+                    file(".cache/huggingface/hub/models--mlx-community--Llama-3.3-8B/blobs/72a4f09d1c3e", "huggingface-cache", L10n.text("Hugging Face Cache"), .models, gib(3.6)),
+                    file(".cache/huggingface/datasets/demo-eval-corpus/train-00000-of-00001.parquet", "huggingface-cache", L10n.text("Hugging Face Cache"), .models, gib(1.9))
                 ]
             ),
             AppSpec(
@@ -47,6 +57,10 @@ public enum DemoStorageReport {
                     loc(".lmstudio/models", .models, .localModels, gib(10.4)),
                     loc(".lmstudio/conversations", .sessions, .workHistory, mib(172)),
                     loc(".lmstudio/config-presets", .appData, .appState, mib(24))
+                ],
+                largestFiles: [
+                    file(".lmstudio/models/lmstudio-community/Qwen2.5-14B-Instruct-Q4_K_M.gguf", "lm-studio", L10n.text("LM Studio"), .models, gib(8.4)),
+                    file(".lmstudio/models/lmstudio-community/DeepSeek-R1-Distill-7B-Q4_K_M.gguf", "lm-studio", L10n.text("LM Studio"), .models, gib(2.0))
                 ]
             ),
             AppSpec(
@@ -63,6 +77,11 @@ public enum DemoStorageReport {
                     loc("Library/Application Support/Claude/GPUCache", .cache, .componentCache, mib(138)),
                     loc("Library/Application Support/Claude/Cache", .cache, .webResponseCache, mib(164)),
                     loc("Library/Logs/Claude", .logs, .diagnosticLog, mib(54))
+                ],
+                largestFiles: [
+                    file("Library/Application Support/Claude/vm_bundles/claudevm.bundle/rootfs.img", "claude-desktop", "Claude", .environment, gib(3.4), logicalGib: 10.0),
+                    file("Library/Application Support/Claude/local-agent-mode-sessions/session-001/workspace.tar", "claude-desktop", "Claude", .sessions, mib(384)),
+                    file("Library/Application Support/Claude/GraphiteDawnCache/data_3", "claude-desktop", "Claude", .cache, mib(196))
                 ]
             ),
             AppSpec(
@@ -78,6 +97,10 @@ public enum DemoStorageReport {
                     loc("Library/Application Support/Codex/Default/GPUCache", .cache, .componentCache, mib(204)),
                     loc("Library/Application Support/Codex/Default/DawnWebGPUCache", .cache, .componentCache, mib(124), indexedShader: true),
                     loc("Library/Caches/com.openai.codex", .cache, .systemCache, mib(92))
+                ],
+                largestFiles: [
+                    file(".codex/sessions/2026/12/rollout-demo-refactor.jsonl", "openai-codex", "ChatGPT / Codex", .sessions, mib(412)),
+                    file("Library/Application Support/Codex/GraphiteDawnCache/data_3", "openai-codex", "ChatGPT / Codex", .cache, mib(218))
                 ]
             ),
             AppSpec(
@@ -93,6 +116,10 @@ public enum DemoStorageReport {
                     loc("Library/Application Support/Cursor/GPUCache", .cache, .componentCache, mib(148), indexedShader: true),
                     loc("Library/Application Support/Cursor/Cache", .cache, .webResponseCache, mib(118)),
                     loc("Library/Application Support/Cursor/logs", .logs, .diagnosticLog, mib(46))
+                ],
+                largestFiles: [
+                    file("Library/Application Support/Cursor/User/workspaceStorage/demo-repo/state.vscdb", "cursor", L10n.text("Cursor / Grok Build"), .appData, mib(512)),
+                    file("Library/Application Support/Cursor/User/globalStorage/state.vscdb", "cursor", L10n.text("Cursor / Grok Build"), .appData, mib(318))
                 ]
             ),
             AppSpec(
@@ -106,6 +133,9 @@ public enum DemoStorageReport {
                     loc("Library/Application Support/Antigravity IDE/Code Cache/js", .cache, .componentCache, mib(188), compiledEntries: true),
                     loc("Library/Application Support/Antigravity IDE/GPUCache", .cache, .componentCache, mib(126)),
                     loc("Library/Application Support/Antigravity IDE/Cache", .cache, .webResponseCache, mib(84))
+                ],
+                largestFiles: [
+                    file(".gemini/antigravity-ide/brain/demo-task/session-index.db", "antigravity-ide", "Antigravity IDE", .sessions, mib(244))
                 ]
             ),
             AppSpec(
@@ -119,6 +149,9 @@ public enum DemoStorageReport {
                     loc("Library/Application Support/Trae/Code Cache/js", .cache, .componentCache, mib(168)),
                     loc("Library/Application Support/Trae/GPUCache", .cache, .componentCache, mib(94)),
                     loc("Library/Application Support/Trae/logs", .logs, .diagnosticLog, mib(38))
+                ],
+                largestFiles: [
+                    file("Library/Application Support/Trae/User/workspaceStorage/demo/state.vscdb", "trae", L10n.text("Trae"), .appData, mib(196))
                 ]
             ),
             AppSpec(
@@ -131,6 +164,9 @@ public enum DemoStorageReport {
                     loc("Library/Application Support/Code/User/globalStorage/saoudrizwan.claude-dev/checkpoints", .sessions, .workHistory, mib(140)),
                     loc("Library/Application Support/Code/User/globalStorage/saoudrizwan.claude-dev/cache", .cache, .componentCache, mib(86)),
                     loc("Library/Application Support/Code/User/globalStorage/saoudrizwan.claude-dev", .appData, .appState, mib(34))
+                ],
+                largestFiles: [
+                    file("Library/Application Support/Code/User/globalStorage/saoudrizwan.claude-dev/tasks/demo-task/api_conversation_history.json", "cline", L10n.text("Cline"), .sessions, mib(142))
                 ]
             ),
             AppSpec(
@@ -142,6 +178,9 @@ public enum DemoStorageReport {
                     loc(".gemini/tmp/demo-project/chats", .sessions, .workHistory, mib(280)),
                     loc(".gemini/tmp/demo-project/checkpoints", .sessions, .workHistory, mib(96)),
                     loc(".gemini/extensions", .appData, .appState, mib(64))
+                ],
+                largestFiles: [
+                    file(".gemini/tmp/demo-project/chats/session-2026-12-19.json", "gemini-cli", L10n.text("Gemini CLI"), .sessions, mib(118))
                 ]
             )
         ]
@@ -162,6 +201,25 @@ public enum DemoStorageReport {
 
     private static func mib(_ value: Double) -> Int64 {
         Int64((value * 1_048_576.0).rounded())
+    }
+
+    private static func file(
+        _ relativePath: String,
+        _ appID: String,
+        _ appName: String,
+        _ category: StorageCategory,
+        _ allocatedBytes: Int64,
+        logicalGib: Double? = nil
+    ) -> LargestFileEntry {
+        let logical = logicalGib.map(gib) ?? Int64((Double(allocatedBytes) * 0.99).rounded())
+        return LargestFileEntry(
+            path: demoHomePath + "/" + relativePath,
+            appID: appID,
+            appName: appName,
+            category: category,
+            allocatedBytes: allocatedBytes,
+            logicalBytes: logical
+        )
     }
 
     private static func loc(
@@ -225,6 +283,7 @@ public enum DemoStorageReport {
         let version: String?
         let installed: DesktopInstallation?
         let locations: [LocationUsage]
+        let largestFiles: [LargestFileEntry]
 
         func build() -> AppUsage {
             var categoryTotals: [StorageCategory: (logical: Int64, allocated: Int64)] = [:]
@@ -252,7 +311,8 @@ public enum DemoStorageReport {
                 skippedSymbolicLinkCount: 0,
                 locations: locations,
                 desktopInstallation: installed,
-                ageBreakdown: locations.reduce(.empty) { $0 + ($1.ageBreakdown ?? .empty) }
+                ageBreakdown: locations.reduce(.empty) { $0 + ($1.ageBreakdown ?? .empty) },
+                largestFiles: largestFiles.sorted(by: LargestFilesCollector.isOrderedBefore)
             )
         }
     }

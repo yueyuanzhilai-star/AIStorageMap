@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.41.0 (Build 44)
+
+- **Zero-Syscall Read-Only Largest Individual Files Leaderboard (`--largest-files` & SwiftUI Overview/Detail Cards)**: Benchmarked open-source disk analyzers (`Mole-App`, `DiskWise`, `sweeprs`) to pinpoint the exact largest individual files (such as sparse VM images like `rootfs.img`, multi-GB Ollama GGUF blobs, Hugging Face `.safetensors` weights, or runaway session logs) without adding a single extra filesystem syscall:
+  - **Bounded Top-K Collector (`Sources/StorageCore/LargestFiles.swift` & `Scanner.swift`)**: Added `LargestFileEntry` (with sparse savings detection and zero-PII `anonymized(...)`) and `LargestFilesCollector` (default Top 8 per app, `>= 1 MiB`) wired directly into the existing `S_IFREG` `fstatat(AT_SYMLINK_NOFOLLOW)` pass. Preserved 100% Codable backward compatibility via optional `AppUsage.largestFiles` and added `ScanReport.topLargestFiles(limit:)`.
+  - **macOS SwiftUI Cards (`Sources/StorageMapApp/StorageScreens.swift` & `DemoStorageReport.swift`)**: Added a read-only `LargestFilesOverviewCard` (Top 5 across all scanned apps on the Storage Overview dashboard; clicking navigates to that app) and `AppLargestFilesCard` (Top 8 in `AppStorageDetailView` with `Sparse` badges and read-only **Show in Finder** reveal buttons disabled in Demo Mode). Populated deterministic sanitized `~/...` largest files in `DemoStorageReport`.
+  - **Headless CLI `--largest-files` (`Sources/StorageCore/HeadlessDiagnostics.swift`)**: Added `--largest-files` across `--json`, `--markdown`, `--text`, `--demo`, and zero-PII `--anonymize` outputs (stripping `/Users/<account>` prefixes and masking filenames to `file-N` under `--anonymize`), while strictly keeping `freedBytes: 0`.
+- **9-Language Localization & Unit Tests**: Added 4 new localized strings across all 9 built-in locales (`672` verified strings per language) and added `Tests/StorageCoreTests/LargestFilesTests.swift` covering bounded Top-K ordering, real single-pass filesystem scanning, `--largest-files --json --anonymize`, and `--markdown` output (`276` total isolated tests).
+
 ## 0.40.0 (Build 43)
 
 - **Activity-Aware Data Age (`max(mtime, atime)`) & Immutable Model Weight Clarity**: Fixed a false-positive staleness pitfall where immutable local model weights (e.g. Ollama GGUF blobs, Hugging Face `.safetensors` files) downloaded months ago but loaded daily for inference still appeared as `Stale (30d+)` / `Cold (> 90d)` under `mtime`-only bucketing:

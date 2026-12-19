@@ -62,7 +62,8 @@
 - **隐私分级报告**：支持导出「标准报告」（省略原始路径）与「匿名报告」（同时隐去应用名称、版本与具体特征提示）。
 - **活跃度感知数据账龄分层（`max(mtime, atime)` `7 天内` / `7–30 天` / `30–90 天` / `90 天以上`）**：复用扫描期 `fstatat` 元数据（零额外系统调用），按实际占用磁盘块的文件最近活动时间分层，并在总览条、应用详情页与 `--json` / `--markdown` 报告中自动区分不可变模型权重（「存盘超 30 天」并注明 APFS 延迟更新 `atime`）与滚动缓存（「30 天以上未活动」），仅作参考绝不改变保护规则。
 - **桌面端只读模型层审计面板（Ollama & Hugging Face Hub）**：在 macOS 应用详情页直接可视化展示共享层、0 引用孤儿权重块、中断下载残留与游离快照独占体积，并提供一键复制官方 CLI 指引命令（`ollama list`、`huggingface-cli scan-cache` / `delete-cache`），严格坚持只读且 `已释放 0 B`。
-- **9 种语言原生本地化**：内置简体中文、繁体中文、英语、日语、韩语、德语、法语、西班牙语与巴西葡萄牙语（每种语言 `665` 条完整校验文案）。
+- **零额外系统调用最大单文件排行榜（`--largest-files`）**：复用扫描期 `fstatat` 元数据，直接定位体积最大的单个文件（如稀疏 `rootfs.img`、Ollama GGUF 权重、Hugging Face 模型分片或异常膨胀的会话日志），覆盖总览页 Top 5 卡片、应用详情页 Top 8 卡片（支持只读「在访达中显示」）以及终端 `--largest-files`（支持 `--json`、`--markdown`、`--anonymize`，且 `freedBytes` 恒为 `0`）。
+- **9 种语言原生本地化**：内置简体中文、繁体中文、英语、日语、韩语、德语、法语、西班牙语与巴西葡萄牙语（每种语言 `672` 条完整校验文案）。
 
 ## 从源码构建与验证（macOS）
 
@@ -79,7 +80,7 @@ open "dist/AI Storage Map.app" --args --demo
 > 说明：本地构建脚本默认使用临时自签名（`codesign --sign -`），无需付费 Apple Developer ID 证书即可直接编译运行。
 
 ```bash
-# 运行全部 270 项隔离样本单元测试
+# 运行全部 276 项隔离样本单元测试
 swift test
 
 # 终端无头输出结构化 JSON 或 Markdown 拆账报告（纯只读，支持 Coding Agent 直接调用，详见 llms.txt）
@@ -87,12 +88,13 @@ swift test
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --top 5
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --model-layers
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --diff
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --largest-files
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --anonymize
 
 # 或通过 SwiftPM 直接运行只读扫描
-swift run storage-map-check --demo --diff --model-layers --json
+swift run storage-map-check --demo --diff --model-layers --largest-files --json
 
-# 校验源码及应用包内 9 种语言 × 665 条文案的一致性与占位符格式
+# 校验源码及应用包内 9 种语言 × 672 条文案的一致性与占位符格式
 python3 scripts/check-localizations.py "dist/AI Storage Map.app"
 
 # 运行模拟 Developer ID 签名与 Apple 公证全分支测试

@@ -33,6 +33,7 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
     public var includePaths: Bool
     public var includeModelLayers: Bool
     public var includeDiff: Bool
+    public var includeLargestFiles: Bool
     public var appFilter: [String]
     public var topLimit: Int?
     public var showHelp: Bool
@@ -45,6 +46,7 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
         includePaths: Bool = false,
         includeModelLayers: Bool = false,
         includeDiff: Bool = false,
+        includeLargestFiles: Bool = false,
         appFilter: [String] = [],
         topLimit: Int? = nil,
         showHelp: Bool = false,
@@ -56,6 +58,7 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
         self.includePaths = includePaths
         self.includeModelLayers = includeModelLayers
         self.includeDiff = includeDiff
+        self.includeLargestFiles = includeLargestFiles
         self.appFilter = appFilter
         self.topLimit = topLimit
         self.showHelp = showHelp
@@ -67,7 +70,7 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
     public static func shouldRunHeadless(arguments: [String]) -> Bool {
         let headlessPrefixes = [
             "--json", "--markdown", "--md", "--text", "--headless",
-            "--format", "--anonymize", "--include-paths", "--model-layers", "--diff",
+            "--format", "--anonymize", "--include-paths", "--model-layers", "--diff", "--largest-files",
             "--app", "--top", "--help", "-h", "--version", "-V"
         ]
         for arg in arguments.dropFirst() {
@@ -104,6 +107,8 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
                 options.includeModelLayers = true
             case "--diff":
                 options.includeDiff = true
+            case "--largest-files":
+                options.includeLargestFiles = true
             case "--headless", "--text":
                 options.format = .text
             case "--json":
@@ -234,6 +239,17 @@ public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
         public let locations: [LocationSummary]?
     }
 
+    public struct LargestFileSummary: Codable, Equatable, Sendable {
+        public let fileName: String
+        public let abbreviatedPath: String
+        public let appID: String
+        public let appName: String
+        public let category: String
+        public let allocatedBytes: Int64
+        public let logicalBytes: Int64
+        public let sparseSavingsBytes: Int64
+    }
+
     public let schemaVersion: String
     public let toolVersion: String
     public let mode: String
@@ -243,12 +259,13 @@ public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
     public let summary: Summary
     public let categories: [CategorySummary]
     public let apps: [AppSummary]
+    public let largestFiles: [LargestFileSummary]?
     public let modelLayers: ModelLayerAuditReport?
     public let snapshotDiff: StorageSnapshotDiff?
 }
 
 public enum HeadlessReportFormatter {
-    public static let toolVersion = "0.40.0"
+    public static let toolVersion = "0.41.0"
     public static let accountingContract =
         "Read-only metadata scan. previewableEstimateAllocatedBytes is an unfreed preview estimate and never represents freed disk space."
 
@@ -304,6 +321,7 @@ public enum HeadlessReportFormatter {
           --demo                 Use built-in sanitized 10-app synthetic dataset (zero disk reads)
           --model-layers         Include read-only Ollama & Hugging Face layer/orphaned-blob audit
           --diff                 Compare current usage against the best prior saved daily snapshot (~7d)
+          --largest-files        Include read-only Top-10 largest individual files leaderboard (zero extra syscalls)
           --anonymize            Mask app identifiers, names, versions, cleanup targets, and paths
           --include-paths        Include tilde-abbreviated (~/) location breakdown (disabled with --anonymize)
           --app <id[,id2]>       Filter to specific tool IDs (repeatable, e.g. --app ollama,claude-desktop)
@@ -485,6 +503,40 @@ public enum HeadlessReportFormatter {
         let totalSparse = appSummaries.reduce(Int64(0)) { safeAdd($0, $1.sparseSavingsBytes) }
         let roundedElapsed = (report.elapsed * 1000).rounded() / 1000
 
+        let largestFileSummaries: [HeadlessDiagnosticPayload.LargestFileSummary]? = options.includeLargestFiles
+            ? {
+                var appLabelByID: [String: (id: String, name: String)] = [:]
+                for (index, app) in report.apps.enumerated() {
+                    appLabelByID[app.id] = options.isAnonymized
+                        ? ("app-\(index + 1)", "App \(index + 1)")
+                        : (app.id, app.name)
+                }
+                let rawTop = report.topLargestFiles(limit: LargestFilesCollector.defaultCLILimit)
+                return rawTop.enumerated().map { offset, entry in
+                    let mapped = appLabelByID[entry.appID] ?? (
+                        options.isAnonymized ? "app-\(offset + 1)" : entry.appID,
+                        options.isAnonymized ? "App \(offset + 1)" : entry.appName
+                    )
+                    let displayPath = options.isAnonymized
+                        ? "~/…/file-\(offset + 1)"
+                        : sanitizeAbbreviatedPath(entry.path)
+                    let displayFileName = options.isAnonymized
+                        ? "file-\(offset + 1)"
+                        : entry.fileName
+                    return HeadlessDiagnosticPayload.LargestFileSummary(
+                        fileName: displayFileName,
+                        abbreviatedPath: displayPath,
+                        appID: mapped.id,
+                        appName: mapped.name,
+                        category: entry.category.rawValue,
+                        allocatedBytes: entry.allocatedBytes,
+                        logicalBytes: entry.logicalBytes,
+                        sparseSavingsBytes: entry.sparseSavingsBytes
+                    )
+                }
+            }()
+            : nil
+
         return HeadlessDiagnosticPayload(
             schemaVersion: "1.0",
             toolVersion: toolVersion,
@@ -512,6 +564,7 @@ public enum HeadlessReportFormatter {
             ),
             categories: categories,
             apps: appSummaries,
+            largestFiles: largestFileSummaries,
             modelLayers: options.isAnonymized ? modelLayers?.anonymized() : modelLayers,
             snapshotDiff: options.isAnonymized ? snapshotDiff?.anonymized() : snapshotDiff
         )
@@ -579,6 +632,17 @@ public enum HeadlessReportFormatter {
             lines.append(
                 "Snapshot Diff (\(diff.elapsedDays)d, Read-Only, 0 B freed) | Net: \(signedHumanBytes(diff.totalDeltaBytes)) | Top Grower: \(topText) | Added: \(diff.addedAppCount) | Removed: \(diff.removedAppCount)"
             )
+        }
+        if options.includeLargestFiles {
+            let topFiles = report.topLargestFiles(limit: LargestFilesCollector.defaultCLILimit)
+            if let biggest = topFiles.first {
+                let biggestLabel = options.isAnonymized ? "file-1" : biggest.fileName
+                lines.append(
+                    "Largest Files (Read-Only, 0 B freed) | Count: \(topFiles.count) | #1: \(biggestLabel) (\(humanBytes(biggest.allocatedBytes)))"
+                )
+            } else {
+                lines.append("Largest Files (Read-Only, 0 B freed) | Count: 0")
+            }
         }
         return lines.joined(separator: "\n") + "\n"
     }
@@ -683,6 +747,19 @@ public enum HeadlessReportFormatter {
                         "| \(escapeCell(app.name)) | `\(escapeCell(loc.abbreviatedPath))` | `\(loc.category)` | `\(loc.reviewGroup)` | \(humanBytes(loc.allocatedBytes)) |"
                     )
                 }
+            }
+        }
+
+        if let largestFiles = payload.largestFiles, !largestFiles.isEmpty {
+            lines.append("")
+            lines.append("## Largest Individual Files (Read-Only · Top \(largestFiles.count))")
+            lines.append("")
+            lines.append("| File | Tool | Category | Allocated on Disk | Logical Size | Path |")
+            lines.append("| --- | --- | --- | --- | --- | --- |")
+            for file in largestFiles {
+                lines.append(
+                    "| `\(escapeCell(file.fileName))` | \(escapeCell(file.appName)) | `\(file.category)` | \(humanBytes(file.allocatedBytes)) | \(humanBytes(file.logicalBytes)) | `\(escapeCell(file.abbreviatedPath))` |"
+                )
             }
         }
 

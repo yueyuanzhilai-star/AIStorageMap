@@ -679,3 +679,7 @@
 "Data Age & Activity (Read-Only)" = "資料帳齡與活躍度（唯讀）";
 "Uses latest file activity (max of mtime/atime). Model weights are write-once and APFS updates access time lazily — a daily-used model may still show its download age. Informational only." = "依檔案最近活動時間（mtime/atime 取較新值）統計。模型權重僅寫入一次且 APFS 延遲更新存取時間，每日載入的模型仍可能顯示下載帳齡，僅供參考。";
 "Grouped by latest file activity (max of mtime/atime) on disk blocks. Informational only — never changes protection rules." = "依實際配置磁碟區塊的檔案最近活動時間（mtime/atime 取較新值）分層。僅供參考，絕不變更保護規則。";
+"Largest Individual Files" = "最大單檔排行";
+"Top %lld files by allocated disk space (read-only · zero extra disk reads)" = "依實際磁碟區塊佔用排序的前 %lld 個大檔（唯讀 · 零額外磁碟讀取）";
+"Largest Files (Read-Only)" = "最大單檔（唯讀）";
+"Read-only metadata view of the biggest individual files in this tool. Never deletes or modifies files." = "僅透過中繼資料唯讀顯示此工具下最大的單一檔案，絕不刪除或修改任何檔案。";

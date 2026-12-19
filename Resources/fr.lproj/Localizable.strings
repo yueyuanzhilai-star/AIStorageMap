@@ -679,3 +679,7 @@
 "Data Age & Activity (Read-Only)" = "Âge et activité des données (Lecture seule)";
 "Uses latest file activity (max of mtime/atime). Model weights are write-once and APFS updates access time lazily — a daily-used model may still show its download age. Informational only." = "Utilise la dernière activité du fichier (max de mtime/atime). Les poids de modèle ne sont écrits qu'une fois et APFS met à jour atime de façon différée : un modèle utilisé chaque jour peut afficher son âge de téléchargement. Informatif uniquement.";
 "Grouped by latest file activity (max of mtime/atime) on disk blocks. Informational only — never changes protection rules." = "Regroupé selon la dernière activité (max de mtime/atime) des blocs alloués. Informatif uniquement — ne modifie jamais les règles de protection.";
+"Largest Individual Files" = "Fichiers individuels les plus volumineux";
+"Top %lld files by allocated disk space (read-only · zero extra disk reads)" = "Top %lld fichiers par espace disque alloué (lecture seule · aucune lecture supplémentaire)";
+"Largest Files (Read-Only)" = "Fichiers les plus volumineux (lecture seule)";
+"Read-only metadata view of the biggest individual files in this tool. Never deletes or modifies files." = "Vue en lecture seule des métadonnées des plus gros fichiers individuels de cet outil. Ne supprime ni ne modifie jamais de fichiers.";
