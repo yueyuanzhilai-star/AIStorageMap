@@ -122,6 +122,22 @@ try {
     $hf = $extendedReport.Apps | Where-Object Name -eq 'Hugging Face Cache'
     Assert-Equal $hf.Bytes 512 'Hugging Face auth token must remain outside the scanned cache footprint.'
 
+    $agentProfile = Join-Path $fixture 'agent-ecosystem-profile'
+    [void] [IO.Directory]::CreateDirectory($agentProfile)
+    Add-FixtureFile (Join-Path $agentProfile 'AppData\Roaming\Block\goose\data\sessions\s1.db') 240
+    Add-FixtureFile (Join-Path $agentProfile 'AppData\Roaming\Block\goose\config\secrets.yaml') 999
+    Add-FixtureFile (Join-Path $agentProfile 'AppData\Local\ms-playwright\chromium-1161\chrome.exe') 400
+    Add-FixtureFile (Join-Path $agentProfile 'AppData\Local\uv\cache\wheels-v1\pkg.whl') 300
+    Add-FixtureFile (Join-Path $agentProfile 'AppData\Local\aider\tags.cache') 120
+    Add-FixtureFile (Join-Path $agentProfile '.openhands\sessions\run1.json') 180
+    $agentReport = [StorageMap.Windows.Scanner]::Scan($agentProfile, $cancellation)
+    Assert-Equal $agentReport.Apps.Count 5 'Emerging AI agent and MCP cache tools should be discovered on Windows.'
+    $goose = $agentReport.Apps | Where-Object Name -eq 'Goose'
+    Assert-Equal $goose.Bytes 240 'Goose config secrets.yaml must remain strictly outside the scanned data footprint.'
+    Assert-Equal (@($goose.Locations | Where-Object Area -eq WorkHistory).Count) 1 'Goose sessions should be classified as protected WorkHistory.'
+    $openhands = $agentReport.Apps | Where-Object Name -eq 'OpenHands'
+    Assert-Equal (@($openhands.Locations | Where-Object Area -eq WorkHistory).Count) 1 'OpenHands sessions should be classified as protected WorkHistory.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

@@ -2,6 +2,16 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.34.0 (Build 37)
+
+- **Emerging AI Agent & MCP Cache Coverage Expansion (macOS 25 Tools / Windows 16 Tools)**: Added read-only discovery, category classification, adaptive color tokens, and SF Symbols for 5 high-footprint AI coding agents and MCP runtimes across both macOS (`Sources/StorageCore/AppDiscovery.swift`) and Windows (`windows/StorageInventory.cs`):
+  - **Goose (Block)** (`goose`): Tracks `~/.local/share/goose` (sessions, Whisper models, model catalog), `~/.local/state/goose`, `~/Library/Application Support/Block/goose/data`, and `~/Library/Application Support/Goose` (plus `AppData\Roaming\Block\goose\data` on Windows), while strictly excluding `~/.config/goose` and `Block/goose/config` (`secrets.yaml`, MCP env headers, TLS keys, OAuth tokens).
+  - **Playwright / Browser MCP** (`playwright-mcp`): Tracks `~/Library/Caches/ms-playwright`, `~/.cache/ms-playwright`, and Windows `%LOCALAPPDATA%\ms-playwright` where headless Chromium/WebKit/Firefox binaries and Playwright MCP browser profiles silently grow to multiple gigabytes.
+  - **uv Cache** (`uv-cache`): Tracks `~/Library/Caches/uv`, `~/.cache/uv`, and Windows `%LOCALAPPDATA%\uv\cache` used by `uvx` MCP servers and Python AI wheel caches.
+  - **Aider** (`aider`): Tracks `.aider/caches`, `Library/Caches/aider`, `.cache/aider`, `.aider.tags.cache.v3/v4`, and `.aider.chat.history.md` / `.aider.input.history` while strictly excluding `.aider.conf.yml` and `.env` API keys.
+  - **OpenHands** (`openhands`): Tracks `.openhands/sessions`, `.openhands/cache`, `.openhands`, and `.openhands-state` on both macOS and Windows.
+- **Credential-Exclusion & Symlink Unit Tests**: Added `Tests/StorageCoreTests/AgentEcosystemDiscoveryTests.swift` (4 new test cases -> `247` total isolated tests) and updated `windows/Test-StorageInventory.ps1` to verify credential directory exclusion and symlink blocking.
+
 ## 0.33.0 (Build 36)
 
 - **Read-Only Model Layer & Orphaned Blob Inspector (`--model-layers`)**: Added `ModelLayerAuditor` (`Sources/StorageCore/ModelLayerAudit.swift`) using zero-dependency POSIX `openat(O_NOFOLLOW)`, `fstatat(AT_SYMLINK_NOFOLLOW)`, and `readlinkat` to inspect on-disk model layers without ever reading weight payloads or touching `~/.cache/huggingface/token` / `.ollama` private keys:

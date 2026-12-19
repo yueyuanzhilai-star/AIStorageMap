@@ -45,6 +45,11 @@ Modern AI workflows silently accumulate tens of gigabytes across Electron/Chromi
 | **Hugging Face Cache** (`~/.cache/huggingface`) | Scoped `hub`, `datasets`, `xet`, and `assets` footprint (never touches `token`) | Scoped `hub`, `datasets`, `xet`, and `assets` footprint | Models & datasets **Keep**; transfer caches **Needs Verification** |
 | **Ollama** | Model store footprint, verified local loopback inventory, exclusive reclaim estimation & tag removal | Read-only `.ollama\models` & `logs` footprint | Models **Keep** unless explicitly removed via verified local daemon |
 | **LM Studio** | Models, conversations, presets, loaded instance ID & context length inspection | Read-only `.lmstudio\models`, `conversations`, & `config-presets` | **Keep** (links to native LM Studio controls) |
+| **Goose** | Sessions, Whisper models, logs & Electron caches (strictly excludes `~/.config/goose` & `Block/goose/config` secrets) | Read-only `Block\goose\data`, `Goose` & `.local\share\goose` (excludes `config`) | Sessions & models **Keep**; caches/logs **Needs Verification** |
+| **Playwright / Browser MCP** | `~/Library/Caches/ms-playwright` & `~/.cache/ms-playwright` browser binaries and MCP profiles | Read-only `AppData\Local\ms-playwright` | **Needs Verification** (read-only) |
+| **uv Cache** (`uv` / `uvx` MCP) | `~/Library/Caches/uv` & `~/.cache/uv` MCP server environments and Python AI wheel cache | Read-only `AppData\Local\uv\cache` | **Needs Verification** (read-only) |
+| **Aider** | `.aider/caches`, tags caches, and chat/input history (strictly excludes `.aider.conf.yml` & `.env`) | Read-only `AppData\Local\aider` & `.aider\caches` | History **Keep**; caches **Needs Verification** |
+| **OpenHands** | `.openhands/sessions`, `.openhands/cache`, and `.openhands-state` | Read-only `.openhands` (sessions protected) & `.openhands-state` | Sessions & state **Keep**; cache **Needs Verification** |
 
 ## Interactive Storage Map & Sanitized Demo Mode
 
@@ -76,7 +81,7 @@ open "dist/AI Storage Map.app" --args --demo
 Both `storage-map-check` and the bundled `AIStorageMap` binary support zero-dependency headless reporting (`--json`, `--markdown`, `--model-layers`, `--anonymize`, `--include-paths`, `--app`, `--top`) for terminal pipelines and local coding agents (see [`llms.txt`](llms.txt)):
 
 ```bash
-# Run all 243 isolated unit tests
+# Run all 247 isolated unit tests
 swift test
 
 # Emit structured JSON or GitHub-ready Markdown reports (100% read-only, freedBytes = 0)
@@ -119,7 +124,7 @@ See [windows/README.md](windows/README.md) for isolated NTFS test suites.
 - `Sources/StorageMapApp/` — Native SwiftUI/AppKit macOS desktop interface
 - `Sources/StorageMapCheck/` — Read-only CLI summary executable
 - `Resources/` — `Info.plist`, vector-generated `AppIcon.icns`, and 9 `.lproj` localization tables
-- `Tests/StorageCoreTests/` — 243 isolated unit tests
+- `Tests/StorageCoreTests/` — 247 isolated unit tests
 - `llms.txt` — Read-only headless CLI reference for Claude Code, Codex, Cursor, and Gemini CLI agents
 - `windows/` — Native C# / WinForms client and isolated NTFS transaction tests
 - `scripts/` — Build, localization audit, synthetic storage benchmark, notarized packaging, and clean open-source snapshot export scripts

@@ -61,6 +61,16 @@ enum StorageTheme {
             adaptive(0x3B4CCA, 0xA5B4FC)
         case "huggingface-cache":
             adaptive(0xB86F00, 0xFDE047)
+        case "goose":
+            adaptive(0x0F766E, 0x5EEAD4)
+        case "playwright-mcp":
+            adaptive(0x1D6F42, 0x6EE7B7)
+        case "uv-cache":
+            adaptive(0x7E22CE, 0xD8B4FE)
+        case "aider":
+            adaptive(0xB45309, 0xFCD34D)
+        case "openhands":
+            adaptive(0xBE185D, 0xF9A8D4)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

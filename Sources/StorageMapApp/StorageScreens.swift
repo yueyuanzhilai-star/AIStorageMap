@@ -1985,6 +1985,11 @@ struct AppStorageGlyph: View {
         case "ollama": "cube.transparent"
         case "lm-studio": "cpu"
         case "huggingface-cache": "square.stack.3d.up"
+        case "goose": "paperplane"
+        case "playwright-mcp": "safari"
+        case "uv-cache": "bolt.circle"
+        case "aider": "chevron.right.square"
+        case "openhands": "hands.sparkles"
         default: "app"
         }
     }

@@ -45,6 +45,11 @@
 | **Hugging Face 本地缓存**（`~/.cache/huggingface`） | 严格限定 `hub`、`datasets`、`xet` 与 `assets` 子目录（绝不触碰 `token` 凭据文件） | 严格限定 `hub`、`datasets`、`xet` 与 `assets` 只读统计 | 模型与数据集**建议保留**；传输缓存**待核实** |
 | **Ollama** | 模型目录占用、签名核验回环服务清单、扣除共享权重后的独占释放量估算与标签移除 | 只读 `.ollama\models` 与 `logs` 统计 | 默认**建议保留**（仅经核验本地服务可确认移除） |
 | **LM Studio** | 模型、会话与预设占用，已加载实例 ID 与上下文长度查看及原工具跳转 | 只读 `.lmstudio\models`、`conversations` 与 `config-presets` 统计 | **建议保留**（引导至原工具管理） |
+| **Goose** | 会话、本地 Whisper 模型、日志与桌面端缓存（严格排除 `~/.config/goose` 与 `Block/goose/config` 密钥目录） | 只读 `Block\goose\data`、`Goose` 与 `.local\share\goose`（排除 `config`） | 会话与模型**建议保留**；缓存与日志**待核实** |
+| **Playwright / Browser MCP** | `~/Library/Caches/ms-playwright` 与 `~/.cache/ms-playwright` 无头浏览器及 MCP 配置缓存 | 只读 `AppData\Local\ms-playwright` | **待核实**（只读） |
+| **uv Cache**（`uv` / `uvx` MCP） | `~/Library/Caches/uv` 与 `~/.cache/uv` 的 MCP 隔离环境与 Python AI 依赖缓存 | 只读 `AppData\Local\uv\cache` | **待核实**（只读） |
+| **Aider** | `.aider/caches`、标签缓存与对话/输入历史（严格排除 `.aider.conf.yml` 与 `.env` 密钥） | 只读 `AppData\Local\aider` 与 `.aider\caches` | 历史**建议保留**；缓存**待核实** |
+| **OpenHands** | `.openhands/sessions`、`.openhands/cache` 与 `.openhands-state` | 只读 `.openhands`（会话保护）与 `.openhands-state` | 会话与状态**建议保留**；缓存**待核实** |
 
 ## 可视化交互与内置脱敏演示模式
 
@@ -72,7 +77,7 @@ open "dist/AI Storage Map.app" --args --demo
 > 说明：本地构建脚本默认使用临时自签名（`codesign --sign -`），无需付费 Apple Developer ID 证书即可直接编译运行。
 
 ```bash
-# 运行全部 243 项隔离样本单元测试
+# 运行全部 247 项隔离样本单元测试
 swift test
 
 # 终端无头输出结构化 JSON 或 Markdown 拆账报告（纯只读，支持 Coding Agent 直接调用，详见 llms.txt）

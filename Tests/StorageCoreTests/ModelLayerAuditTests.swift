@@ -187,7 +187,7 @@ final class ModelLayerAuditTests: XCTestCase {
             from: Data(baseResult.stdout.utf8)
         )
         XCTAssertNil(basePayload.modelLayers)
-        XCTAssertEqual(basePayload.toolVersion, "0.33.0")
+        XCTAssertEqual(basePayload.toolVersion, HeadlessReportFormatter.toolVersion)
 
         // With --demo --model-layers --json, populated with demo fixture & freedBytes == 0.
         let layerResult = HeadlessReportFormatter.execute(

@@ -46,7 +46,12 @@ public struct AppDiscovery: Sendable {
             continueAssistant(under: home),
             clineAgent(under: home),
             rooCodeAgent(under: home),
-            huggingFaceCache(under: home)
+            huggingFaceCache(under: home),
+            gooseAgent(under: home),
+            playwrightMCPCache(under: home),
+            uvRuntimeCache(under: home),
+            aiderAgent(under: home),
+            openHandsAgent(under: home)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -63,6 +68,11 @@ public struct AppDiscovery: Sendable {
         case "cline": return L10n.text("Cline")
         case "roo-code": return L10n.text("Roo Code")
         case "huggingface-cache": return L10n.text("Hugging Face Cache")
+        case "goose": return "Goose"
+        case "playwright-mcp": return "Playwright / Browser MCP"
+        case "uv-cache": return "uv Cache"
+        case "aider": return "Aider"
+        case "openhands": return "OpenHands"
         default: return appID
         }
     }
@@ -167,6 +177,70 @@ public struct AppDiscovery: Sendable {
         ]
         return localData(id: "huggingface-cache", name: L10n.text("Hugging Face Cache"), markers: locations,
                          locations: locations, under: home)
+    }
+
+    private func gooseAgent(under home: URL) -> ScanTarget? {
+        // Strictly exclude ~/.config/goose and ~/Library/Application Support/Block/goose/config
+        // where secrets.yaml, MCP env headers, TLS keys, and OAuth tokens are stored.
+        let locations = [
+            Location(".local/share/goose/sessions", .sessions, .workHistory),
+            Location(".local/share/goose/models", .models, .localModels),
+            Location(".local/share/goose/model_catalog", .cache, .componentCache),
+            Location(".local/share/goose", .appData, .appState),
+            Location(".local/state/goose", .logs, .diagnosticLog),
+            Location("Library/Application Support/Block/goose/data/sessions", .sessions, .workHistory),
+            Location("Library/Application Support/Block/goose/data", .appData, .appState),
+            Location("Library/Application Support/Goose/logs", .logs, .diagnosticLog),
+            Location("Library/Application Support/Goose/Cache", .cache, .webResponseCache),
+            Location("Library/Application Support/Goose/GPUCache", .cache, .componentCache),
+            Location("Library/Application Support/Goose/Code Cache/js", .cache, .componentCache),
+            Location("Library/Application Support/Goose", .appData, .appState)
+        ]
+        return localData(id: "goose", name: "Goose", markers: locations, locations: locations, under: home)
+    }
+
+    private func playwrightMCPCache(under home: URL) -> ScanTarget? {
+        // Headless browser binaries and Playwright MCP browser profiles.
+        let locations = [
+            Location("Library/Caches/ms-playwright", .cache, .componentCache),
+            Location(".cache/ms-playwright", .cache, .componentCache)
+        ]
+        return localData(id: "playwright-mcp", name: "Playwright / Browser MCP", markers: locations,
+                         locations: locations, under: home)
+    }
+
+    private func uvRuntimeCache(under home: URL) -> ScanTarget? {
+        // uv / uvx MCP server environments and Python AI wheel cache.
+        let locations = [
+            Location("Library/Caches/uv", .cache, .componentCache),
+            Location(".cache/uv", .cache, .componentCache)
+        ]
+        return localData(id: "uv-cache", name: "uv Cache", markers: locations,
+                         locations: locations, under: home)
+    }
+
+    private func aiderAgent(under home: URL) -> ScanTarget? {
+        // Strictly exclude ~/.aider.conf.yml and .env files so API credentials are never scanned.
+        let locations = [
+            Location(".aider/caches", .cache, .componentCache),
+            Location("Library/Caches/aider", .cache, .componentCache),
+            Location(".cache/aider", .cache, .componentCache),
+            Location(".aider.tags.cache.v4", .cache, .componentCache),
+            Location(".aider.tags.cache.v3", .cache, .componentCache),
+            Location(".aider.chat.history.md", .sessions, .workHistory, kind: .file),
+            Location(".aider.input.history", .sessions, .workHistory, kind: .file)
+        ]
+        return localData(id: "aider", name: "Aider", markers: locations, locations: locations, under: home)
+    }
+
+    private func openHandsAgent(under home: URL) -> ScanTarget? {
+        let locations = [
+            Location(".openhands/sessions", .sessions, .workHistory),
+            Location(".openhands/cache", .cache, .componentCache),
+            Location(".openhands", .appData, .appState),
+            Location(".openhands-state", .appData, .appState)
+        ]
+        return localData(id: "openhands", name: "OpenHands", markers: locations, locations: locations, under: home)
     }
 
     private func localData(id: String, name: String, markers: [Location], locations: [Location], under home: URL) -> ScanTarget? {

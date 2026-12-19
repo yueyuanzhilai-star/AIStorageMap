@@ -119,7 +119,13 @@ namespace StorageMap.Windows
             }, new string[0], new string[0]),
             new Rule("Ollama", new[] { @".ollama\models", @".ollama\logs" }, new string[0], new string[0]),
             new Rule("LM Studio", new[] { @".lmstudio\models", @".lmstudio\conversations", @".lmstudio\config-presets" },
-                new string[0], new string[0])
+                new string[0], new string[0]),
+            new Rule("Goose", new[] { @"AppData\Roaming\Block\goose\data", @"AppData\Roaming\Goose", @".local\share\goose" },
+                new[] { "sessions" }, new string[0]),
+            new Rule("Playwright / Browser MCP", new[] { @"AppData\Local\ms-playwright" }, new string[0], new string[0]),
+            new Rule("uv Cache", new[] { @"AppData\Local\uv\cache" }, new string[0], new string[0]),
+            new Rule("Aider", new[] { @"AppData\Local\aider", @".aider\caches" }, new string[0], new string[0]),
+            new Rule("OpenHands", new[] { ".openhands", ".openhands-state" }, new[] { "sessions" }, new string[0])
         };
 
         public static InventoryReport Scan(string profilePath, CancellationToken cancellation)
