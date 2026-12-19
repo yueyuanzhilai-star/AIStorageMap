@@ -63,7 +63,8 @@ Modern AI workflows silently accumulate tens of gigabytes across Electron/Chromi
 - **Activity-Aware Data Age Stratification (`max(mtime, atime)` `<7d` / `7–30d` / `30–90d` / `>90d`)**: Groups allocated disk blocks by latest file activity (`max(mtime, atime)`) directly during the existing `fstatat` pass (zero extra syscalls) across the Overview strip, App Detail card, and `--json` / `--markdown` CLI output. Automatically distinguishes write-once immutable model weights (`30d+ On Disk` with APFS lazy-`atime` note) from rolling caches (`30d+ Inactive`) without ever changing protection rules.
 - **Desktop Model Layer Inspector (`Ollama` & `Hugging Face Hub`)**: Surfaces shared layers, zero-ref orphaned blobs, interrupted downloads, and detached-snapshot exclusive bytes right inside the macOS App Detail view with one-click copyable official CLI guidance (`ollama list`, `huggingface-cli scan-cache` / `delete-cache`) and `0 B freed · Read-only` accounting.
 - **Zero-Syscall Largest Individual Files Leaderboard (`--largest-files`)**: Pinpoints the biggest individual files (e.g., sparse `rootfs.img`, Ollama GGUF blobs, Hugging Face weights, or large session logs) directly from the existing `fstatat` scan pass across the Overview Top-5 card, App Detail Top-8 card (with read-only **Show in Finder**), and headless CLI `--largest-files` (`--json`, `--markdown`, `--anonymize`, `freedBytes: 0`).
-- **9 Built-In Languages**: English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French, Spanish, and Brazilian Portuguese (`672` verified strings per locale).
+- **Read-Only Storage Budget & CLI Threshold Gate (`--max-gb`, `--max-previewable-gb`)**: Set an optional local disk cap (`50 / 100 / 200 GB` presets in the macOS Overview gauge, or any GiB threshold in CLI). Emits the full diagnostic report and exits with code **`3`** when exceeded for cron, launchd, and coding-agent alerts while strictly keeping `freedBytes: 0`.
+- **9 Built-In Languages**: English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French, Spanish, and Brazilian Portuguese (`682` verified strings per locale).
 
 ## Quick Start (macOS)
 
@@ -79,12 +80,12 @@ open "dist/AI Storage Map.app" --args --demo
 
 > Note: Locally built bundles use ad-hoc code signing (`codesign --sign -`) so anyone can build and run from source without a paid Apple Developer ID certificate.
 
-### CLI Diagnostics, Model Layer Audit (`--model-layers`), Snapshot Diff (`--diff`), Largest Files (`--largest-files`), Agent Integration (`llms.txt`) & Test Suite
+### CLI Diagnostics, Storage Budget Gate (`--max-gb`), Model Layer Audit (`--model-layers`), Snapshot Diff (`--diff`), Largest Files (`--largest-files`), Agent Integration (`llms.txt`) & Test Suite
 
-Both `storage-map-check` and the bundled `AIStorageMap` binary support zero-dependency headless reporting (`--json`, `--markdown`, `--model-layers`, `--diff`, `--largest-files`, `--anonymize`, `--include-paths`, `--app`, `--top`) for terminal pipelines and local coding agents (see [`llms.txt`](llms.txt)):
+Both `storage-map-check` and the bundled `AIStorageMap` binary support zero-dependency headless reporting (`--json`, `--markdown`, `--model-layers`, `--diff`, `--largest-files`, `--max-gb`, `--max-previewable-gb`, `--anonymize`, `--include-paths`, `--app`, `--top`) for terminal pipelines and local coding agents (see [`llms.txt`](llms.txt)):
 
 ```bash
-# Run all 276 isolated unit tests
+# Run all 281 isolated unit tests
 swift test
 
 # Emit structured JSON or GitHub-ready Markdown reports (100% read-only, freedBytes = 0)
@@ -93,12 +94,13 @@ swift test
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --model-layers
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --diff
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --largest-files
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --max-gb 100 --max-previewable-gb 10
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --anonymize
 
-# Or invoke via SwiftPM
-swift run storage-map-check --demo --diff --model-layers --largest-files --json
+# Or invoke via SwiftPM (exits 3 when budget is exceeded, still emits full report)
+swift run storage-map-check --demo --max-gb 50 --diff --model-layers --largest-files --json
 
-# Validate all 672 localized strings across 9 languages (source + built .app)
+# Validate all 682 localized strings across 9 languages (source + built .app)
 python3 scripts/check-localizations.py "dist/AI Storage Map.app"
 
 # Run simulated Developer ID signing & notarization workflow tests
@@ -129,7 +131,7 @@ See [windows/README.md](windows/README.md) for isolated NTFS test suites.
 - `Sources/StorageMapApp/` — Native SwiftUI/AppKit macOS desktop interface
 - `Sources/StorageMapCheck/` — Read-only CLI summary executable
 - `Resources/` — `Info.plist`, vector-generated `AppIcon.icns`, and 9 `.lproj` localization tables
-- `Tests/StorageCoreTests/` — 276 isolated unit tests
+- `Tests/StorageCoreTests/` — 281 isolated unit tests
 - `llms.txt` — Read-only headless CLI reference for Claude Code, Codex, Cursor, and Gemini CLI agents
 - `windows/` — Native C# / WinForms client and isolated NTFS transaction tests
 - `scripts/` — Build, localization audit, synthetic storage benchmark, notarized packaging, and clean open-source snapshot export scripts

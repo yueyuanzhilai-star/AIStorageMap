@@ -169,7 +169,7 @@ final class AgeBucketsTests: XCTestCase {
         )
         XCTAssertEqual(jsonRes.exitCode, 0)
         let payload = try JSONDecoder().decode(HeadlessDiagnosticPayload.self, from: Data(jsonRes.stdout.utf8))
-        XCTAssertEqual(payload.toolVersion, "0.41.0")
+        XCTAssertEqual(payload.toolVersion, HeadlessReportFormatter.toolVersion)
         XCTAssertEqual(payload.summary.freedBytes, 0)
         XCTAssertEqual(payload.summary.ageSignal, "max(mtime, atime)")
         XCTAssertGreaterThan(payload.summary.staleAllocatedBytes, 0)

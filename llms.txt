@@ -34,6 +34,10 @@ bash scripts/build-app.sh
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --diff --markdown
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --diff --json
 
+# Enforce a read-only storage budget gate (exits 3 if exceeded; still emits full JSON/Markdown report, freedBytes: 0)
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --max-gb 100 --max-previewable-gb 10 --json
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --max-gb 50 --largest-files --json
+
 # Test pipelines deterministically without reading the local disk
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --json
 ```
@@ -58,5 +62,7 @@ swift run storage-map-check --markdown --model-layers --diff --top 10
 - `summary.previewableEstimateAllocatedBytes` — Bytes matching triple-gated verified cache rules (requires interactive preview in the desktop app while target app is closed).
 - `summary.needsVerificationAllocatedBytes` — Read-only caches/logs without an active verified cleanup rule.
 - `summary.freedBytes` — Always `0` during headless inspection.
+- `budget` *(present when `--max-gb` or `--max-previewable-gb` is passed)* — Read-only threshold evaluation with `status` (`within_budget` / `approaching` / `exceeded`), `exceeded` (triggers CLI exit code `3`), `totalUtilizationPercent`, `totalOverageBytes`, `totalHeadroomBytes`, `previewableExceeded`, and `freedBytes: 0`.
+- `largestFiles` *(present when `--largest-files` is passed)* — Read-only Top-10 largest individual files collected during the existing `fstatat` pass with `allocatedBytes`, `logicalBytes`, `sparseSavingsBytes`, and anonymized `file-N` masking under `--anonymize`.
 - `modelLayers` *(present when `--model-layers` is passed)* — Read-only Ollama (`manifests/` + `manifests-v2/` vs. `blobs/`) and Hugging Face Hub (`refs/` + `snapshots/` vs. `blobs/`) audit with `orphanedAllocatedBytes`, `sharedAllocatedBytes`, `detachedOnlyAllocatedBytes`, and `freedBytes: 0`.
 - `snapshotDiff` *(present when `--diff` is passed and a prior snapshot exists, or with `--demo`)* — Read-only local metadata diff comparing current usage against the best prior daily snapshot (~7d lookback), reporting `totalDeltaBytes`, `averageDailyDeltaBytes`, `biggestGrower`, `addedAppCount`, `removedAppCount`, per-app statuses (`grown`/`shrunk`/`added`/`removed`/`unchanged`), and `freedBytes: 0`.

@@ -683,3 +683,14 @@
 "Top %lld files by allocated disk space (read-only · zero extra disk reads)" = "할당된 디스크 공간 기준 상위 %lld개 파일(읽기 전용 · 추가 디스크 읽기 없음)";
 "Largest Files (Read-Only)" = "최대 파일 (읽기 전용)";
 "Read-only metadata view of the biggest individual files in this tool. Never deletes or modifies files." = "이 도구에서 가장 큰 개별 파일의 읽기 전용 메타데이터 보기입니다. 파일을 삭제하거나 수정하지 않습니다.";
+
+"Storage Budget" = "스토리지 예산";
+"Budget Off" = "예산 끔";
+"%lld GB" = "%lld GB";
+"Within Budget" = "예산 이내";
+"Approaching Limit" = "한도 근접";
+"Budget Exceeded" = "예산 초과";
+"%1$@ of %2$@ (%3$@)" = "%1$@ / %2$@ (%3$@)";
+"%@ over budget · read-only" = "%@ 초과 · 읽기 전용";
+"%@ remaining · read-only" = "%@ 남음 · 읽기 전용";
+"Set an optional read-only disk cap (or use --max-gb in CLI). Never deletes files." = "선택적 읽기 전용 디스크 한도를 설정합니다(또는 CLI에서 --max-gb 사용). 파일을 삭제하지 않습니다.";

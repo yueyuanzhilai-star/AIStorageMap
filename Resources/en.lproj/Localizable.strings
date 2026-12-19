@@ -683,3 +683,14 @@
 "Top %lld files by allocated disk space (read-only · zero extra disk reads)" = "Top %lld files by allocated disk space (read-only · zero extra disk reads)";
 "Largest Files (Read-Only)" = "Largest Files (Read-Only)";
 "Read-only metadata view of the biggest individual files in this tool. Never deletes or modifies files." = "Read-only metadata view of the biggest individual files in this tool. Never deletes or modifies files.";
+
+"Storage Budget" = "Storage Budget";
+"Budget Off" = "Budget Off";
+"%lld GB" = "%lld GB";
+"Within Budget" = "Within Budget";
+"Approaching Limit" = "Approaching Limit";
+"Budget Exceeded" = "Budget Exceeded";
+"%1$@ of %2$@ (%3$@)" = "%1$@ of %2$@ (%3$@)";
+"%@ over budget · read-only" = "%@ over budget · read-only";
+"%@ remaining · read-only" = "%@ remaining · read-only";
+"Set an optional read-only disk cap (or use --max-gb in CLI). Never deletes files." = "Set an optional read-only disk cap (or use --max-gb in CLI). Never deletes files.";

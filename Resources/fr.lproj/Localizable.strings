@@ -683,3 +683,14 @@
 "Top %lld files by allocated disk space (read-only · zero extra disk reads)" = "Top %lld fichiers par espace disque alloué (lecture seule · aucune lecture supplémentaire)";
 "Largest Files (Read-Only)" = "Fichiers les plus volumineux (lecture seule)";
 "Read-only metadata view of the biggest individual files in this tool. Never deletes or modifies files." = "Vue en lecture seule des métadonnées des plus gros fichiers individuels de cet outil. Ne supprime ni ne modifie jamais de fichiers.";
+
+"Storage Budget" = "Budget de stockage";
+"Budget Off" = "Budget désactivé";
+"%lld GB" = "%lld Go";
+"Within Budget" = "Dans le budget";
+"Approaching Limit" = "Proche de la limite";
+"Budget Exceeded" = "Budget dépassé";
+"%1$@ of %2$@ (%3$@)" = "%1$@ sur %2$@ (%3$@)";
+"%@ over budget · read-only" = "%@ au-delà · lecture seule";
+"%@ remaining · read-only" = "%@ restant · lecture seule";
+"Set an optional read-only disk cap (or use --max-gb in CLI). Never deletes files." = "Définissez une limite facultative en lecture seule (ou --max-gb en CLI). Ne supprime jamais de fichiers.";

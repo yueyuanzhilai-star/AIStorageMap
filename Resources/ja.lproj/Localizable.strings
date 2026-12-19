@@ -683,3 +683,14 @@
 "Top %lld files by allocated disk space (read-only · zero extra disk reads)" = "実ディスク割り当て容量上位 %lld 件（読み取り専用・追加ディスク読込なし）";
 "Largest Files (Read-Only)" = "最大ファイル（読み取り専用）";
 "Read-only metadata view of the biggest individual files in this tool. Never deletes or modifies files." = "このツール内で最大サイズの個別ファイルをメタデータのみで表示します。ファイルの削除や変更は行いません。";
+
+"Storage Budget" = "ストレージ予算";
+"Budget Off" = "予算オフ";
+"%lld GB" = "%lld GB";
+"Within Budget" = "予算内";
+"Approaching Limit" = "上限に接近";
+"Budget Exceeded" = "予算超過";
+"%1$@ of %2$@ (%3$@)" = "%1$@ / %2$@（%3$@）";
+"%@ over budget · read-only" = "%@ 超過・読み取り専用";
+"%@ remaining · read-only" = "残り %@・読み取り専用";
+"Set an optional read-only disk cap (or use --max-gb in CLI). Never deletes files." = "任意の読み取り専用上限を設定（または CLI で --max-gb を使用）。ファイルを削除しません。";

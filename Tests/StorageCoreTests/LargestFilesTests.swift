@@ -1,8 +1,18 @@
+import Darwin
 import Foundation
 import StorageCore
 import XCTest
 
 final class LargestFilesTests: XCTestCase {
+    private static func canonicalTemporaryDirectory() -> URL {
+        let raw = FileManager.default.temporaryDirectory.path
+        if let resolved = realpath(raw, nil) {
+            defer { free(resolved) }
+            return URL(fileURLWithPath: String(cString: resolved), isDirectory: true)
+        }
+        return FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+    }
+
     func testCollectorKeepsBoundedTopKInDescendingOrderAndIgnoresSmallFiles() {
         var collector = LargestFilesCollector(limit: 3, minimumBytes: 1_048_576)
         collector.consider(LargestFileEntry(path: "/tmp/tiny.log", appID: "a", appName: "A", category: .logs, allocatedBytes: 512_000, logicalBytes: 512_000))
@@ -18,8 +28,7 @@ final class LargestFilesTests: XCTestCase {
     }
 
     func testScannerCollectsLargestFilesInSinglePassWithoutExtraSyscalls() throws {
-        let tempDir = FileManager.default.temporaryDirectory
-            .resolvingSymlinksInPath()
+        let tempDir = Self.canonicalTemporaryDirectory()
             .appendingPathComponent("largest-files-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: tempDir) }
@@ -52,7 +61,7 @@ final class LargestFilesTests: XCTestCase {
         XCTAssertEqual(result.exitCode, 0)
         let data = try XCTUnwrap(result.stdout.data(using: .utf8))
         let payload = try JSONDecoder().decode(HeadlessDiagnosticPayload.self, from: data)
-        XCTAssertEqual(payload.toolVersion, "0.41.0")
+        XCTAssertEqual(payload.toolVersion, HeadlessReportFormatter.toolVersion)
         XCTAssertEqual(payload.summary.freedBytes, 0)
 
         let files = try XCTUnwrap(payload.largestFiles)

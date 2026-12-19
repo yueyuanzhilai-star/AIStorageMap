@@ -683,3 +683,14 @@
 "Top %lld files by allocated disk space (read-only · zero extra disk reads)" = "按实际磁盘块占用排序的前 %lld 个大文件（只读 · 零额外磁盘读取）";
 "Largest Files (Read-Only)" = "最大单文件（只读）";
 "Read-only metadata view of the biggest individual files in this tool. Never deletes or modifies files." = "仅通过元数据只读展示此工具下最大的单个文件，绝不删除或修改任何文件。";
+
+"Storage Budget" = "存储预算";
+"Budget Off" = "关闭预算";
+"%lld GB" = "%lld GB";
+"Within Budget" = "预算内";
+"Approaching Limit" = "接近上限";
+"Budget Exceeded" = "已超预算";
+"%1$@ of %2$@ (%3$@)" = "%1$@ / %2$@（%3$@）";
+"%@ over budget · read-only" = "超出 %@ · 仅只读评估";
+"%@ remaining · read-only" = "剩余 %@ · 仅只读评估";
+"Set an optional read-only disk cap (or use --max-gb in CLI). Never deletes files." = "可设置只读磁盘上限（或在 CLI 使用 --max-gb），绝不自动删除文件。";

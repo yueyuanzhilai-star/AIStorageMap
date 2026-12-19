@@ -11,6 +11,7 @@ public enum HeadlessCLIError: LocalizedError, Equatable, Sendable {
     case missingValue(String)
     case invalidFormat(String)
     case invalidTopLimit(String)
+    case invalidBudgetLimit(String, String)
 
     public var errorDescription: String? {
         switch self {
@@ -22,6 +23,8 @@ public enum HeadlessCLIError: LocalizedError, Equatable, Sendable {
             return "Unsupported format '\(value)'. Expected text, json, or markdown."
         case let .invalidTopLimit(value):
             return "Invalid --top value '\(value)'. Expected a positive integer."
+        case let .invalidBudgetLimit(flag, value):
+            return "Invalid \(flag) value '\(value)'. Expected a positive number of gigabytes (e.g. 50 or 12.5)."
         }
     }
 }
@@ -36,6 +39,8 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
     public var includeLargestFiles: Bool
     public var appFilter: [String]
     public var topLimit: Int?
+    public var maxTotalGB: Double?
+    public var maxPreviewableGB: Double?
     public var showHelp: Bool
     public var showVersion: Bool
 
@@ -49,6 +54,8 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
         includeLargestFiles: Bool = false,
         appFilter: [String] = [],
         topLimit: Int? = nil,
+        maxTotalGB: Double? = nil,
+        maxPreviewableGB: Double? = nil,
         showHelp: Bool = false,
         showVersion: Bool = false
     ) {
@@ -61,8 +68,17 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
         self.includeLargestFiles = includeLargestFiles
         self.appFilter = appFilter
         self.topLimit = topLimit
+        self.maxTotalGB = maxTotalGB
+        self.maxPreviewableGB = maxPreviewableGB
         self.showHelp = showHelp
         self.showVersion = showVersion
+    }
+
+    public var budgetPolicy: StorageBudgetPolicy {
+        StorageBudgetPolicy(
+            maxTotalBytes: maxTotalGB.map { StorageBudgetPolicy.gigabytes($0) },
+            maxPreviewableBytes: maxPreviewableGB.map { StorageBudgetPolicy.gigabytes($0) }
+        )
     }
 
     /// Returns true when arguments request headless CLI output rather than launching the desktop GUI.
@@ -71,11 +87,12 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
         let headlessPrefixes = [
             "--json", "--markdown", "--md", "--text", "--headless",
             "--format", "--anonymize", "--include-paths", "--model-layers", "--diff", "--largest-files",
-            "--app", "--top", "--help", "-h", "--version", "-V"
+            "--app", "--top", "--max-gb", "--max-previewable-gb", "--help", "-h", "--version", "-V"
         ]
         for arg in arguments.dropFirst() {
             if headlessPrefixes.contains(arg) { return true }
-            if arg.hasPrefix("--format=") || arg.hasPrefix("--app=") || arg.hasPrefix("--top=") {
+            if arg.hasPrefix("--format=") || arg.hasPrefix("--app=") || arg.hasPrefix("--top=")
+                || arg.hasPrefix("--max-gb=") || arg.hasPrefix("--max-previewable-gb=") {
                 return true
             }
         }
@@ -127,6 +144,14 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
                 index += 1
                 guard index < arguments.count else { throw HeadlessCLIError.missingValue("--top") }
                 options.topLimit = try parseTopLimit(arguments[index])
+            case "--max-gb":
+                index += 1
+                guard index < arguments.count else { throw HeadlessCLIError.missingValue("--max-gb") }
+                options.maxTotalGB = try parseBudgetLimit(arguments[index], flag: "--max-gb")
+            case "--max-previewable-gb":
+                index += 1
+                guard index < arguments.count else { throw HeadlessCLIError.missingValue("--max-previewable-gb") }
+                options.maxPreviewableGB = try parseBudgetLimit(arguments[index], flag: "--max-previewable-gb")
             default:
                 if arg.hasPrefix("--format=") {
                     let value = String(arg.dropFirst("--format=".count))
@@ -140,6 +165,12 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
                 } else if arg.hasPrefix("--top=") {
                     let value = String(arg.dropFirst("--top=".count))
                     options.topLimit = try parseTopLimit(value)
+                } else if arg.hasPrefix("--max-gb=") {
+                    let value = String(arg.dropFirst("--max-gb=".count))
+                    options.maxTotalGB = try parseBudgetLimit(value, flag: "--max-gb")
+                } else if arg.hasPrefix("--max-previewable-gb=") {
+                    let value = String(arg.dropFirst("--max-previewable-gb=".count))
+                    options.maxPreviewableGB = try parseBudgetLimit(value, flag: "--max-previewable-gb")
                 } else {
                     throw HeadlessCLIError.unknownOption(arg)
                 }
@@ -168,6 +199,13 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
     private static func parseTopLimit(_ raw: String) throws -> Int {
         guard let value = Int(raw), value > 0 else {
             throw HeadlessCLIError.invalidTopLimit(raw)
+        }
+        return value
+    }
+
+    private static func parseBudgetLimit(_ raw: String, flag: String) throws -> Double {
+        guard let value = Double(raw), value.isFinite, value > 0 else {
+            throw HeadlessCLIError.invalidBudgetLimit(flag, raw)
         }
         return value
     }
@@ -257,6 +295,7 @@ public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
     public let isAnonymized: Bool
     public let accountingContract: String
     public let summary: Summary
+    public let budget: StorageBudgetEvaluation?
     public let categories: [CategorySummary]
     public let apps: [AppSummary]
     public let largestFiles: [LargestFileSummary]?
@@ -265,7 +304,7 @@ public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
 }
 
 public enum HeadlessReportFormatter {
-    public static let toolVersion = "0.41.0"
+    public static let toolVersion = "0.42.0"
     public static let accountingContract =
         "Read-only metadata scan. previewableEstimateAllocatedBytes is an unfreed preview estimate and never represents freed disk space."
 
@@ -298,9 +337,11 @@ public enum HeadlessReportFormatter {
         let snapshotDiff: StorageSnapshotDiff? = options.includeDiff
             ? (options.isDemo ? StorageSnapshotDiff.demo() : loadSnapshotDiff(rawReport))
             : nil
+        let payload = buildPayload(from: rawReport, options: options, modelLayers: modelLayers, snapshotDiff: snapshotDiff)
+        let exitCode: Int32 = payload.budget?.exceeded == true ? StorageBudgetEvaluator.exceededExitCode : 0
         do {
             let output = try format(rawReport, options: options, modelLayers: modelLayers, snapshotDiff: snapshotDiff)
-            return (0, output, "")
+            return (exitCode, output, "")
         } catch {
             return (1, "", "Error: Failed to encode diagnostic report (\(error.localizedDescription)).\n")
         }
@@ -322,6 +363,8 @@ public enum HeadlessReportFormatter {
           --model-layers         Include read-only Ollama & Hugging Face layer/orphaned-blob audit
           --diff                 Compare current usage against the best prior saved daily snapshot (~7d)
           --largest-files        Include read-only Top-10 largest individual files leaderboard (zero extra syscalls)
+          --max-gb <N>           Read-only total AI storage budget in GiB (exits 3 if exceeded; still emits report)
+          --max-previewable-gb <N> Read-only previewable cache budget in GiB (exits 3 if exceeded)
           --anonymize            Mask app identifiers, names, versions, cleanup targets, and paths
           --include-paths        Include tilde-abbreviated (~/) location breakdown (disabled with --anonymize)
           --app <id[,id2]>       Filter to specific tool IDs (repeatable, e.g. --app ollama,claude-desktop)
@@ -537,6 +580,12 @@ public enum HeadlessReportFormatter {
             }()
             : nil
 
+        let budgetEvaluation = StorageBudgetEvaluator.evaluate(
+            totalAllocatedBytes: report.totalAllocatedBytes,
+            previewableAllocatedBytes: totalPreviewable,
+            policy: options.budgetPolicy
+        )
+
         return HeadlessDiagnosticPayload(
             schemaVersion: "1.0",
             toolVersion: toolVersion,
@@ -562,6 +611,7 @@ public enum HeadlessReportFormatter {
                 cancelled: report.cancelled,
                 elapsedSeconds: roundedElapsed
             ),
+            budget: budgetEvaluation,
             categories: categories,
             apps: appSummaries,
             largestFiles: largestFileSummaries,
@@ -644,6 +694,21 @@ public enum HeadlessReportFormatter {
                 lines.append("Largest Files (Read-Only, 0 B freed) | Count: 0")
             }
         }
+        if options.budgetPolicy.isEnabled {
+            let payload = buildPayload(from: rawReport, options: options, modelLayers: modelLayers, snapshotDiff: snapshotDiff)
+            if let budget = payload.budget {
+                var parts: [String] = ["Status: \(budget.status.rawValue)"]
+                if let limit = budget.totalLimitBytes, let pct = budget.totalUtilizationPercent {
+                    let overage = budget.totalExceeded ? " (over by \(humanBytes(budget.totalOverageBytes)))" : ""
+                    parts.append("Total: \(humanBytes(budget.totalUsedBytes)) / \(humanBytes(limit)) (\(String(format: "%.1f%%", pct)))\(overage)")
+                }
+                if let limit = budget.previewableLimitBytes, let pct = budget.previewableUtilizationPercent {
+                    let overage = budget.previewableExceeded ? " (over by \(humanBytes(budget.previewableOverageBytes)))" : ""
+                    parts.append("Previewable: \(humanBytes(budget.previewableUsedBytes)) / \(humanBytes(limit)) (\(String(format: "%.1f%%", pct)))\(overage)")
+                }
+                lines.append("Storage Budget (Read-Only, 0 B freed) | " + parts.joined(separator: " | "))
+            }
+        }
         return lines.joined(separator: "\n") + "\n"
     }
 
@@ -682,6 +747,34 @@ public enum HeadlessReportFormatter {
             "| Freed Disk Space | 0 B (read-only scan) |",
             "| Scan Duration | \(String(format: "%.3f s", payload.summary.elapsedSeconds)) |"
         ]
+
+        if let budget = payload.budget {
+            lines.append("")
+            lines.append("## Storage Budget Evaluation (Read-Only)")
+            lines.append("")
+            lines.append("| Scope | Measured | Budget Limit | Utilization | Status | Overage / Headroom |")
+            lines.append("| --- | --- | --- | --- | --- | --- |")
+            if let limit = budget.totalLimitBytes, let pct = budget.totalUtilizationPercent {
+                let delta = budget.totalExceeded
+                    ? "+\(humanBytes(budget.totalOverageBytes)) over"
+                    : "\(humanBytes(budget.totalHeadroomBytes ?? 0)) remaining"
+                let rowStatus = budget.totalExceeded ? "exceeded" : budget.status.rawValue
+                lines.append(
+                    "| Total AI Storage | \(humanBytes(budget.totalUsedBytes)) | \(humanBytes(limit)) | \(String(format: "%.1f%%", pct)) | `\(rowStatus)` | \(delta) |"
+                )
+            }
+            if let limit = budget.previewableLimitBytes, let pct = budget.previewableUtilizationPercent {
+                let delta = budget.previewableExceeded
+                    ? "+\(humanBytes(budget.previewableOverageBytes)) over"
+                    : "\(humanBytes(budget.previewableHeadroomBytes ?? 0)) remaining"
+                let rowStatus = budget.previewableExceeded ? "exceeded" : budget.status.rawValue
+                lines.append(
+                    "| Previewable Cache | \(humanBytes(budget.previewableUsedBytes)) | \(humanBytes(limit)) | \(String(format: "%.1f%%", pct)) | `\(rowStatus)` | \(delta) |"
+                )
+            }
+            lines.append("")
+            lines.append("> **Budget Contract**: \(budget.accountingContract)")
+        }
 
         if let age = payload.summary.ageBreakdown, !age.isEmpty {
             lines.append("")

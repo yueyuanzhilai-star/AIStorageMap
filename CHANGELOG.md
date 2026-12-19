@@ -2,6 +2,15 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.42.0 (Build 45)
+
+- **CI Fix (`LargestFilesTests` macOS `/private/var` Symlink Resolution)**: Fixed a `macos-15` GitHub Actions test failure in `Tests/StorageCoreTests/LargestFilesTests.swift` where `FileManager.default.temporaryDirectory.resolvingSymlinksInPath()` still returned `/var/folders/...` instead of `/private/var/folders/...`, causing `openat(..., O_NOFOLLOW)` to reject the root symlink with `ELOOP`. Switched to POSIX `realpath(...)` (matching `AgeBucketsTests`) and eliminated hardcoded version-bump drift across unit tests.
+- **Read-Only Local AI Storage Budget & CLI Threshold Gate (`--max-gb`, `--max-previewable-gb`, Exit Code `3`)**: Benchmarked native macOS disk analyzers and agent budget trackers (`DiskLens`, `coding_agent_usage_tracker`, `Radix`) to add non-destructive threshold monitoring across both headless CLI automation and the macOS SwiftUI dashboard:
+  - **Zero-Dependency Budget Engine (`Sources/StorageCore/StorageBudget.swift`)**: Added `StorageBudgetPolicy` (`50 / 100 / 200 GB` presets + custom GiB limits, `80%` approaching threshold), `StorageBudgetStatus` (`within_budget` / `approaching` / `exceeded`), `StorageBudgetEvaluation`, and `StorageBudgetEvaluator` (`exceededExitCode = 3`, `freedBytes: 0` strictly read-only).
+  - **Headless CLI Budget Gate (`Sources/StorageCore/HeadlessDiagnostics.swift`)**: Added `--max-gb <N>` and `--max-previewable-gb <N>` across `--json`, `--markdown`, `--text`, `--demo`, and zero-PII `--anonymize`. When any threshold is exceeded, the CLI emits the full diagnostic report on stdout (including `budget` JSON object or `## Storage Budget Evaluation (Read-Only)` Markdown table) and exits with code **`3`** so cron jobs, launchd agents, and CI pipelines can alert without deleting a single byte.
+  - **macOS Liquid Glass Storage Budget Gauge (`Sources/StorageMapApp/StorageScreens.swift`)**: Added a compact `StorageBudgetStrip` on the Storage Overview dashboard with `Budget Off` / `50 GB` / `100 GB` / `200 GB` quick presets (persisted locally via `@AppStorage` for real scans; defaults to `50 GB` in Demo Mode), live utilization bar, and status/overage pills.
+- **9-Language Localization & Unit Tests**: Added 10 new localized strings across all 9 built-in locales (`682` verified strings per language) and added `Tests/StorageCoreTests/StorageBudgetTests.swift` covering disabled policies, within/approaching/exceeded transitions, previewable-only limits, CLI flag validation, and exit code `3` vs `0` parity (`281` total isolated tests).
+
 ## 0.41.0 (Build 44)
 
 - **Zero-Syscall Read-Only Largest Individual Files Leaderboard (`--largest-files` & SwiftUI Overview/Detail Cards)**: Benchmarked open-source disk analyzers (`Mole-App`, `DiskWise`, `sweeprs`) to pinpoint the exact largest individual files (such as sparse VM images like `rootfs.img`, multi-GB Ollama GGUF blobs, Hugging Face `.safetensors` weights, or runaway session logs) without adding a single extra filesystem syscall:

@@ -601,6 +601,12 @@ struct StorageOverviewView: View {
                         compact: compact
                     )
                 }
+                StorageBudgetStrip(
+                    totalAllocatedBytes: report.totalAllocatedBytes,
+                    previewableAllocatedBytes: previewableBytes,
+                    isDemoMode: isDemoMode,
+                    compact: compact
+                )
             }
 
             if let largest = positive.first {
@@ -2733,6 +2739,137 @@ private struct StorageAgeBreakdownStrip: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("overview-age-breakdown")
+    }
+}
+
+private struct StorageBudgetStrip: View {
+    let totalAllocatedBytes: Int64
+    let previewableAllocatedBytes: Int64
+    let isDemoMode: Bool
+    let compact: Bool
+
+    @AppStorage("aiStorageMap.budgetMaxGB") private var savedBudgetMaxGB: Int = 0
+    @State private var demoBudgetMaxGB: Int = 50
+
+    private var activeLimitGB: Int {
+        isDemoMode ? demoBudgetMaxGB : savedBudgetMaxGB
+    }
+
+    private func setLimitGB(_ gb: Int) {
+        if isDemoMode {
+            demoBudgetMaxGB = gb
+        } else {
+            savedBudgetMaxGB = gb
+        }
+    }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        let policy = StorageBudgetPolicy(
+            maxTotalBytes: activeLimitGB > 0 ? StorageBudgetPolicy.gigabytes(Double(activeLimitGB)) : nil
+        )
+        let evaluation = StorageBudgetEvaluator.evaluate(
+            totalAllocatedBytes: totalAllocatedBytes,
+            previewableAllocatedBytes: previewableAllocatedBytes,
+            policy: policy
+        )
+        let tint: Color = {
+            guard let evaluation else { return StorageTheme.muted }
+            switch evaluation.status {
+            case .withinBudget: return StorageTheme.success
+            case .approaching, .exceeded: return StorageTheme.warning
+            }
+        }()
+
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
+                Image(systemName: "gauge.medium")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(evaluation == nil ? StorageTheme.accent : tint)
+                    .accessibilityHidden(true)
+                Text(L10n.text("Storage Budget"))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(StorageTheme.ink)
+                if let evaluation {
+                    Text(statusTitle(evaluation.status))
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(tint)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(tint.opacity(0.13), in: Capsule())
+                }
+                Spacer(minLength: 6)
+                Menu {
+                    Button(L10n.text("Budget Off")) { setLimitGB(0) }
+                    Divider()
+                    ForEach(StorageBudgetPolicy.presetGigabytes, id: \.self) { preset in
+                        Button(L10n.text("%lld GB", Int64(preset))) { setLimitGB(preset) }
+                    }
+                } label: {
+                    Text(activeLimitGB > 0 ? L10n.text("%lld GB", Int64(activeLimitGB)) : L10n.text("Budget Off"))
+                        .font(.caption2.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(StorageTheme.ink)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(StorageTheme.panel.opacity(0.85), in: Capsule())
+                        .overlay {
+                            Capsule().strokeBorder(StorageTheme.border.opacity(0.85), lineWidth: 0.8)
+                        }
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .accessibilityIdentifier("overview-budget-picker")
+            }
+
+            if let evaluation, let limit = evaluation.totalLimitBytes, let pct = evaluation.totalUtilizationPercent {
+                let ratio = limit > 0 ? min(max(Double(evaluation.totalUsedBytes) / Double(limit), 0), 1) : 0
+                let pctString = String(format: "%.0f%%", pct)
+                VStack(alignment: .leading, spacing: 5) {
+                    StorageTrack(fraction: ratio, tint: tint, height: 6)
+                        .accessibilityHidden(true)
+                    HStack(spacing: 8) {
+                        Text(L10n.text("%1$@ of %2$@ (%3$@)", storageSize(evaluation.totalUsedBytes), storageSize(limit), pctString))
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(StorageTheme.muted)
+                        Spacer(minLength: 4)
+                        if !compact {
+                            Text(evaluation.totalExceeded
+                                 ? L10n.text("%@ over budget · read-only", storageSize(evaluation.totalOverageBytes))
+                                 : L10n.text("%@ remaining · read-only", storageSize(evaluation.totalHeadroomBytes ?? 0)))
+                                .font(.caption2.monospacedDigit().weight(evaluation.totalExceeded ? .semibold : .regular))
+                                .foregroundStyle(evaluation.totalExceeded ? StorageTheme.warning : StorageTheme.muted)
+                        }
+                    }
+                }
+            } else {
+                Text(L10n.text("Set an optional read-only disk cap (or use --max-gb in CLI). Never deletes files."))
+                    .font(.caption2)
+                    .foregroundStyle(StorageTheme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(StorageTheme.raised.opacity(0.72), in: shape)
+        .overlay {
+            shape.strokeBorder(
+                evaluation?.exceeded == true ? StorageTheme.warning.opacity(0.45) : StorageTheme.border.opacity(0.8),
+                lineWidth: 0.9
+            )
+            .allowsHitTesting(false)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("overview-storage-budget")
+    }
+
+    private func statusTitle(_ status: StorageBudgetStatus) -> String {
+        switch status {
+        case .withinBudget: L10n.text("Within Budget")
+        case .approaching: L10n.text("Approaching Limit")
+        case .exceeded: L10n.text("Budget Exceeded")
+        }
     }
 }
 

@@ -92,7 +92,7 @@ final class SparseAccountingTests: XCTestCase {
 
         let options = HeadlessCLIOptions(format: .json, isDemo: true, isAnonymized: false, topLimit: 10)
         let payload = HeadlessReportFormatter.buildPayload(from: report, options: options)
-        XCTAssertEqual(payload.toolVersion, "0.41.0")
+        XCTAssertEqual(payload.toolVersion, HeadlessReportFormatter.toolVersion)
         XCTAssertEqual(payload.summary.sparseSavingsBytes, report.totalSparseSavingsBytes)
         XCTAssertEqual(payload.summary.deduplicatedHardLinkCount, report.totalDeduplicatedHardLinkCount)
         XCTAssertEqual(payload.summary.deduplicatedHardLinkBytes, report.totalDeduplicatedHardLinkBytes)
