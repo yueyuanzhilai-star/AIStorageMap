@@ -295,6 +295,17 @@ struct StorageOverviewView: View {
                     )
                 }
 
+                let duplicateGroups = Array(report.effectiveDuplicateCandidateGroups.prefix(DuplicateCandidateCollector.defaultOverviewLimit))
+                if !duplicateGroups.isEmpty {
+                    DuplicateCandidatesOverviewCard(
+                        groups: duplicateGroups,
+                        totalPotentialRedundantBytes: report.totalPotentialRedundantAllocatedBytes,
+                        isDemoMode: isDemoMode,
+                        compact: compact,
+                        onSelectApp: onSelectApp
+                    )
+                }
+
                 VStack(alignment: .leading, spacing: compact ? 8 : 11) {
                     HStack(alignment: .center, spacing: 10) {
                         Text(L10n.text("By App"))
@@ -3047,6 +3058,138 @@ private struct LargestFilesOverviewCard: View {
         .storagePanel()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("overview-largest-files")
+    }
+}
+
+private struct DuplicateCandidatesOverviewCard: View {
+    let groups: [DuplicateCandidateGroup]
+    let totalPotentialRedundantBytes: Int64
+    let isDemoMode: Bool
+    let compact: Bool
+    let onSelectApp: (String) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 8) {
+                StorageGlyph(symbol: "square.on.square", tint: StorageTheme.warning, size: 30)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(L10n.text("Potential Duplicate Candidates"))
+                            .font(.callout.weight(.semibold))
+                            .foregroundStyle(StorageTheme.ink)
+                            .accessibilityAddTraits(.isHeader)
+                        Text(L10n.text("~%@ potential redundant", storageSize(totalPotentialRedundantBytes)))
+                            .font(.caption2.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(StorageTheme.warning)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(StorageTheme.warning.opacity(0.13), in: Capsule())
+                    }
+                    Text(L10n.text("Exact-size metadata matches only — file contents are never read or hashed. Verify before removing (0 B freed)."))
+                        .font(.caption)
+                        .foregroundStyle(StorageTheme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+            }
+
+            VStack(spacing: 0) {
+                ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 6) {
+                            Text(verbatim: group.files.first?.fileName ?? "—")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(StorageTheme.ink)
+                                .lineLimit(1)
+                            if group.isCrossApp {
+                                Text(L10n.text("Cross-App"))
+                                    .font(.system(size: 9.5, weight: .semibold))
+                                    .foregroundStyle(StorageTheme.accent)
+                                    .padding(.horizontal, 5.5)
+                                    .padding(.vertical, 1.5)
+                                    .background(StorageTheme.accentWash, in: Capsule())
+                            }
+                            Text(L10n.text("%lld copies", Int64(group.files.count)))
+                                .font(.caption2.monospacedDigit())
+                                .foregroundStyle(StorageTheme.muted)
+                            Spacer(minLength: 4)
+                            Text(L10n.text("%@ each", storageSize(group.logicalBytes)))
+                                .font(.caption.monospacedDigit().weight(.semibold))
+                                .foregroundStyle(StorageTheme.ink)
+                        }
+
+                        VStack(spacing: 4) {
+                            ForEach(Array(group.files.prefix(3).enumerated()), id: \.element.id) { fileIndex, file in
+                                HStack(spacing: 6) {
+                                    Button {
+                                        onSelectApp(file.appID)
+                                    } label: {
+                                        HStack(spacing: 5) {
+                                            Circle()
+                                                .fill(StorageTheme.appTint(file.appID))
+                                                .frame(width: 6, height: 6)
+                                                .accessibilityHidden(true)
+                                            Text(file.appName)
+                                                .font(.caption2.weight(.semibold))
+                                                .foregroundStyle(StorageTheme.ink)
+                                                .lineLimit(1)
+                                            if !compact {
+                                                Text(verbatim: DemoStorageReport.abbreviatePath(file.path))
+                                                    .font(.system(.caption2, design: .monospaced))
+                                                    .foregroundStyle(StorageTheme.muted)
+                                                    .lineLimit(1)
+                                                    .truncationMode(.middle)
+                                            }
+                                        }
+                                        .contentShape(Rectangle())
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityIdentifier("overview-duplicate-\(index)-file-\(fileIndex)")
+                                    .accessibilityHint(L10n.text("Open storage details"))
+
+                                    Spacer(minLength: 4)
+
+                                    if !isDemoMode {
+                                        Button {
+                                            NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: file.path)])
+                                        } label: {
+                                            Image(systemName: "folder")
+                                                .font(.caption2.weight(.semibold))
+                                                .foregroundStyle(StorageTheme.accent)
+                                        }
+                                        .buttonStyle(.plain)
+                                        .help(L10n.text("Show in Finder"))
+                                        .accessibilityLabel(L10n.text("Show in Finder"))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .padding(.vertical, 8)
+                    .padding(.horizontal, 9)
+
+                    if index < groups.count - 1 {
+                        Rectangle()
+                            .fill(StorageTheme.border.opacity(0.55))
+                            .frame(height: 1)
+                            .padding(.horizontal, 9)
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+            .background(StorageTheme.raised.opacity(0.65), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(StorageTheme.border.opacity(0.75), lineWidth: 0.85)
+                    .allowsHitTesting(false)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .storagePanel()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("overview-duplicate-candidates")
     }
 }
 

@@ -186,12 +186,59 @@ public enum DemoStorageReport {
         ]
 
         let apps = specs.map { $0.build() }
+        let qwenLogical = Int64((Double(gib(8.4)) * 0.99).rounded())
+        let deepseekLogical = Int64((Double(gib(2.0)) * 0.99).rounded())
+        let demoDuplicates: [DuplicateCandidateGroup] = [
+            DuplicateCandidateGroup(
+                logicalBytes: qwenLogical,
+                files: [
+                    DuplicateCandidateFile(
+                        path: demoHomePath + "/.lmstudio/models/lmstudio-community/Qwen2.5-14B-Instruct-Q4_K_M.gguf",
+                        appID: "lm-studio",
+                        appName: L10n.text("LM Studio"),
+                        category: .models,
+                        allocatedBytes: gib(8.4),
+                        logicalBytes: qwenLogical
+                    ),
+                    DuplicateCandidateFile(
+                        path: demoHomePath + "/.ollama/models/blobs/sha256-4a1f9c02d7e89b3f1a6e",
+                        appID: "ollama",
+                        appName: L10n.text("Ollama"),
+                        category: .models,
+                        allocatedBytes: gib(8.4),
+                        logicalBytes: qwenLogical
+                    )
+                ]
+            ),
+            DuplicateCandidateGroup(
+                logicalBytes: deepseekLogical,
+                files: [
+                    DuplicateCandidateFile(
+                        path: demoHomePath + "/.lmstudio/models/lmstudio-community/DeepSeek-R1-Distill-7B-Q4_K_M.gguf",
+                        appID: "lm-studio",
+                        appName: L10n.text("LM Studio"),
+                        category: .models,
+                        allocatedBytes: gib(2.0),
+                        logicalBytes: deepseekLogical
+                    ),
+                    DuplicateCandidateFile(
+                        path: demoHomePath + "/.cache/huggingface/hub/models--deepseek-ai--DeepSeek-R1-Distill-7B-GGUF/blobs/9f4c21e0a7b3",
+                        appID: "huggingface-cache",
+                        appName: L10n.text("Hugging Face Cache"),
+                        category: .models,
+                        allocatedBytes: gib(2.0),
+                        logicalBytes: deepseekLogical
+                    )
+                ]
+            )
+        ]
         return ScanReport(
             apps: apps,
             totalBytes: apps.reduce(0) { $0 + $1.bytes },
             totalAllocatedBytes: apps.reduce(0) { $0 + $1.allocatedBytes },
             elapsed: 0.42,
-            cancelled: false
+            cancelled: false,
+            duplicateCandidateGroups: demoDuplicates
         )
     }
 

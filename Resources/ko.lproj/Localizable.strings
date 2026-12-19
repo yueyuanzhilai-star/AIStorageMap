@@ -694,3 +694,11 @@
 "%@ over budget · read-only" = "%@ 초과 · 읽기 전용";
 "%@ remaining · read-only" = "%@ 남음 · 읽기 전용";
 "Set an optional read-only disk cap (or use --max-gb in CLI). Never deletes files." = "선택적 읽기 전용 디스크 한도를 설정합니다(또는 CLI에서 --max-gb 사용). 파일을 삭제하지 않습니다.";
+
+/* Duplicate Candidate Radar (Read-Only · Metadata Exact Size) */
+"Potential Duplicate Candidates" = "중복 후보 파일";
+"~%@ potential redundant" = "약 %@ 중복 추정";
+"Exact-size metadata matches only — file contents are never read or hashed. Verify before removing (0 B freed)." = "정확한 크기 메타데이터만 비교하며 파일 내용은 읽거나 해시하지 않습니다. 삭제 전 직접 확인하세요 (확보됨 0 B).";
+"Cross-App" = "앱 간 중복";
+"%lld copies" = "%lld개 사본";
+"%@ each" = "각 %@";

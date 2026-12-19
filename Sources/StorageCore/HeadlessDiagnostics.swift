@@ -37,6 +37,7 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
     public var includeModelLayers: Bool
     public var includeDiff: Bool
     public var includeLargestFiles: Bool
+    public var includeDuplicates: Bool
     public var appFilter: [String]
     public var topLimit: Int?
     public var maxTotalGB: Double?
@@ -52,6 +53,7 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
         includeModelLayers: Bool = false,
         includeDiff: Bool = false,
         includeLargestFiles: Bool = false,
+        includeDuplicates: Bool = false,
         appFilter: [String] = [],
         topLimit: Int? = nil,
         maxTotalGB: Double? = nil,
@@ -66,6 +68,7 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
         self.includeModelLayers = includeModelLayers
         self.includeDiff = includeDiff
         self.includeLargestFiles = includeLargestFiles
+        self.includeDuplicates = includeDuplicates
         self.appFilter = appFilter
         self.topLimit = topLimit
         self.maxTotalGB = maxTotalGB
@@ -86,7 +89,7 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
     public static func shouldRunHeadless(arguments: [String]) -> Bool {
         let headlessPrefixes = [
             "--json", "--markdown", "--md", "--text", "--headless",
-            "--format", "--anonymize", "--include-paths", "--model-layers", "--diff", "--largest-files",
+            "--format", "--anonymize", "--include-paths", "--model-layers", "--diff", "--largest-files", "--duplicates",
             "--app", "--top", "--max-gb", "--max-previewable-gb", "--help", "-h", "--version", "-V"
         ]
         for arg in arguments.dropFirst() {
@@ -126,6 +129,8 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
                 options.includeDiff = true
             case "--largest-files":
                 options.includeLargestFiles = true
+            case "--duplicates":
+                options.includeDuplicates = true
             case "--headless", "--text":
                 options.format = .text
             case "--json":
@@ -288,6 +293,16 @@ public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
         public let sparseSavingsBytes: Int64
     }
 
+    public struct DuplicateSummary: Codable, Equatable, Sendable {
+        public let verificationMethod: String
+        public let groupCount: Int
+        public let crossAppGroupCount: Int
+        public let potentialRedundantAllocatedBytes: Int64
+        public let freedBytes: Int64
+        public let accountingContract: String
+        public let groups: [DuplicateCandidateGroup]
+    }
+
     public let schemaVersion: String
     public let toolVersion: String
     public let mode: String
@@ -299,12 +314,13 @@ public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
     public let categories: [CategorySummary]
     public let apps: [AppSummary]
     public let largestFiles: [LargestFileSummary]?
+    public let duplicateCandidates: DuplicateSummary?
     public let modelLayers: ModelLayerAuditReport?
     public let snapshotDiff: StorageSnapshotDiff?
 }
 
 public enum HeadlessReportFormatter {
-    public static let toolVersion = "0.42.0"
+    public static let toolVersion = "0.43.0"
     public static let accountingContract =
         "Read-only metadata scan. previewableEstimateAllocatedBytes is an unfreed preview estimate and never represents freed disk space."
 
@@ -363,6 +379,7 @@ public enum HeadlessReportFormatter {
           --model-layers         Include read-only Ollama & Hugging Face layer/orphaned-blob audit
           --diff                 Compare current usage against the best prior saved daily snapshot (~7d)
           --largest-files        Include read-only Top-10 largest individual files leaderboard (zero extra syscalls)
+          --duplicates           Include read-only exact-size metadata duplicate candidates (no payload reads; 0 B freed)
           --max-gb <N>           Read-only total AI storage budget in GiB (exits 3 if exceeded; still emits report)
           --max-previewable-gb <N> Read-only previewable cache budget in GiB (exits 3 if exceeded)
           --anonymize            Mask app identifiers, names, versions, cleanup targets, and paths
@@ -401,7 +418,8 @@ public enum HeadlessReportFormatter {
                 totalBytes: report.totalBytes,
                 totalAllocatedBytes: report.totalAllocatedBytes,
                 elapsed: report.elapsed,
-                cancelled: report.cancelled
+                cancelled: report.cancelled,
+                duplicateCandidateGroups: report.duplicateCandidateGroups
             )
         }
         let logical = selected.reduce(Int64(0)) { sum, app in
@@ -412,12 +430,15 @@ public enum HeadlessReportFormatter {
             let (next, overflow) = sum.addingReportingOverflow(app.allocatedBytes)
             return overflow ? Int64.max : next
         }
+        let selectedIDs = Set(selected.map { $0.id.lowercased() })
+        let filteredDuplicates = DuplicateCandidateCollector.filterGroups(report.effectiveDuplicateCandidateGroups, appIDs: selectedIDs)
         return ScanReport(
             apps: selected,
             totalBytes: logical,
             totalAllocatedBytes: allocated,
             elapsed: report.elapsed,
-            cancelled: report.cancelled
+            cancelled: report.cancelled,
+            duplicateCandidateGroups: filteredDuplicates.isEmpty ? nil : filteredDuplicates
         )
     }
 
@@ -580,6 +601,35 @@ public enum HeadlessReportFormatter {
             }()
             : nil
 
+        let duplicateSummary: HeadlessDiagnosticPayload.DuplicateSummary? = options.includeDuplicates
+            ? {
+                var appLabelByID: [String: (id: String, name: String)] = [:]
+                for (index, app) in report.apps.enumerated() {
+                    appLabelByID[app.id] = options.isAnonymized
+                        ? ("app-\(index + 1)", "App \(index + 1)")
+                        : (app.id, app.name)
+                }
+                let rawGroups = Array(report.effectiveDuplicateCandidateGroups.prefix(DuplicateCandidateCollector.defaultCLILimit))
+                let transformedGroups: [DuplicateCandidateGroup] = rawGroups.enumerated().map { idx, group in
+                    if options.isAnonymized {
+                        return group.anonymized(groupIndex: idx + 1, appLabelByID: appLabelByID)
+                    }
+                    return group.withSanitizedPaths(sanitizeAbbreviatedPath)
+                }
+                let redundantTotal = transformedGroups.reduce(Int64(0)) { safeAdd($0, $1.potentialRedundantAllocatedBytes) }
+                let crossAppCount = transformedGroups.filter(\.isCrossApp).count
+                return HeadlessDiagnosticPayload.DuplicateSummary(
+                    verificationMethod: DuplicateCandidateCollector.verificationMethod,
+                    groupCount: transformedGroups.count,
+                    crossAppGroupCount: crossAppCount,
+                    potentialRedundantAllocatedBytes: redundantTotal,
+                    freedBytes: 0,
+                    accountingContract: DuplicateCandidateCollector.accountingContract,
+                    groups: transformedGroups
+                )
+            }()
+            : nil
+
         let budgetEvaluation = StorageBudgetEvaluator.evaluate(
             totalAllocatedBytes: report.totalAllocatedBytes,
             previewableAllocatedBytes: totalPreviewable,
@@ -615,6 +665,7 @@ public enum HeadlessReportFormatter {
             categories: categories,
             apps: appSummaries,
             largestFiles: largestFileSummaries,
+            duplicateCandidates: duplicateSummary,
             modelLayers: options.isAnonymized ? modelLayers?.anonymized() : modelLayers,
             snapshotDiff: options.isAnonymized ? snapshotDiff?.anonymized() : snapshotDiff
         )
@@ -693,6 +744,14 @@ public enum HeadlessReportFormatter {
             } else {
                 lines.append("Largest Files (Read-Only, 0 B freed) | Count: 0")
             }
+        }
+        if options.includeDuplicates {
+            let groups = Array(report.effectiveDuplicateCandidateGroups.prefix(DuplicateCandidateCollector.defaultCLILimit))
+            let redundant = groups.reduce(Int64(0)) { safeAdd($0, $1.potentialRedundantAllocatedBytes) }
+            let crossApp = groups.filter(\.isCrossApp).count
+            lines.append(
+                "Duplicate Candidates (Metadata-Only, 0 B freed) | Groups: \(groups.count) (\(crossApp) cross-app) | Potential Redundant: \(humanBytes(redundant))"
+            )
         }
         if options.budgetPolicy.isEnabled {
             let payload = buildPayload(from: rawReport, options: options, modelLayers: modelLayers, snapshotDiff: snapshotDiff)
@@ -853,6 +912,28 @@ public enum HeadlessReportFormatter {
                 lines.append(
                     "| `\(escapeCell(file.fileName))` | \(escapeCell(file.appName)) | `\(file.category)` | \(humanBytes(file.allocatedBytes)) | \(humanBytes(file.logicalBytes)) | `\(escapeCell(file.abbreviatedPath))` |"
                 )
+            }
+        }
+
+        if let dupes = payload.duplicateCandidates {
+            lines.append("")
+            lines.append("## Potential Duplicate Candidates (Read-Only · Exact Size Metadata Only)")
+            lines.append("")
+            lines.append("> **Verification Notice**: \(dupes.accountingContract)")
+            lines.append("")
+            if dupes.groups.isEmpty {
+                lines.append("_No exact-size duplicate candidates found (>= 10 MiB)._")
+            } else {
+                lines.append("| Group Size (Logical) | Copies | Scope | Potential Redundant | Tools | Sample Paths |")
+                lines.append("| --- | --- | --- | --- | --- | --- |")
+                for group in dupes.groups {
+                    let scope = group.isCrossApp ? "`cross-app`" : "`same-app`"
+                    let tools = escapeCell(group.distinctAppNames.joined(separator: ", "))
+                    let paths = group.files.prefix(3).map { "`\(escapeCell($0.path))`" }.joined(separator: " · ")
+                    lines.append(
+                        "| \(humanBytes(group.logicalBytes)) | \(group.files.count) | \(scope) | ~\(humanBytes(group.potentialRedundantAllocatedBytes)) | \(tools) | \(paths) |"
+                    )
+                }
             }
         }
 

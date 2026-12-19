@@ -694,3 +694,11 @@
 "%@ over budget · read-only" = "%@ acima · somente leitura";
 "%@ remaining · read-only" = "%@ restante · somente leitura";
 "Set an optional read-only disk cap (or use --max-gb in CLI). Never deletes files." = "Defina um limite opcional somente leitura (ou use --max-gb na CLI). Nunca exclui arquivos.";
+
+/* Duplicate Candidate Radar (Read-Only · Metadata Exact Size) */
+"Potential Duplicate Candidates" = "Possíveis arquivos duplicados";
+"~%@ potential redundant" = "~%@ potencial redundante";
+"Exact-size metadata matches only — file contents are never read or hashed. Verify before removing (0 B freed)." = "Apenas correspondências de tamanho exato por metadados — o conteúdo nunca é lido nem passa por hash. Verifique antes de remover (0 B liberados).";
+"Cross-App" = "Entre apps";
+"%lld copies" = "%lld cópias";
+"%@ each" = "%@ cada";

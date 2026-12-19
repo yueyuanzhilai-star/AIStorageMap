@@ -694,3 +694,11 @@
 "%@ over budget · read-only" = "%@ über Budget · schreibgeschützt";
 "%@ remaining · read-only" = "%@ verbleibend · schreibgeschützt";
 "Set an optional read-only disk cap (or use --max-gb in CLI). Never deletes files." = "Optionales schreibgeschütztes Limit festlegen (oder --max-gb in der CLI). Löscht niemals Dateien.";
+
+/* Duplicate Candidate Radar (Read-Only · Metadata Exact Size) */
+"Potential Duplicate Candidates" = "Mögliche Duplikat-Kandidaten";
+"~%@ potential redundant" = "~%@ potenziell redundant";
+"Exact-size metadata matches only — file contents are never read or hashed. Verify before removing (0 B freed)." = "Nur exakte Größen-Metadaten — Dateiinhalte werden weder gelesen noch gehasht. Vor dem Entfernen prüfen (0 B freigegeben).";
+"Cross-App" = "App-übergreifend";
+"%lld copies" = "%lld Kopien";
+"%@ each" = "je %@";

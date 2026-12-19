@@ -694,3 +694,11 @@
 "%@ over budget · read-only" = "%@ 超過・読み取り専用";
 "%@ remaining · read-only" = "残り %@・読み取り専用";
 "Set an optional read-only disk cap (or use --max-gb in CLI). Never deletes files." = "任意の読み取り専用上限を設定（または CLI で --max-gb を使用）。ファイルを削除しません。";
+
+/* Duplicate Candidate Radar (Read-Only · Metadata Exact Size) */
+"Potential Duplicate Candidates" = "重複候補ファイル";
+"~%@ potential redundant" = "約 %@ の重複候補";
+"Exact-size metadata matches only — file contents are never read or hashed. Verify before removing (0 B freed)." = "正確なファイルサイズのメタデータのみを比較し、内容は読み取り・ハッシュ計算しません。削除前に必ず確認してください（解放済み 0 B）。";
+"Cross-App" = "アプリ横断";
+"%lld copies" = "%lld 件";
+"%@ each" = "各 %@";

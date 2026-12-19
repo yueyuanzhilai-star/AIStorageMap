@@ -315,6 +315,24 @@ public struct ScanReport: Codable, Sendable {
     public let totalAllocatedBytes: Int64
     public let elapsed: TimeInterval
     public let cancelled: Bool
+    /// Read-only exact-size metadata duplicate candidates across distinct inodes (zero extra syscalls).
+    public let duplicateCandidateGroups: [DuplicateCandidateGroup]?
+
+    public init(
+        apps: [AppUsage],
+        totalBytes: Int64,
+        totalAllocatedBytes: Int64,
+        elapsed: TimeInterval,
+        cancelled: Bool,
+        duplicateCandidateGroups: [DuplicateCandidateGroup]? = nil
+    ) {
+        self.apps = apps
+        self.totalBytes = totalBytes
+        self.totalAllocatedBytes = totalAllocatedBytes
+        self.elapsed = elapsed
+        self.cancelled = cancelled
+        self.duplicateCandidateGroups = duplicateCandidateGroups
+    }
 
     public var hasIncompleteCoverage: Bool {
         cancelled || apps.contains { $0.status != .complete }
@@ -354,6 +372,18 @@ public struct ScanReport: Codable, Sendable {
     public func topLargestFiles(limit: Int = LargestFilesCollector.defaultCLILimit) -> [LargestFileEntry] {
         LargestFilesCollector.merge(apps.map(\.effectiveLargestFiles), limit: limit)
     }
+
+    public var effectiveDuplicateCandidateGroups: [DuplicateCandidateGroup] {
+        duplicateCandidateGroups ?? []
+    }
+
+    public var totalPotentialRedundantAllocatedBytes: Int64 {
+        effectiveDuplicateCandidateGroups.reduce(0) { saturatedSum($0, $1.potentialRedundantAllocatedBytes) }
+    }
+
+    public var crossAppDuplicateGroupCount: Int {
+        effectiveDuplicateCandidateGroups.filter(\.isCrossApp).count
+    }
 }
 
 public struct ScanProgress: Sendable {
@@ -368,11 +398,12 @@ public struct StorageScanner: Sendable {
     /// Call on a background executor. Only directory entries and file metadata are read.
     public func scan(
         _ targets: [ScanTarget],
+        duplicateMinimumBytes: Int64 = DuplicateCandidateCollector.defaultMinimumBytes,
         isCancelled: () -> Bool = { false },
         onProgress: (ScanProgress) -> Void = { _ in }
     ) -> ScanReport {
         let start = ProcessInfo.processInfo.systemUptime
-        var context = ScanContext()
+        var context = ScanContext(duplicateMinimumBytes: duplicateMinimumBytes)
         var apps: [AppUsage] = []
 
         for (index, target) in targets.enumerated() {
@@ -429,12 +460,14 @@ public struct StorageScanner: Sendable {
         if !context.cancelled {
             onProgress(ScanProgress(completed: targets.count, total: targets.count, appName: ""))
         }
+        let duplicateGroups = context.duplicateCollector.buildGroups()
         return ScanReport(
             apps: apps,
             totalBytes: apps.reduce(0) { saturatedSum($0, $1.bytes) },
             totalAllocatedBytes: apps.reduce(0) { saturatedSum($0, $1.allocatedBytes) },
             elapsed: ProcessInfo.processInfo.systemUptime - start,
-            cancelled: context.cancelled
+            cancelled: context.cancelled,
+            duplicateCandidateGroups: duplicateGroups.isEmpty ? nil : duplicateGroups
         )
     }
 }
@@ -637,7 +670,12 @@ private struct ScanContext {
     private var seen: [FileIdentity: RootOwner] = [:]
     private var incompleteDirectories: Set<FileIdentity> = []
     private let nowSeconds = Int64(Date().timeIntervalSince1970)
+    var duplicateCollector: DuplicateCandidateCollector
     private(set) var cancelled = false
+
+    init(duplicateMinimumBytes: Int64 = DuplicateCandidateCollector.defaultMinimumBytes) {
+        self.duplicateCollector = DuplicateCandidateCollector(minimumBytes: duplicateMinimumBytes)
+    }
 
     mutating func shouldStop(_ isCancelled: () -> Bool) -> Bool {
         if !cancelled {
@@ -713,6 +751,22 @@ private struct ScanContext {
         case mode_t(S_IFREG):
             guard claim(identity, info: info, owner: owner, usage: &usage) else { return true }
             usage.add(info, path: path, nowSeconds: nowSeconds)
+            let (blockBytes, overflow) = max(0, info.st_blocks).multipliedReportingOverflow(by: 512)
+            let allocated = overflow ? Int64.max : blockBytes
+            if allocated > 0 {
+                duplicateCollector.consider(
+                    DuplicateCandidateFile(
+                        path: path,
+                        appID: usage.appID,
+                        appName: usage.appName,
+                        category: usage.category,
+                        allocatedBytes: allocated,
+                        logicalBytes: max(0, info.st_size)
+                    ),
+                    device: UInt64(bitPattern: Int64(info.st_dev)),
+                    inode: UInt64(info.st_ino)
+                )
+            }
             if depth == 1, usage.containsCompiledCacheEntries == false, info.st_nlink == 1,
                info.st_size >= 8, isCompiledCacheEntryName(String(cString: name)) {
                 usage.containsCompiledCacheEntries = true

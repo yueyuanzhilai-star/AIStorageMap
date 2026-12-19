@@ -694,3 +694,11 @@
 "%@ over budget · read-only" = "超出 %@ · 仅只读评估";
 "%@ remaining · read-only" = "剩余 %@ · 仅只读评估";
 "Set an optional read-only disk cap (or use --max-gb in CLI). Never deletes files." = "可设置只读磁盘上限（或在 CLI 使用 --max-gb），绝不自动删除文件。";
+
+/* Duplicate Candidate Radar (Read-Only · Metadata Exact Size) */
+"Potential Duplicate Candidates" = "疑似重复文件候选";
+"~%@ potential redundant" = "约 %@ 疑似冗余";
+"Exact-size metadata matches only — file contents are never read or hashed. Verify before removing (0 B freed)." = "仅基于精确字节大小元数据匹配，不读取或哈希文件内容。删除前请自行核验（当前已释放 0 B）。";
+"Cross-App" = "跨工具";
+"%lld copies" = "%lld 份";
+"%@ each" = "单份 %@";
