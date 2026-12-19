@@ -38,6 +38,10 @@ bash scripts/build-app.sh
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --duplicates --markdown
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --duplicates --json --anonymize
 
+# Audit Time Machine xattr exclusions on re-downloadable AI models/caches (read-only, never runs tmutil, freedBytes: 0)
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --tm-audit --markdown
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --tm-audit --json
+
 # Enforce a read-only storage budget gate (exits 3 if exceeded; still emits full JSON/Markdown report, freedBytes: 0)
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --max-gb 100 --max-previewable-gb 10 --json
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --max-gb 50 --largest-files --duplicates --json
@@ -71,3 +75,4 @@ swift run storage-map-check --markdown --model-layers --diff --top 10
 - `duplicateCandidates` *(present when `--duplicates` is passed)* — Read-only exact-size metadata duplicate candidates across distinct inodes (`verificationMethod: "metadata_exact_size_only"`, `groupCount`, `crossAppGroupCount`, `potentialRedundantAllocatedBytes`, `freedBytes: 0`, and anonymized `~/…/dup-<g>-<f>` masking under `--anonymize`). Hard links are excluded and file contents are never read or hashed.
 - `modelLayers` *(present when `--model-layers` is passed)* — Read-only Ollama (`manifests/` + `manifests-v2/` vs. `blobs/`) and Hugging Face Hub (`refs/` + `snapshots/` vs. `blobs/`) audit with `orphanedAllocatedBytes`, `sharedAllocatedBytes`, `detachedOnlyAllocatedBytes`, and `freedBytes: 0`.
 - `snapshotDiff` *(present when `--diff` is passed and a prior snapshot exists, or with `--demo`)* — Read-only local metadata diff comparing current usage against the best prior daily snapshot (~7d lookback), reporting `totalDeltaBytes`, `averageDailyDeltaBytes`, `biggestGrower`, `addedAppCount`, `removedAppCount`, per-app statuses (`grown`/`shrunk`/`added`/`removed`/`unchanged`), and `freedBytes: 0`.
+- `timeMachineAudit` *(present when `--tm-audit` is passed)* — Read-only Darwin POSIX `getxattr(..., XATTR_NOFOLLOW)` audit of `com.apple.metadata:com_apple_backup_excludeItem` across re-downloadable AI models, caches, logs, and runtime images (`>= 10 MiB`), reporting `exposedAllocatedBytes`, `excludedAllocatedBytes`, `protectedSessionLocationCount` (sessions/app state intentionally kept backed up), shell-safe copyable `tmutil addexclusion` commands (stripped under `--anonymize`), and `freedBytes: 0`.

@@ -2,6 +2,15 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.46.0 (Build 49)
+
+- **CI Isolation Fix (`AppDiscovery.swift` & `ModelLayerAudit.swift`)**: Defaulted the internal test seam `AppDiscovery.discover(home:systemApplications:environment:)` to `[:]` (while `public func discover()` still explicitly passes `ProcessInfo.processInfo.environment`) and scoped `ModelLayerAuditor.audit(...)` so host CI runner environment variables (such as `XDG_*`, `UV_CACHE_DIR`, or `PLAYWRIGHT_BROWSERS_PATH`) never leak into isolated fixture unit tests on GitHub Actions `macos-15`.
+- **Read-Only Time Machine Backup Bloat & Exclusion Audit (`--tm-audit` · `Sources/StorageCore/TimeMachineAudit.swift` & `HeadlessDiagnostics.swift`)**: Benchmarked macOS Time Machine exclusion tools (`AsimovMac/asimov`, `tmtidy`, and Docker/pnpm xattr exclusion patterns) to detect multi-GB re-downloadable AI model weights, caches, logs, and VM runtime images that are silently inflating Time Machine backups:
+  - Uses pure Darwin POSIX `getxattr(path, "com.apple.metadata:com_apple_backup_excludeItem", nil, 0, 0, XATTR_NOFOLLOW)` (walking up parent directories safely without following symlinks) to classify each re-downloadable AI location (`>= 10 MiB`) as `excluded_direct`, `excluded_inherited`, `not_excluded`, or `unreadable`.
+  - **Strict Session Protection & 100% Read-Only Contract**: Never recommends excluding user sessions, transcripts, or app state (`.sessions` / `.appData` are counted in `protectedSessionLocationCount` so backups stay intact), never auto-executes `tmutil` or modifies xattrs (`freedBytes: 0`), and emits shell-safe manual `tmutil addexclusion "$HOME/..."` commands (stripped under `--anonymize`).
+  - Wired `--tm-audit` into `AIStorageMap` and `storage-map-check` across `--json`, `--markdown`, `--text`, `--demo`, and zero-PII `--anonymize`.
+- **Unit Tests (`Tests/StorageCoreTests/TimeMachineAuditTests.swift`)**: Added 6 isolated unit tests using real Darwin `setxattr`/`getxattr` on `realpath` temp directories (`301` total isolated tests).
+
 ## 0.45.0 (Build 48)
 
 - **CI Fix (`Tests/StorageCoreTests/SnapshotDiffTests.swift`)**: Updated the `StorageHistory.supportedIDs` assertion from 25 to all 30 built-in macOS tool IDs, resolving the `macos-15` CI test failure introduced in `v0.44.0`.

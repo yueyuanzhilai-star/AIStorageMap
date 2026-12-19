@@ -71,6 +71,7 @@
 - **只读存储预算与 CLI 阈值门禁（`--max-gb`、`--max-previewable-gb`）**：在 macOS 总览页支持一键切换 `50 / 100 / 200 GB` 只读预算上限，终端支持任意 GiB 阈值检查——超限时完整输出 JSON/Markdown 报告并返回退出码 **`3`**，方便定时巡检或 Coding Agent 告警且绝不自动删文件（`freedBytes` 恒为 `0`）。
 - **零额外系统调用跨工具疑似重复文件雷达（`--duplicates`）**：复用扫描期 `fstatat` 元数据，自动识别跨工具精确字节大小一致的不同 inode 文件（例如 LM Studio、Ollama、Hugging Face 重复存放的多 GB 模型权重），自动排除 POSIX 硬链接、绝不读取或哈希文件内容，且 `freedBytes` 恒为 `0`。
 - **官方 AI 环境变量自定义目录自动发现（`OLLAMA_MODELS`、`HF_HOME`/`HF_HUB_CACHE`、`LLAMA_CACHE`、`TORCH_HOME`、`UV_CACHE_DIR`、`PLAYWRIGHT_BROWSERS_PATH`、`XDG_*`）**：双端（macOS 含 `--model-layers` 与桌面模型层审计面板 + Windows）自动追踪外置 SSD 或自定义目录下的模型与缓存，同时严格拒绝符号链接、宽泛系统根目录及 `$HF_HOME/token` 凭据文件。
+- **只读 Time Machine 备份膨胀与排除属性审计（`--tm-audit`）**：基于零依赖 Darwin POSIX `getxattr(..., XATTR_NOFOLLOW)` 检查 `com.apple.metadata:com_apple_backup_excludeItem` 及其父目录继承状态，自动识别暴露在时间机器备份中的多 GB 可重下模型权重、缓存、日志与虚拟机运行镜像（`>= 10 MiB`），生成可复制的 `tmutil addexclusion` 手动命令，同时严格保留用户会话与应用状态不被建议排除（`freedBytes` 恒为 `0`，绝不自动执行 `tmutil`）。
 - **9 种语言原生本地化**：内置简体中文、繁体中文、英语、日语、韩语、德语、法语、西班牙语与巴西葡萄牙语（每种语言 `688` 条完整校验文案）。
 
 ## 从源码构建与验证（macOS）
@@ -88,7 +89,7 @@ open "dist/AI Storage Map.app" --args --demo
 > 说明：本地构建脚本默认使用临时自签名（`codesign --sign -`），无需付费 Apple Developer ID 证书即可直接编译运行。
 
 ```bash
-# 运行全部 295 项隔离样本单元测试
+# 运行全部 301 项隔离样本单元测试
 swift test
 
 # 终端无头输出结构化 JSON 或 Markdown 拆账报告（纯只读，支持 Coding Agent 直接调用，详见 llms.txt）
@@ -98,11 +99,12 @@ swift test
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --diff
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --largest-files
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --duplicates
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --tm-audit
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --max-gb 100 --max-previewable-gb 10
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --anonymize
 
 # 或通过 SwiftPM 直接运行只读扫描（超预算时仍输出完整报告并返回退出码 3）
-swift run storage-map-check --demo --max-gb 50 --diff --model-layers --largest-files --duplicates --json
+swift run storage-map-check --demo --max-gb 50 --diff --model-layers --largest-files --duplicates --tm-audit --json
 
 # 校验源码及应用包内 9 种语言 × 688 条文案的一致性与占位符格式
 python3 scripts/check-localizations.py "dist/AI Storage Map.app"

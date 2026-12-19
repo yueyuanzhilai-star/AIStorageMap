@@ -38,6 +38,7 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
     public var includeDiff: Bool
     public var includeLargestFiles: Bool
     public var includeDuplicates: Bool
+    public var includeTimeMachineAudit: Bool
     public var appFilter: [String]
     public var topLimit: Int?
     public var maxTotalGB: Double?
@@ -54,6 +55,7 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
         includeDiff: Bool = false,
         includeLargestFiles: Bool = false,
         includeDuplicates: Bool = false,
+        includeTimeMachineAudit: Bool = false,
         appFilter: [String] = [],
         topLimit: Int? = nil,
         maxTotalGB: Double? = nil,
@@ -69,6 +71,7 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
         self.includeDiff = includeDiff
         self.includeLargestFiles = includeLargestFiles
         self.includeDuplicates = includeDuplicates
+        self.includeTimeMachineAudit = includeTimeMachineAudit
         self.appFilter = appFilter
         self.topLimit = topLimit
         self.maxTotalGB = maxTotalGB
@@ -89,7 +92,7 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
     public static func shouldRunHeadless(arguments: [String]) -> Bool {
         let headlessPrefixes = [
             "--json", "--markdown", "--md", "--text", "--headless",
-            "--format", "--anonymize", "--include-paths", "--model-layers", "--diff", "--largest-files", "--duplicates",
+            "--format", "--anonymize", "--include-paths", "--model-layers", "--diff", "--largest-files", "--duplicates", "--tm-audit",
             "--app", "--top", "--max-gb", "--max-previewable-gb", "--help", "-h", "--version", "-V"
         ]
         for arg in arguments.dropFirst() {
@@ -131,6 +134,8 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
                 options.includeLargestFiles = true
             case "--duplicates":
                 options.includeDuplicates = true
+            case "--tm-audit":
+                options.includeTimeMachineAudit = true
             case "--headless", "--text":
                 options.format = .text
             case "--json":
@@ -317,10 +322,11 @@ public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
     public let duplicateCandidates: DuplicateSummary?
     public let modelLayers: ModelLayerAuditReport?
     public let snapshotDiff: StorageSnapshotDiff?
+    public let timeMachineAudit: TimeMachineAuditReport?
 }
 
 public enum HeadlessReportFormatter {
-    public static let toolVersion = "0.45.0"
+    public static let toolVersion = "0.46.0"
     public static let accountingContract =
         "Read-only metadata scan. previewableEstimateAllocatedBytes is an unfreed preview estimate and never represents freed disk space."
 
@@ -329,7 +335,8 @@ public enum HeadlessReportFormatter {
         executableName: String,
         scanLive: () -> ScanReport = { StorageScanner().scan(AppDiscovery().discover()) },
         auditModelLayers: () -> ModelLayerAuditReport = { ModelLayerAuditor().audit() },
-        loadSnapshotDiff: (ScanReport) -> StorageSnapshotDiff? = { StorageHistory.latestDiffSync(against: $0) }
+        loadSnapshotDiff: (ScanReport) -> StorageSnapshotDiff? = { StorageHistory.latestDiffSync(against: $0) },
+        auditTimeMachine: (ScanReport) -> TimeMachineAuditReport = { TimeMachineAuditor().audit(report: $0) }
     ) -> (exitCode: Int32, stdout: String, stderr: String) {
         let options: HeadlessCLIOptions
         do {
@@ -353,10 +360,25 @@ public enum HeadlessReportFormatter {
         let snapshotDiff: StorageSnapshotDiff? = options.includeDiff
             ? (options.isDemo ? StorageSnapshotDiff.demo() : loadSnapshotDiff(rawReport))
             : nil
-        let payload = buildPayload(from: rawReport, options: options, modelLayers: modelLayers, snapshotDiff: snapshotDiff)
+        let timeMachineAudit: TimeMachineAuditReport? = options.includeTimeMachineAudit
+            ? (options.isDemo ? TimeMachineAuditReport.demo() : auditTimeMachine(rawReport))
+            : nil
+        let payload = buildPayload(
+            from: rawReport,
+            options: options,
+            modelLayers: modelLayers,
+            snapshotDiff: snapshotDiff,
+            timeMachineAudit: timeMachineAudit
+        )
         let exitCode: Int32 = payload.budget?.exceeded == true ? StorageBudgetEvaluator.exceededExitCode : 0
         do {
-            let output = try format(rawReport, options: options, modelLayers: modelLayers, snapshotDiff: snapshotDiff)
+            let output = try format(
+                rawReport,
+                options: options,
+                modelLayers: modelLayers,
+                snapshotDiff: snapshotDiff,
+                timeMachineAudit: timeMachineAudit
+            )
             return (exitCode, output, "")
         } catch {
             return (1, "", "Error: Failed to encode diagnostic report (\(error.localizedDescription)).\n")
@@ -380,6 +402,7 @@ public enum HeadlessReportFormatter {
           --diff                 Compare current usage against the best prior saved daily snapshot (~7d)
           --largest-files        Include read-only Top-10 largest individual files leaderboard (zero extra syscalls)
           --duplicates           Include read-only exact-size metadata duplicate candidates (no payload reads; 0 B freed)
+          --tm-audit             Include read-only Time Machine xattr exclusion audit with copyable tmutil commands (0 B freed)
           --max-gb <N>           Read-only total AI storage budget in GiB (exits 3 if exceeded; still emits report)
           --max-previewable-gb <N> Read-only previewable cache budget in GiB (exits 3 if exceeded)
           --anonymize            Mask app identifiers, names, versions, cleanup targets, and paths
@@ -446,7 +469,8 @@ public enum HeadlessReportFormatter {
         from rawReport: ScanReport,
         options: HeadlessCLIOptions,
         modelLayers: ModelLayerAuditReport? = nil,
-        snapshotDiff: StorageSnapshotDiff? = nil
+        snapshotDiff: StorageSnapshotDiff? = nil,
+        timeMachineAudit: TimeMachineAuditReport? = nil
     ) -> HeadlessDiagnosticPayload {
         let report = filteredReport(rawReport, options: options)
         var totalProtected: Int64 = 0
@@ -667,7 +691,8 @@ public enum HeadlessReportFormatter {
             largestFiles: largestFileSummaries,
             duplicateCandidates: duplicateSummary,
             modelLayers: options.isAnonymized ? modelLayers?.anonymized() : modelLayers,
-            snapshotDiff: options.isAnonymized ? snapshotDiff?.anonymized() : snapshotDiff
+            snapshotDiff: options.isAnonymized ? snapshotDiff?.anonymized() : snapshotDiff,
+            timeMachineAudit: options.isAnonymized ? timeMachineAudit?.anonymized() : timeMachineAudit
         )
     }
 
@@ -675,21 +700,41 @@ public enum HeadlessReportFormatter {
         _ rawReport: ScanReport,
         options: HeadlessCLIOptions,
         modelLayers: ModelLayerAuditReport? = nil,
-        snapshotDiff: StorageSnapshotDiff? = nil
+        snapshotDiff: StorageSnapshotDiff? = nil,
+        timeMachineAudit: TimeMachineAuditReport? = nil
     ) throws -> String {
         let effectiveLayers = options.isAnonymized ? modelLayers?.anonymized() : modelLayers
         let effectiveDiff = options.isAnonymized ? snapshotDiff?.anonymized() : snapshotDiff
+        let effectiveTM = options.isAnonymized ? timeMachineAudit?.anonymized() : timeMachineAudit
         switch options.format {
         case .text:
-            return formatText(rawReport, options: options, modelLayers: effectiveLayers, snapshotDiff: effectiveDiff)
+            return formatText(
+                rawReport,
+                options: options,
+                modelLayers: effectiveLayers,
+                snapshotDiff: effectiveDiff,
+                timeMachineAudit: effectiveTM
+            )
         case .json:
-            let payload = buildPayload(from: rawReport, options: options, modelLayers: effectiveLayers, snapshotDiff: effectiveDiff)
+            let payload = buildPayload(
+                from: rawReport,
+                options: options,
+                modelLayers: effectiveLayers,
+                snapshotDiff: effectiveDiff,
+                timeMachineAudit: effectiveTM
+            )
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
             let data = try encoder.encode(payload)
             return (String(data: data, encoding: .utf8) ?? "{}") + "\n"
         case .markdown:
-            let payload = buildPayload(from: rawReport, options: options, modelLayers: effectiveLayers, snapshotDiff: effectiveDiff)
+            let payload = buildPayload(
+                from: rawReport,
+                options: options,
+                modelLayers: effectiveLayers,
+                snapshotDiff: effectiveDiff,
+                timeMachineAudit: effectiveTM
+            )
             return formatMarkdown(payload)
         }
     }
@@ -698,7 +743,8 @@ public enum HeadlessReportFormatter {
         _ rawReport: ScanReport,
         options: HeadlessCLIOptions,
         modelLayers: ModelLayerAuditReport?,
-        snapshotDiff: StorageSnapshotDiff?
+        snapshotDiff: StorageSnapshotDiff?,
+        timeMachineAudit: TimeMachineAuditReport?
     ) -> String {
         let report = filteredReport(rawReport, options: options)
         var lines: [String] = []
@@ -751,6 +797,11 @@ public enum HeadlessReportFormatter {
             let crossApp = groups.filter(\.isCrossApp).count
             lines.append(
                 "Duplicate Candidates (Metadata-Only, 0 B freed) | Groups: \(groups.count) (\(crossApp) cross-app) | Potential Redundant: \(humanBytes(redundant))"
+            )
+        }
+        if let tm = timeMachineAudit {
+            lines.append(
+                "Time Machine Audit (Read-Only, 0 B freed) | Exposed: \(humanBytes(tm.exposedAllocatedBytes)) (\(tm.exposedLocationCount) locations) | Excluded: \(humanBytes(tm.excludedAllocatedBytes)) (\(tm.excludedLocationCount) locations) | Sessions Kept Backed Up: \(tm.protectedSessionLocationCount)"
             )
         }
         if options.budgetPolicy.isEnabled {
@@ -1010,6 +1061,31 @@ public enum HeadlessReportFormatter {
                 lines.append(
                     "| \(escapeCell(item.name)) | \(humanBytes(item.baselineBytes)) | \(humanBytes(item.currentBytes)) | \(signedHumanBytes(item.deltaBytes)) | \(pct) | `\(item.status.rawValue)` |"
                 )
+            }
+        }
+
+        if let tm = payload.timeMachineAudit {
+            lines.append("")
+            lines.append("## Time Machine Backup Exclusion Audit (Read-Only)")
+            lines.append("")
+            lines.append("> **Audit Contract**: \(tm.accountingContract)")
+            lines.append("")
+            lines.append("| Metric | Value |")
+            lines.append("| --- | --- |")
+            lines.append("| Exposed to Time Machine (Re-Downloadable) | \(humanBytes(tm.exposedAllocatedBytes)) (\(tm.exposedLocationCount) locations) |")
+            lines.append("| Already Excluded via xattr | \(humanBytes(tm.excludedAllocatedBytes)) (\(tm.excludedLocationCount) locations) |")
+            lines.append("| Protected Sessions / App State Kept Backed Up | \(tm.protectedSessionLocationCount) locations |")
+            lines.append("| Freed Disk Space | 0 B (read-only xattr audit) |")
+            if !tm.items.isEmpty {
+                lines.append("")
+                lines.append("| Tool | Category | Allocated on Disk | Exclusion Status | Path | Suggested Manual Command |")
+                lines.append("| --- | --- | --- | --- | --- | --- |")
+                for item in tm.items {
+                    let cmd = item.recommendedCommand.map { "`\(escapeCell($0))`" } ?? "—"
+                    lines.append(
+                        "| \(escapeCell(item.appName)) | `\(item.category.rawValue)` | \(humanBytes(item.allocatedBytes)) | `\(item.status.rawValue)` | \(escapeCell(item.path)) | \(cmd) |"
+                    )
+                }
             }
         }
 

@@ -16,7 +16,7 @@ public struct AppDiscovery: Sendable {
     func discover(
         home: URL,
         systemApplications: URL,
-        environment: [String: String] = ProcessInfo.processInfo.environment
+        environment: [String: String] = [:]
     ) -> [ScanTarget] {
         let env = EnvironmentPathResolver(environment: environment, home: home)
         let applicationFolders = [systemApplications, home.appendingPathComponent("Applications", isDirectory: true)]
