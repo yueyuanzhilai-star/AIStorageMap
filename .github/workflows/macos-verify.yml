@@ -31,5 +31,8 @@ jobs:
         run: |
           lipo -archs "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap"
           python3 scripts/check-localizations.py "dist/AI Storage Map.app"
+          "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --json > /tmp/demo-report.json
+          python3 -c 'import json; d=json.load(open("/tmp/demo-report.json")); assert d["summary"]["freedBytes"]==0 and d["summary"]["scannedAppCount"]==10'
+          "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --markdown --top 3 | grep -q "Previewable Estimate"
       - name: Run notarized packaging fixture tests
         run: bash scripts/test-package-notarized-macos.sh

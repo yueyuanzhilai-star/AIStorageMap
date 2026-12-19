@@ -71,14 +71,21 @@ open "dist/AI Storage Map.app" --args --demo
 
 > Note: Locally built bundles use ad-hoc code signing (`codesign --sign -`) so anyone can build and run from source without a paid Apple Developer ID certificate.
 
-### CLI Verification & Test Suite
+### CLI Diagnostics, Agent Integration (`llms.txt`) & Test Suite
+
+Both `storage-map-check` and the bundled `AIStorageMap` binary support zero-dependency headless reporting (`--json`, `--markdown`, `--anonymize`, `--include-paths`, `--app`, `--top`) for terminal pipelines and local coding agents (see [`llms.txt`](llms.txt)):
 
 ```bash
-# Run all 233 isolated unit tests
+# Run all 240 isolated unit tests
 swift test
 
-# Print read-only terminal summary using the same StorageCore engine
-swift run storage-map-check
+# Emit structured JSON or GitHub-ready Markdown reports (100% read-only, freedBytes = 0)
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --json --include-paths
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --top 5
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --anonymize
+
+# Or invoke via SwiftPM
+swift run storage-map-check --demo --json
 
 # Validate all 607 localized strings across 9 languages (source + built .app)
 python3 scripts/check-localizations.py "dist/AI Storage Map.app"
@@ -111,7 +118,8 @@ See [windows/README.md](windows/README.md) for isolated NTFS test suites.
 - `Sources/StorageMapApp/` — Native SwiftUI/AppKit macOS desktop interface
 - `Sources/StorageMapCheck/` — Read-only CLI summary executable
 - `Resources/` — `Info.plist`, vector-generated `AppIcon.icns`, and 9 `.lproj` localization tables
-- `Tests/StorageCoreTests/` — 233 isolated unit tests
+- `Tests/StorageCoreTests/` — 240 isolated unit tests
+- `llms.txt` — Read-only headless CLI reference for Claude Code, Codex, Cursor, and Gemini CLI agents
 - `windows/` — Native C# / WinForms client and isolated NTFS transaction tests
 - `scripts/` — Build, localization audit, synthetic storage benchmark, notarized packaging, and clean open-source snapshot export scripts
 - `docs/` — Detailed technical specifications and isolated verification records

@@ -1,0 +1,643 @@
+import Foundation
+
+public enum HeadlessOutputFormat: String, Codable, CaseIterable, Sendable {
+    case text
+    case json
+    case markdown
+}
+
+public enum HeadlessCLIError: LocalizedError, Equatable, Sendable {
+    case unknownOption(String)
+    case missingValue(String)
+    case invalidFormat(String)
+    case invalidTopLimit(String)
+
+    public var errorDescription: String? {
+        switch self {
+        case let .unknownOption(flag):
+            return "Unknown option '\(flag)'. Pass --help for usage."
+        case let .missingValue(flag):
+            return "Option '\(flag)' requires a value. Pass --help for usage."
+        case let .invalidFormat(value):
+            return "Unsupported format '\(value)'. Expected text, json, or markdown."
+        case let .invalidTopLimit(value):
+            return "Invalid --top value '\(value)'. Expected a positive integer."
+        }
+    }
+}
+
+public struct HeadlessCLIOptions: Equatable, Sendable {
+    public var format: HeadlessOutputFormat
+    public var isDemo: Bool
+    public var isAnonymized: Bool
+    public var includePaths: Bool
+    public var appFilter: [String]
+    public var topLimit: Int?
+    public var showHelp: Bool
+    public var showVersion: Bool
+
+    public init(
+        format: HeadlessOutputFormat = .text,
+        isDemo: Bool = false,
+        isAnonymized: Bool = false,
+        includePaths: Bool = false,
+        appFilter: [String] = [],
+        topLimit: Int? = nil,
+        showHelp: Bool = false,
+        showVersion: Bool = false
+    ) {
+        self.format = format
+        self.isDemo = isDemo
+        self.isAnonymized = isAnonymized
+        self.includePaths = includePaths
+        self.appFilter = appFilter
+        self.topLimit = topLimit
+        self.showHelp = showHelp
+        self.showVersion = showVersion
+    }
+
+    /// Returns true when arguments request headless CLI output rather than launching the desktop GUI.
+    /// Note that passing `--demo` alone on `AIStorageMap` still launches the desktop GUI in Demo Mode.
+    public static func shouldRunHeadless(arguments: [String]) -> Bool {
+        let headlessPrefixes = [
+            "--json", "--markdown", "--md", "--text", "--headless",
+            "--format", "--anonymize", "--include-paths",
+            "--app", "--top", "--help", "-h", "--version", "-V"
+        ]
+        for arg in arguments.dropFirst() {
+            if headlessPrefixes.contains(arg) { return true }
+            if arg.hasPrefix("--format=") || arg.hasPrefix("--app=") || arg.hasPrefix("--top=") {
+                return true
+            }
+        }
+        return false
+    }
+
+    public static func parse(_ arguments: [String]) throws -> HeadlessCLIOptions {
+        var options = HeadlessCLIOptions()
+        var index = 1
+        while index < arguments.count {
+            let arg = arguments[index]
+            // Ignore macOS Finder/LaunchServices process serial number flag if present.
+            if arg.hasPrefix("-psn_") {
+                index += 1
+                continue
+            }
+            switch arg {
+            case "-h", "--help":
+                options.showHelp = true
+            case "-V", "--version":
+                options.showVersion = true
+            case "--demo":
+                options.isDemo = true
+            case "--anonymize":
+                options.isAnonymized = true
+            case "--include-paths":
+                options.includePaths = true
+            case "--headless", "--text":
+                options.format = .text
+            case "--json":
+                options.format = .json
+            case "--markdown", "--md":
+                options.format = .markdown
+            case "--format":
+                index += 1
+                guard index < arguments.count else { throw HeadlessCLIError.missingValue("--format") }
+                options.format = try parseFormat(arguments[index])
+            case "--app":
+                index += 1
+                guard index < arguments.count else { throw HeadlessCLIError.missingValue("--app") }
+                appendAppIDs(arguments[index], into: &options.appFilter)
+            case "--top":
+                index += 1
+                guard index < arguments.count else { throw HeadlessCLIError.missingValue("--top") }
+                options.topLimit = try parseTopLimit(arguments[index])
+            default:
+                if arg.hasPrefix("--format=") {
+                    let value = String(arg.dropFirst("--format=".count))
+                    options.format = try parseFormat(value)
+                } else if arg.hasPrefix("--app=") {
+                    let value = String(arg.dropFirst("--app=".count))
+                    guard !value.trimmingCharacters(in: .whitespaces).isEmpty else {
+                        throw HeadlessCLIError.missingValue("--app")
+                    }
+                    appendAppIDs(value, into: &options.appFilter)
+                } else if arg.hasPrefix("--top=") {
+                    let value = String(arg.dropFirst("--top=".count))
+                    options.topLimit = try parseTopLimit(value)
+                } else {
+                    throw HeadlessCLIError.unknownOption(arg)
+                }
+            }
+            index += 1
+        }
+        if options.isAnonymized {
+            options.includePaths = false
+        }
+        return options
+    }
+
+    private static func parseFormat(_ raw: String) throws -> HeadlessOutputFormat {
+        switch raw.lowercased() {
+        case "text", "plain":
+            return .text
+        case "json":
+            return .json
+        case "markdown", "md":
+            return .markdown
+        default:
+            throw HeadlessCLIError.invalidFormat(raw)
+        }
+    }
+
+    private static func parseTopLimit(_ raw: String) throws -> Int {
+        guard let value = Int(raw), value > 0 else {
+            throw HeadlessCLIError.invalidTopLimit(raw)
+        }
+        return value
+    }
+
+    private static func appendAppIDs(_ raw: String, into list: inout [String]) {
+        for token in raw.split(separator: ",") {
+            let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            if !trimmed.isEmpty, !list.contains(trimmed) {
+                list.append(trimmed)
+            }
+        }
+    }
+}
+
+public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
+    public struct Summary: Codable, Equatable, Sendable {
+        public let scannedAppCount: Int
+        public let totalAllocatedBytes: Int64
+        public let totalLogicalBytes: Int64
+        public let sparseSavingsBytes: Int64
+        public let protectedAllocatedBytes: Int64
+        public let needsVerificationAllocatedBytes: Int64
+        public let previewableEstimateAllocatedBytes: Int64
+        public let freedBytes: Int64
+        public let hasIncompleteCoverage: Bool
+        public let cancelled: Bool
+        public let elapsedSeconds: Double
+    }
+
+    public struct CategorySummary: Codable, Equatable, Sendable {
+        public let category: String
+        public let allocatedBytes: Int64
+        public let logicalBytes: Int64
+        public let sharePercent: Double
+    }
+
+    public struct LocationSummary: Codable, Equatable, Sendable {
+        public let abbreviatedPath: String
+        public let category: String
+        public let role: String
+        public let reviewGroup: String
+        public let allocatedBytes: Int64
+        public let logicalBytes: Int64
+        public let status: String
+    }
+
+    public struct AppSummary: Codable, Equatable, Sendable {
+        public let id: String
+        public let name: String
+        public let version: String?
+        public let status: String
+        public let desktopInstallation: String?
+        public let allocatedBytes: Int64
+        public let logicalBytes: Int64
+        public let sparseSavingsBytes: Int64
+        public let protectedAllocatedBytes: Int64
+        public let previewableEstimateAllocatedBytes: Int64
+        public let needsVerificationAllocatedBytes: Int64
+        public let desktopLeftoverAllocatedBytes: Int64
+        public let verifiedCleanupTargets: [String]
+        public let categories: [CategorySummary]
+        public let locations: [LocationSummary]?
+    }
+
+    public let schemaVersion: String
+    public let toolVersion: String
+    public let mode: String
+    public let isDemo: Bool
+    public let isAnonymized: Bool
+    public let accountingContract: String
+    public let summary: Summary
+    public let categories: [CategorySummary]
+    public let apps: [AppSummary]
+}
+
+public enum HeadlessReportFormatter {
+    public static let toolVersion = "0.32.0"
+    public static let accountingContract =
+        "Read-only metadata scan. previewableEstimateAllocatedBytes is an unfreed preview estimate and never represents freed disk space."
+
+    public static func execute(
+        arguments: [String],
+        executableName: String,
+        scanLive: () -> ScanReport = { StorageScanner().scan(AppDiscovery().discover()) }
+    ) -> (exitCode: Int32, stdout: String, stderr: String) {
+        let options: HeadlessCLIOptions
+        do {
+            options = try HeadlessCLIOptions.parse(arguments)
+        } catch {
+            let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            return (2, "", "Error: \(message)\n")
+        }
+
+        if options.showHelp {
+            return (0, helpText(executableName: executableName), "")
+        }
+        if options.showVersion {
+            return (0, "AI Storage Map \(toolVersion)\n", "")
+        }
+
+        let rawReport = options.isDemo ? DemoStorageReport.make() : scanLive()
+        do {
+            let output = try format(rawReport, options: options)
+            return (0, output, "")
+        } catch {
+            return (1, "", "Error: Failed to encode diagnostic report (\(error.localizedDescription)).\n")
+        }
+    }
+
+    public static func helpText(executableName: String) -> String {
+        """
+        AI Storage Map \(toolVersion) — Read-Only AI Storage & Verified Cache Diagnostics
+
+        Usage:
+          \(executableName) [options]
+
+        Options:
+          --json                 Emit structured read-only JSON for CLI pipelines & coding agents
+          --markdown, --md       Emit Markdown tables (KPI summary, categories, per-app review tiers)
+          --text, --headless     Emit compact single-line terminal text summary (default)
+          --format <fmt>         Select output format: text | json | markdown
+          --demo                 Use built-in sanitized 10-app synthetic dataset (zero disk reads)
+          --anonymize            Mask app identifiers, names, versions, cleanup targets, and paths
+          --include-paths        Include tilde-abbreviated (~/) location breakdown (disabled with --anonymize)
+          --app <id[,id2]>       Filter to specific tool IDs (repeatable, e.g. --app ollama,claude-desktop)
+          --top <N>              Show only the top N tools ordered by allocated disk bytes
+          -V, --version          Print version and exit
+          -h, --help             Show this help message and exit
+
+        Safety Contract:
+          100% read-only metadata scan (`lstat` / `openat(O_NOFOLLOW)`). Never reads chat databases,
+          never touches `~/.cache/huggingface/token` or `.ollama` private keys, and never reports
+          previewable cache estimates as already-freed disk space (`freedBytes` is always 0).
+        """ + "\n"
+    }
+
+    public static func filteredReport(_ report: ScanReport, options: HeadlessCLIOptions) -> ScanReport {
+        var selected = report.apps
+        if !options.appFilter.isEmpty {
+            let filterSet = Set(options.appFilter.map { $0.lowercased() })
+            selected = selected.filter { filterSet.contains($0.id.lowercased()) }
+        }
+        selected.sort { lhs, rhs in
+            let leftScanned = lhs.status != .notScanned
+            let rightScanned = rhs.status != .notScanned
+            if leftScanned != rightScanned { return leftScanned }
+            if lhs.allocatedBytes != rhs.allocatedBytes { return lhs.allocatedBytes > rhs.allocatedBytes }
+            return lhs.id < rhs.id
+        }
+        if let limit = options.topLimit, selected.count > limit {
+            selected = Array(selected.prefix(limit))
+        }
+        if selected.count == report.apps.count, options.appFilter.isEmpty, options.topLimit == nil {
+            return ScanReport(
+                apps: selected,
+                totalBytes: report.totalBytes,
+                totalAllocatedBytes: report.totalAllocatedBytes,
+                elapsed: report.elapsed,
+                cancelled: report.cancelled
+            )
+        }
+        let logical = selected.reduce(Int64(0)) { sum, app in
+            let (next, overflow) = sum.addingReportingOverflow(app.bytes)
+            return overflow ? Int64.max : next
+        }
+        let allocated = selected.reduce(Int64(0)) { sum, app in
+            let (next, overflow) = sum.addingReportingOverflow(app.allocatedBytes)
+            return overflow ? Int64.max : next
+        }
+        return ScanReport(
+            apps: selected,
+            totalBytes: logical,
+            totalAllocatedBytes: allocated,
+            elapsed: report.elapsed,
+            cancelled: report.cancelled
+        )
+    }
+
+    public static func buildPayload(from rawReport: ScanReport, options: HeadlessCLIOptions) -> HeadlessDiagnosticPayload {
+        let report = filteredReport(rawReport, options: options)
+        var totalProtected: Int64 = 0
+        var totalPreviewable: Int64 = 0
+        var totalVerify: Int64 = 0
+        var categoryMap: [StorageCategory: (allocated: Int64, logical: Int64)] = [:]
+
+        var appSummaries: [HeadlessDiagnosticPayload.AppSummary] = []
+        for (index, app) in report.apps.enumerated() {
+            for usage in app.categories {
+                let current = categoryMap[usage.category] ?? (0, 0)
+                categoryMap[usage.category] = (
+                    safeAdd(current.allocated, usage.allocatedBytes),
+                    safeAdd(current.logical, usage.bytes)
+                )
+            }
+
+            let reviewItems = StorageReview.items(for: app)
+            var appProtected: Int64 = 0
+            var appPreviewable: Int64 = 0
+            var appVerify: Int64 = 0
+
+            if reviewItems.isEmpty {
+                switch app.status {
+                case .complete:
+                    appProtected = app.allocatedBytes
+                case .partial, .notScanned:
+                    appVerify = app.allocatedBytes
+                }
+            } else {
+                for item in reviewItems {
+                    switch item.group {
+                    case .keep:
+                        appProtected = safeAdd(appProtected, item.location.allocatedBytes)
+                    case .candidate:
+                        appPreviewable = safeAdd(appPreviewable, item.location.allocatedBytes)
+                    case .verify:
+                        appVerify = safeAdd(appVerify, item.location.allocatedBytes)
+                    }
+                }
+            }
+
+            totalProtected = safeAdd(totalProtected, appProtected)
+            totalPreviewable = safeAdd(totalPreviewable, appPreviewable)
+            totalVerify = safeAdd(totalVerify, appVerify)
+
+            let appCategories = app.categories
+                .sorted { $0.allocatedBytes == $1.allocatedBytes ? $0.category.rawValue < $1.category.rawValue : $0.allocatedBytes > $1.allocatedBytes }
+                .map { usage in
+                    HeadlessDiagnosticPayload.CategorySummary(
+                        category: usage.category.rawValue,
+                        allocatedBytes: usage.allocatedBytes,
+                        logicalBytes: usage.bytes,
+                        sharePercent: sharePercent(part: usage.allocatedBytes, whole: app.allocatedBytes)
+                    )
+                }
+
+            let includeLocations = options.includePaths && !options.isAnonymized
+            let locationSummaries: [HeadlessDiagnosticPayload.LocationSummary]? = includeLocations
+                ? reviewItems.map { item in
+                    HeadlessDiagnosticPayload.LocationSummary(
+                        abbreviatedPath: sanitizeAbbreviatedPath(item.location.path),
+                        category: item.location.category.rawValue,
+                        role: item.location.role.rawValue,
+                        reviewGroup: item.group.rawValue,
+                        allocatedBytes: item.location.allocatedBytes,
+                        logicalBytes: item.location.bytes,
+                        status: item.location.status.rawValue
+                    )
+                }
+                : nil
+
+            let verifiedTargets = options.isAnonymized
+                ? []
+                : LiveCleanup.availableTargets(for: app).map(\.rawValue).sorted()
+
+            let sparseDelta = max(0, app.bytes - app.allocatedBytes)
+            let displayID = options.isAnonymized ? "app-\(index + 1)" : app.id
+            let displayName = options.isAnonymized ? "App \(index + 1)" : app.name
+            let displayVersion = options.isAnonymized ? nil : app.version
+            let installation = options.isAnonymized ? nil : app.desktopInstallation?.rawValue
+
+            appSummaries.append(
+                HeadlessDiagnosticPayload.AppSummary(
+                    id: displayID,
+                    name: displayName,
+                    version: displayVersion,
+                    status: app.status.rawValue,
+                    desktopInstallation: installation,
+                    allocatedBytes: app.allocatedBytes,
+                    logicalBytes: app.bytes,
+                    sparseSavingsBytes: sparseDelta,
+                    protectedAllocatedBytes: appProtected,
+                    previewableEstimateAllocatedBytes: appPreviewable,
+                    needsVerificationAllocatedBytes: appVerify,
+                    desktopLeftoverAllocatedBytes: app.desktopLeftoverAllocatedBytes,
+                    verifiedCleanupTargets: verifiedTargets,
+                    categories: appCategories,
+                    locations: locationSummaries
+                )
+            )
+        }
+
+        let categories = StorageCategory.allCases.compactMap { category -> HeadlessDiagnosticPayload.CategorySummary? in
+            guard let totals = categoryMap[category], (totals.allocated > 0 || totals.logical > 0) else { return nil }
+            return HeadlessDiagnosticPayload.CategorySummary(
+                category: category.rawValue,
+                allocatedBytes: totals.allocated,
+                logicalBytes: totals.logical,
+                sharePercent: sharePercent(part: totals.allocated, whole: report.totalAllocatedBytes)
+            )
+        }.sorted {
+            $0.allocatedBytes == $1.allocatedBytes ? $0.category < $1.category : $0.allocatedBytes > $1.allocatedBytes
+        }
+
+        let totalSparse = appSummaries.reduce(Int64(0)) { safeAdd($0, $1.sparseSavingsBytes) }
+        let roundedElapsed = (report.elapsed * 1000).rounded() / 1000
+
+        return HeadlessDiagnosticPayload(
+            schemaVersion: "1.0",
+            toolVersion: toolVersion,
+            mode: "read-only",
+            isDemo: options.isDemo,
+            isAnonymized: options.isAnonymized,
+            accountingContract: accountingContract,
+            summary: HeadlessDiagnosticPayload.Summary(
+                scannedAppCount: appSummaries.filter { $0.status != ScanCoverage.notScanned.rawValue }.count,
+                totalAllocatedBytes: report.totalAllocatedBytes,
+                totalLogicalBytes: report.totalBytes,
+                sparseSavingsBytes: totalSparse,
+                protectedAllocatedBytes: totalProtected,
+                needsVerificationAllocatedBytes: totalVerify,
+                previewableEstimateAllocatedBytes: totalPreviewable,
+                freedBytes: 0,
+                hasIncompleteCoverage: report.hasIncompleteCoverage,
+                cancelled: report.cancelled,
+                elapsedSeconds: roundedElapsed
+            ),
+            categories: categories,
+            apps: appSummaries
+        )
+    }
+
+    public static func format(_ rawReport: ScanReport, options: HeadlessCLIOptions) throws -> String {
+        switch options.format {
+        case .text:
+            return formatText(rawReport, options: options)
+        case .json:
+            let payload = buildPayload(from: rawReport, options: options)
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            let data = try encoder.encode(payload)
+            return (String(data: data, encoding: .utf8) ?? "{}") + "\n"
+        case .markdown:
+            let payload = buildPayload(from: rawReport, options: options)
+            return formatMarkdown(payload)
+        }
+    }
+
+    private static func formatText(_ rawReport: ScanReport, options: HeadlessCLIOptions) -> String {
+        let report = filteredReport(rawReport, options: options)
+        var lines: [String] = []
+        if report.apps.isEmpty {
+            lines.append(L10n.text("No supported apps found."))
+        }
+
+        for (offset, app) in report.apps.enumerated() {
+            let usage = app.scannedRootCount > 0
+                ? L10n.text("%1$lld B on disk (estimate) / %2$lld B of file data", app.allocatedBytes, app.bytes)
+                : L10n.text("Not Scanned")
+            let name = options.isAnonymized ? "App \(offset + 1)" : app.name
+            let version = options.isAnonymized ? L10n.text("Version unknown") : (app.version ?? L10n.text("Version unknown"))
+            lines.append(L10n.text(
+                "%1$@ | %2$@ | %3$@ | %4$@ | Locations scanned: %5$lld | Notes: %6$lld",
+                name, version, usage, coverageLabel(app.status),
+                Int64(app.scannedRootCount), Int64(app.issues.count)
+            ))
+        }
+
+        lines.append(L10n.text(
+            "Totals: %1$lld B on disk (estimate) / %2$lld B of file data | %3$.3f s",
+            report.totalAllocatedBytes, report.totalBytes, report.elapsed
+        ))
+        return lines.joined(separator: "\n") + "\n"
+    }
+
+    private static func coverageLabel(_ status: ScanCoverage) -> String {
+        switch status {
+        case .complete: L10n.text("Complete")
+        case .partial: L10n.text("Partially Scanned")
+        case .notScanned: L10n.text("Not Scanned")
+        }
+    }
+
+    private static func formatMarkdown(_ payload: HeadlessDiagnosticPayload) -> String {
+        var tags = ["Read-Only"]
+        if payload.isDemo { tags.append("Demo Dataset") }
+        if payload.isAnonymized { tags.append("Anonymized") }
+        let titleSuffix = " (" + tags.joined(separator: " · ") + ")"
+
+        var lines: [String] = [
+            "# AI Storage Map Report\(titleSuffix)",
+            "",
+            "> **Accounting Contract**: \(payload.accountingContract)",
+            "",
+            "## Summary",
+            "",
+            "| Metric | Value |",
+            "| --- | --- |",
+            "| Tools Measured | \(payload.summary.scannedAppCount) / \(payload.apps.count) |",
+            "| Allocated on Disk (Estimate) | \(humanBytes(payload.summary.totalAllocatedBytes)) (\(payload.summary.totalAllocatedBytes) B) |",
+            "| Logical File Size | \(humanBytes(payload.summary.totalLogicalBytes)) (\(payload.summary.totalLogicalBytes) B) |",
+            "| Sparse / Compression Delta | \(humanBytes(payload.summary.sparseSavingsBytes)) |",
+            "| Protected Data (Keep) | \(humanBytes(payload.summary.protectedAllocatedBytes)) |",
+            "| Needs Verification | \(humanBytes(payload.summary.needsVerificationAllocatedBytes)) |",
+            "| Previewable Estimate (Not Freed Yet) | \(humanBytes(payload.summary.previewableEstimateAllocatedBytes)) |",
+            "| Freed Disk Space | 0 B (read-only scan) |",
+            "| Scan Duration | \(String(format: "%.3f s", payload.summary.elapsedSeconds)) |"
+        ]
+
+        if !payload.categories.isEmpty {
+            lines.append("")
+            lines.append("## By Category")
+            lines.append("")
+            lines.append("| Category | Allocated on Disk | Logical Size | Share |")
+            lines.append("| --- | --- | --- | --- |")
+            for cat in payload.categories {
+                lines.append(
+                    "| `\(escapeCell(cat.category))` | \(humanBytes(cat.allocatedBytes)) | \(humanBytes(cat.logicalBytes)) | \(String(format: "%.1f%%", cat.sharePercent)) |"
+                )
+            }
+        }
+
+        lines.append("")
+        lines.append("## By AI Tool")
+        lines.append("")
+        if payload.apps.isEmpty {
+            lines.append("_No matching AI tools found._")
+        } else {
+            lines.append("| Tool | Version | Allocated on Disk | Protected (Keep) | Previewable Estimate | Needs Verification | Status |")
+            lines.append("| --- | --- | --- | --- | --- | --- | --- |")
+            for app in payload.apps {
+                let ver = app.version.map(escapeCell) ?? "—"
+                lines.append(
+                    "| \(escapeCell(app.name)) | \(ver) | \(humanBytes(app.allocatedBytes)) | \(humanBytes(app.protectedAllocatedBytes)) | \(humanBytes(app.previewableEstimateAllocatedBytes)) | \(humanBytes(app.needsVerificationAllocatedBytes)) | `\(app.status)` |"
+                )
+            }
+        }
+
+        if payload.apps.contains(where: { ($0.locations?.isEmpty == false) }) {
+            lines.append("")
+            lines.append("## Scoped Locations (`~/...`)")
+            lines.append("")
+            lines.append("| Tool | Location | Category | Review Tier | Allocated on Disk |")
+            lines.append("| --- | --- | --- | --- | --- |")
+            for app in payload.apps {
+                for loc in app.locations ?? [] {
+                    lines.append(
+                        "| \(escapeCell(app.name)) | `\(escapeCell(loc.abbreviatedPath))` | `\(loc.category)` | `\(loc.reviewGroup)` | \(humanBytes(loc.allocatedBytes)) |"
+                    )
+                }
+            }
+        }
+
+        return lines.joined(separator: "\n") + "\n"
+    }
+
+    private static func sanitizeAbbreviatedPath(_ rawPath: String) -> String {
+        let abbreviated = DemoStorageReport.abbreviatePath(rawPath)
+        // Defense-in-depth: never emit a raw /Users/<username> prefix even for synthetic or custom roots.
+        if abbreviated.hasPrefix("/Users/") {
+            let parts = abbreviated.split(separator: "/", omittingEmptySubsequences: true)
+            if parts.count >= 2, parts[0] == "Users" {
+                let tail = parts.dropFirst(2).joined(separator: "/")
+                return tail.isEmpty ? "~" : "~/" + tail
+            }
+        }
+        return abbreviated
+    }
+
+    private static func humanBytes(_ bytes: Int64) -> String {
+        let units = ["B", "KiB", "MiB", "GiB", "TiB"]
+        var value = Double(max(0, bytes))
+        var unitIndex = 0
+        while value >= 1024.0, unitIndex < units.count - 1 {
+            value /= 1024.0
+            unitIndex += 1
+        }
+        if unitIndex == 0 {
+            return "\(max(0, bytes)) B"
+        }
+        return String(format: "%.2f %@", value, units[unitIndex])
+    }
+
+    private static func sharePercent(part: Int64, whole: Int64) -> Double {
+        guard whole > 0, part > 0 else { return 0 }
+        let raw = (Double(part) / Double(whole)) * 100.0
+        return (raw * 10).rounded() / 10
+    }
+
+    private static func escapeCell(_ text: String) -> String {
+        text.replacingOccurrences(of: "|", with: "\\|")
+            .replacingOccurrences(of: "\n", with: " ")
+    }
+
+    private static func safeAdd(_ lhs: Int64, _ rhs: Int64) -> Int64 {
+        let (sum, overflow) = lhs.addingReportingOverflow(rhs)
+        return overflow ? Int64.max : sum
+    }
+}

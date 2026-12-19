@@ -2,6 +2,12 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.32.0 (Build 35)
+
+- **Agent-Ready Headless CLI Diagnostics (`--json`, `--markdown`, `--anonymize`, `--include-paths`, `--app`, `--top`)**: Upgraded both `storage-map-check` and the bundled `AIStorageMap` binary with zero-dependency headless reporting (`HeadlessReportFormatter`), enabling developers and local coding agents (Claude Code, Codex, Cursor, Gemini CLI) to inspect AI storage footprints directly from the terminal without opening a GUI window.
+- **Three-Tier Honest Accounting & Sparse VM Delta in Reports**: Structured JSON (`schemaVersion: "1.0"`) and Markdown tables break down `protectedAllocatedBytes` (**Keep**), `needsVerificationAllocatedBytes`, `previewableEstimateAllocatedBytes` (**Not Freed Yet**, `freedBytes: 0`), and `sparseSavingsBytes` (highlighting sparse VM disk savings such as Claude Cowork `rootfs.img`).
+- **Defense-in-Depth Path Sanitization & `llms.txt`**: Added opt-in tilde-abbreviated location output (`--include-paths`, strictly stripping `/Users/<account>` prefixes), zero-PII `--anonymize` masking for public issue reports, a root `llms.txt` agent guide, and 7 new unit tests (`240` total tests).
+
 ## 0.31.0 (Build 34)
 
 - **3D Glass Visual Identity (`AppIcon.icns` & `WelcomeHero.png`)**: Upgraded the macOS app icon to a 3D translucent emerald-jade & brushed titanium storage matrix (`Resources/AppIcon.icns`) and added a floating transparent 3D frosted glass sculpture (`Resources/WelcomeHero.png`) on the welcome hero stage with gentle sinusoidal levitation and hover perspective tilt.

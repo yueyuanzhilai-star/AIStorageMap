@@ -3,6 +3,25 @@ import StorageCore
 import SwiftUI
 
 @main
+enum StorageMapLauncher {
+    static func main() {
+        if HeadlessCLIOptions.shouldRunHeadless(arguments: CommandLine.arguments) {
+            let result = HeadlessReportFormatter.execute(
+                arguments: CommandLine.arguments,
+                executableName: "AIStorageMap"
+            )
+            if !result.stdout.isEmpty {
+                FileHandle.standardOutput.write(Data(result.stdout.utf8))
+            }
+            if !result.stderr.isEmpty {
+                FileHandle.standardError.write(Data(result.stderr.utf8))
+            }
+            Foundation.exit(result.exitCode)
+        }
+        StorageMapApp.main()
+    }
+}
+
 struct StorageMapApp: App {
     @StateObject private var model = ScanModel()
     @StateObject private var cleanupModel = SampleCleanupModel()

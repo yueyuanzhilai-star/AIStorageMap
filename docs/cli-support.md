@@ -13,4 +13,19 @@ Gemini CLI 在 macOS 沙盒模式下也会使用 `~/.cache/.gemini` 存储运行
 
 扫描读取目录项、文件大小和权限等元数据。源文件内容以及终端的自定义配置目录不在识别范围内。这个版本的清理规则只适用于经过重建验证的桌面缓存。
 
+## 无头 CLI 结构化诊断输出（JSON / Markdown / 匿名模式）
+
+`storage-map-check` 与构建后的 `AIStorageMap` 主程序均支持零窗口无头诊断参数（详见仓库根目录 [`llms.txt`](../llms.txt)），方便开发者在终端或本地 Coding Agent（Claude Code、Codex、Cursor、Gemini CLI）中直接调用：
+
+```bash
+# 输出结构化只读 JSON（包含受保护数据、可预览估值、待核实占用与稀疏镜像差额，freedBytes 恒为 0）
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --json --include-paths
+
+# 输出前 5 大 AI 工具的 Markdown 拆账表
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --top 5
+
+# 输出零隐私的匿名 Markdown 报告（自动隐去工具名、版本号与路径，适合直接粘贴到 Issue）
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --anonymize
+```
+
 [Claude Code 本地数据目录](https://code.claude.com/docs/en/claude-directory#application-data) · [Gemini CLI 会话管理](https://geminicli.com/docs/cli/session-management/) · [Gemini CLI 检查点](https://geminicli.com/docs/cli/checkpointing/) · [Gemini CLI 设置与本地 Shell 历史](https://geminicli.com/docs/reference/configuration/)

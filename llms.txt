@@ -1,0 +1,48 @@
+# AI Storage Map — Agent & CLI Reference (`llms.txt`)
+
+> Zero-dependency native AI disk footprint map & verified cache manager for macOS (SwiftUI + POSIX `lstat` / `openat(O_NOFOLLOW)`) and Windows (.NET Framework + Win32 handle transactions).
+
+## Safety Invariants for AI Coding Agents (Claude Code, Codex, Cursor, Gemini CLI)
+
+1. **100% Read-Only Headless Inspection**: Invoking `storage-map-check` or `AIStorageMap` with `--json` or `--markdown` performs a metadata-only scan (`lstat` / `openat(O_NOFOLLOW)`). It never reads chat SQLite/JSONL contents, never follows symlinks, never touches `~/.cache/huggingface/token` or `.ollama` private keys, and never deletes or moves files.
+2. **Honest Space Accounting (`freedBytes: 0`)**: Every report separates `protectedAllocatedBytes` (sessions, work history, local models, Cowork VM bundles, app state) from `previewableEstimateAllocatedBytes` (triple-gated rebuildable caches) and `needsVerificationAllocatedBytes`. Preview estimates are **never** already-freed disk space.
+3. **Sparse VM & Hardlink Accuracy**: Compares `allocatedBytes` (`st_blocks * 512`, deduplicated by `(device, inode)`) against `logicalBytes` (`st_size`) and exposes `sparseSavingsBytes` so sparse VM disks (such as Claude Cowork `rootfs.img`) are never over-counted.
+
+## Recommended Headless Commands (macOS)
+
+```bash
+# Build the universal macOS app bundle (works with Xcode or CommandLineTools)
+bash scripts/build-app.sh
+
+# Emit structured JSON for agent analysis or jq pipelines
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --json
+
+# Include tilde-abbreviated (~/) per-location tiers without exposing raw usernames
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --json --include-paths
+
+# Emit a GitHub-ready Markdown report for the top 5 largest AI tools
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --top 5
+
+# Emit a zero-PII anonymized Markdown report safe to paste into public bug reports
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --anonymize
+
+# Test pipelines deterministically without reading the local disk
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --json
+```
+
+When running directly via Swift Package Manager with full Xcode:
+
+```bash
+swift run storage-map-check --json --include-paths
+swift run storage-map-check --markdown --top 10
+```
+
+## JSON Schema Highlights (`schemaVersion: "1.0"`)
+
+- `summary.totalAllocatedBytes` — Estimated physical bytes allocated on disk (`(device, inode)` deduplicated).
+- `summary.totalLogicalBytes` — Logical file size sum (`st_size`).
+- `summary.sparseSavingsBytes` — Unallocated sparse/compressed delta (`max(0, logical - allocated)`).
+- `summary.protectedAllocatedBytes` — Bytes marked **Keep** (agent transcripts, sessions, models, VM bundles, credentials/state).
+- `summary.previewableEstimateAllocatedBytes` — Bytes matching triple-gated verified cache rules (requires interactive preview in the desktop app while target app is closed).
+- `summary.needsVerificationAllocatedBytes` — Read-only caches/logs without an active verified cleanup rule.
+- `summary.freedBytes` — Always `0` during headless inspection.

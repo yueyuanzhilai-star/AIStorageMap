@@ -29,8 +29,8 @@ trap cleanup EXIT
 if xcrun swift build "${build_flags[@]}" "$@" --product AIStorageMap >"$build_log" 2>&1; then
   bin_dir="$(xcrun swift build "${build_flags[@]}" "$@" --show-bin-path)"
   built_binary="$bin_dir/AIStorageMap"
-elif grep -q "SwiftUIMacros" "$build_log"; then
-  # CommandLineTools-only fallback when full Xcode's SwiftUIMacros plugin is not active.
+elif grep -Eq "SwiftUIMacros|sandbox_apply: Operation not permitted" "$build_log"; then
+  # CommandLineTools-only or nested-sandbox fallback when SwiftPM manifest sandboxing or SwiftUIMacros is unavailable.
   cleanup_tmp="$(mktemp -d "${TMPDIR:-/tmp}/ai-storage-map-clt.XXXXXX")"
   python3 - "$project_dir" "$cleanup_tmp" <<'PY'
 import glob, os, re, subprocess, sys
