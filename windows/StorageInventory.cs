@@ -16,6 +16,9 @@ namespace StorageMap.Windows
         public Area Area { get; private set; }
         public Coverage Coverage { get; internal set; }
         public long Bytes { get; internal set; }
+        public long AllocatedBytes { get; internal set; }
+        public long SparseSavingsBytes { get { return Bytes > AllocatedBytes ? Bytes - AllocatedBytes : 0; } }
+        public int DeduplicatedHardLinkCount { get; internal set; }
         public int SkippedEntries { get; internal set; }
 
         internal LocationUsage(string path, Area area)
@@ -38,6 +41,39 @@ namespace StorageMap.Windows
                 long total = 0;
                 foreach (LocationUsage location in Locations)
                     total = Scanner.AddBytes(total, location.Bytes);
+                return total;
+            }
+        }
+
+        public long AllocatedBytes
+        {
+            get
+            {
+                long total = 0;
+                foreach (LocationUsage location in Locations)
+                    total = Scanner.AddBytes(total, location.AllocatedBytes);
+                return total;
+            }
+        }
+
+        public long SparseSavingsBytes
+        {
+            get
+            {
+                long total = 0;
+                foreach (LocationUsage location in Locations)
+                    total = Scanner.AddBytes(total, location.SparseSavingsBytes);
+                return total;
+            }
+        }
+
+        public int DeduplicatedHardLinkCount
+        {
+            get
+            {
+                int total = 0;
+                foreach (LocationUsage location in Locations)
+                    total = location.DeduplicatedHardLinkCount > int.MaxValue - total ? int.MaxValue : total + location.DeduplicatedHardLinkCount;
                 return total;
             }
         }
@@ -248,7 +284,7 @@ namespace StorageMap.Windows
                 else
                 {
                     result.Coverage = Coverage.Complete;
-                    MeasureFile(info, result, seen);
+                    MeasureFile(path, info, result, seen);
                 }
             }
             locations.Add(result);
@@ -300,7 +336,7 @@ namespace StorageMap.Windows
                     {
                         if (child == null) MarkSkipped(location);
                         else if (directory) MeasureDirectory(childPath, location, seen, cancellation, depth + 1, null);
-                        else MeasureFile(info, location, seen);
+                        else MeasureFile(childPath, info, location, seen);
                     }
                 }
                 while (Native.FindNextFile(search, out entry));
@@ -353,11 +389,29 @@ namespace StorageMap.Windows
             if (location.Coverage == Coverage.Complete) location.Coverage = Coverage.Partial;
         }
 
-        private static void MeasureFile(Native.FileInfo info, LocationUsage location, HashSet<FileId> seen)
+        private static void MeasureFile(string extendedPath, Native.FileInfo info, LocationUsage location, HashSet<FileId> seen)
         {
-            if ((info.IndexHigh != 0 || info.IndexLow != 0) && !seen.Add(new FileId(info))) return;
+            if ((info.IndexHigh != 0 || info.IndexLow != 0) && !seen.Add(new FileId(info)))
+            {
+                if (info.LinkCount > 1 && location.DeduplicatedHardLinkCount < int.MaxValue)
+                    location.DeduplicatedHardLinkCount++;
+                return;
+            }
             ulong size = ((ulong)info.SizeHigh << 32) | info.SizeLow;
-            location.Bytes = AddBytes(location.Bytes, size > long.MaxValue ? long.MaxValue : (long)size);
+            long logicalBytes = size > long.MaxValue ? long.MaxValue : (long)size;
+            long allocatedBytes = logicalBytes;
+            if ((info.Attributes & (Native.SparseFile | Native.Compressed)) != 0)
+            {
+                uint high;
+                uint low = Native.GetCompressedFileSize(extendedPath, out high);
+                if (low != Native.InvalidFileSize || Marshal.GetLastWin32Error() == 0)
+                {
+                    ulong compressed = ((ulong)high << 32) | low;
+                    allocatedBytes = compressed > long.MaxValue ? long.MaxValue : (long)compressed;
+                }
+            }
+            location.Bytes = AddBytes(location.Bytes, logicalBytes);
+            location.AllocatedBytes = AddBytes(location.AllocatedBytes, allocatedBytes);
         }
 
         internal static long AddBytes(long current, long added)
@@ -382,8 +436,9 @@ namespace StorageMap.Windows
             internal const uint FixedDrive = 3, ReadAttributes = 0x80, ListDirectory = 1;
             internal const uint ShareRead = 1, ShareWrite = 2, ShareDelete = 4, OpenExisting = 3;
             internal const uint BackupSemantics = 0x02000000, OpenReparsePoint = 0x00200000, OpenNoRecall = 0x00100000;
-            internal const uint Directory = 0x10, ReparsePoint = 0x400, Offline = 0x1000;
+            internal const uint Directory = 0x10, SparseFile = 0x200, ReparsePoint = 0x400, Compressed = 0x800, Offline = 0x1000;
             internal const uint RecallOnOpen = 0x00040000, RecallOnDataAccess = 0x00400000;
+            internal const uint InvalidFileSize = 0xFFFFFFFF;
             internal const int FileNotFound = 2, PathNotFound = 3, AccessDenied = 5, NoMoreFiles = 18;
 
             [StructLayout(LayoutKind.Sequential)]
@@ -430,6 +485,9 @@ namespace StorageMap.Windows
 
             [DllImport("kernel32.dll", EntryPoint = "GetDriveTypeW", CharSet = CharSet.Unicode, ExactSpelling = true)]
             internal static extern uint GetDriveType(string root);
+
+            [DllImport("kernel32.dll", EntryPoint = "GetCompressedFileSizeW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+            internal static extern uint GetCompressedFileSize(string fileName, out uint highOrderSize);
         }
     }
 }

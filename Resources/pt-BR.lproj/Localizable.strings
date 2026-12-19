@@ -612,3 +612,13 @@
 "Showing sanitized sample metrics only. Your real files and storage trends are untouched." = "Exibindo apenas métricas sintéticas de exemplo. Seus arquivos reais e histórico permanecem intactos.";
 "Trae" = "Trae";
 "Zed" = "Zed";
+"Sparse" = "Esparso";
+"Disk Blocks vs. Logical Size" = "Blocos em disco vs. tamanho lógico";
+"Allocated on Disk" = "Alocado em disco";
+"Logical File Size" = "Tamanho lógico";
+"Unallocated Sparse Space" = "Espaço esparso não alocado";
+"Hard-Links Deduplicated" = "Hard links deduplicados";
+"%1$@ on disk · %2$@ logical" = "%1$@ em disco · %2$@ lógico";
+"%1$@ sparse" = "%1$@ esparso";
+"%1$lld files · %2$@ avoided double-count" = "%1$lld arquivos · %2$@ sem contagem dupla";
+"Sparse VM images and hard-linked files can look larger in Finder than the actual blocks allocated on disk." = "Imagens de VM esparsas e arquivos com hard links podem parecer maiores no Finder do que os blocos realmente alocados em disco.";

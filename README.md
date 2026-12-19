@@ -53,14 +53,14 @@ Modern AI workflows silently accumulate tens of gigabytes across Electron/Chromi
 
 ## Interactive Storage Map & Sanitized Demo Mode
 
-- **Dual-Mode Interactive Composition Map**: Switch between **By App** and **By Category** views on the stacked storage bar, hover segments for live percentage inspection, filter the inventory with one-click category pills, and compare **Protected Data** against **Previewable Estimate** (`Preview estimate · not freed yet`) side by side.
+- **Dual-Mode Interactive Composition Map & Sparse Disk Accounting**: Switch between **By App** and **By Category** views on the stacked storage bar, hover segments for live percentage inspection, filter the inventory with one-click category pills, compare **Protected Data** against **Previewable Estimate** (`Preview estimate · not freed yet`), and inspect **Disk Blocks vs. Logical Size** (highlighting unallocated sparse VM disk savings such as Claude Cowork `rootfs.img` and deduplicated hard-link counts on both macOS APFS and Windows NTFS).
 - **Built-In Sanitized Demo Mode (`--demo`)**: Launch with `--demo` or click **Load Demo Data** from the welcome screen, header, or sidebar to render a deterministic 10-app (~`68.6 GB`) synthetic showcase under `~/...` with zero local disk reads/writes, zero trend pollution, and automatic routing of cleanup previews to **Cleanup Practice**—purpose-built for UI self-checks and public screenshots/screencasts.
 - **Cleanup Practice Lab**: Generates isolated synthetic cache fixtures in a temporary directory so you can test preview, staging, and restoration without touching any real app directory.
 - **Project-Level AI Footprint**: Select a project folder to inspect build artifacts, dependencies, `.git` weight, and associated Codex / Gemini CLI session disk usage (resolving macOS Data-volume firmlinks by directory identity).
 - **External Drive Archive & Export Transfer**: Copy verified session groups or batch-transfer up to 32 `ZIP` / uncompressed POSIX `ustar` `TAR` exports to external APFS, HFS+, or exFAT volumes (using single-file `.asmarchive` packages on exFAT) with digest verification before staging or releasing local originals.
 - **Local Storage Trends & Menu Bar Monitor**: Stores at most one path-free daily summary locally (up to 365 days) with optional menu bar free-space display and opt-in growth alerts.
 - **Privacy-Graded Reports**: Export **Standard** (omits raw file paths) or **Anonymized** (also omits app names, versions, and app-specific hints) local text reports.
-- **9 Built-In Languages**: English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French, Spanish, and Brazilian Portuguese (`607` verified strings per locale).
+- **9 Built-In Languages**: English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French, Spanish, and Brazilian Portuguese (`617` verified strings per locale).
 
 ## Quick Start (macOS)
 
@@ -81,7 +81,7 @@ open "dist/AI Storage Map.app" --args --demo
 Both `storage-map-check` and the bundled `AIStorageMap` binary support zero-dependency headless reporting (`--json`, `--markdown`, `--model-layers`, `--anonymize`, `--include-paths`, `--app`, `--top`) for terminal pipelines and local coding agents (see [`llms.txt`](llms.txt)):
 
 ```bash
-# Run all 247 isolated unit tests
+# Run all 251 isolated unit tests
 swift test
 
 # Emit structured JSON or GitHub-ready Markdown reports (100% read-only, freedBytes = 0)
@@ -93,7 +93,7 @@ swift test
 # Or invoke via SwiftPM
 swift run storage-map-check --demo --model-layers --json
 
-# Validate all 607 localized strings across 9 languages (source + built .app)
+# Validate all 617 localized strings across 9 languages (source + built .app)
 python3 scripts/check-localizations.py "dist/AI Storage Map.app"
 
 # Run simulated Developer ID signing & notarization workflow tests
@@ -124,7 +124,7 @@ See [windows/README.md](windows/README.md) for isolated NTFS test suites.
 - `Sources/StorageMapApp/` — Native SwiftUI/AppKit macOS desktop interface
 - `Sources/StorageMapCheck/` — Read-only CLI summary executable
 - `Resources/` — `Info.plist`, vector-generated `AppIcon.icns`, and 9 `.lproj` localization tables
-- `Tests/StorageCoreTests/` — 247 isolated unit tests
+- `Tests/StorageCoreTests/` — 251 isolated unit tests
 - `llms.txt` — Read-only headless CLI reference for Claude Code, Codex, Cursor, and Gemini CLI agents
 - `windows/` — Native C# / WinForms client and isolated NTFS transaction tests
 - `scripts/` — Build, localization audit, synthetic storage benchmark, notarized packaging, and clean open-source snapshot export scripts

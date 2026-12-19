@@ -111,8 +111,37 @@ public struct LocationUsage: Codable, Identifiable, Sendable {
     public let hasIndexedShaderData: Bool?
     /// This location is in the exact desktop leftover rule. Bundle absence is a separate check.
     public let isDesktopLeftoverRoot: Bool?
+    /// Duplicate hard-link directory entries skipped for this location to avoid double-counting.
+    public let deduplicatedHardLinkCount: Int?
+    /// Bytes avoided from double-counting across deduplicated hard-link entries in this location.
+    public let deduplicatedHardLinkBytes: Int64?
 
     public var id: String { path }
+
+    /// Unallocated logical space (e.g. sparse VM disk images or APFS compression).
+    public var sparseSavingsBytes: Int64 {
+        max(0, bytes - allocatedBytes)
+    }
+
+    /// True when logical size significantly exceeds allocated disk blocks (>= 1 MiB and >= 10%).
+    public var hasSignificantSparseSavings: Bool {
+        guard bytes > 0 else { return false }
+        return sparseSavingsBytes >= 1_048_576 && Double(sparseSavingsBytes) / Double(bytes) >= 0.10
+    }
+
+    /// Fraction of logical size currently backed by allocated disk blocks (0...1).
+    public var allocatedRatio: Double {
+        guard bytes > 0 else { return 1 }
+        return min(max(Double(allocatedBytes) / Double(bytes), 0), 1)
+    }
+
+    public var effectiveDeduplicatedHardLinkCount: Int {
+        deduplicatedHardLinkCount ?? 0
+    }
+
+    public var effectiveDeduplicatedHardLinkBytes: Int64 {
+        deduplicatedHardLinkBytes ?? 0
+    }
 
     init(
         path: String, category: StorageCategory, role: StorageRole, bytes: Int64,
@@ -120,7 +149,9 @@ public struct LocationUsage: Codable, Identifiable, Sendable {
         hasCountedElsewhere: Bool, skippedSymbolicLinkCount: Int = 0,
         containsCompiledWasmEntries: Bool? = nil,
         containsCompiledCacheEntries: Bool? = nil, hasIndexedShaderData: Bool? = nil,
-        isDesktopLeftoverRoot: Bool? = nil
+        isDesktopLeftoverRoot: Bool? = nil,
+        deduplicatedHardLinkCount: Int? = nil,
+        deduplicatedHardLinkBytes: Int64? = nil
     ) {
         self.path = path
         self.category = category
@@ -135,6 +166,8 @@ public struct LocationUsage: Codable, Identifiable, Sendable {
         self.containsCompiledCacheEntries = containsCompiledCacheEntries
         self.hasIndexedShaderData = hasIndexedShaderData
         self.isDesktopLeftoverRoot = isDesktopLeftoverRoot
+        self.deduplicatedHardLinkCount = deduplicatedHardLinkCount
+        self.deduplicatedHardLinkBytes = deduplicatedHardLinkBytes
     }
 }
 
@@ -157,6 +190,71 @@ public struct AppUsage: Codable, Sendable {
     public let locations: [LocationUsage]?
     /// Absent in older reports and for profiles which are not confirmed desktop bundle data.
     public internal(set) var desktopInstallation: DesktopInstallation? = nil
+    /// Duplicate hard-link directory entries skipped across this app's roots.
+    public let deduplicatedHardLinkCount: Int?
+    /// Bytes avoided from double-counting across deduplicated hard-link entries.
+    public let deduplicatedHardLinkBytes: Int64?
+
+    public init(
+        id: String,
+        name: String,
+        version: String?,
+        bytes: Int64,
+        allocatedBytes: Int64,
+        rootPaths: [String],
+        categories: [CategoryUsage],
+        issues: [ScanIssue],
+        status: ScanCoverage,
+        scannedRootCount: Int,
+        hasSharedStorage: Bool,
+        skippedSymbolicLinkCount: Int,
+        locations: [LocationUsage]?,
+        desktopInstallation: DesktopInstallation? = nil,
+        deduplicatedHardLinkCount: Int? = nil,
+        deduplicatedHardLinkBytes: Int64? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.version = version
+        self.bytes = bytes
+        self.allocatedBytes = allocatedBytes
+        self.rootPaths = rootPaths
+        self.categories = categories
+        self.issues = issues
+        self.status = status
+        self.scannedRootCount = scannedRootCount
+        self.hasSharedStorage = hasSharedStorage
+        self.skippedSymbolicLinkCount = skippedSymbolicLinkCount
+        self.locations = locations
+        self.desktopInstallation = desktopInstallation
+        self.deduplicatedHardLinkCount = deduplicatedHardLinkCount
+        self.deduplicatedHardLinkBytes = deduplicatedHardLinkBytes
+    }
+
+    /// Unallocated logical space (e.g. sparse VM disk images or APFS compression).
+    public var sparseSavingsBytes: Int64 {
+        max(0, bytes - allocatedBytes)
+    }
+
+    /// True when logical size significantly exceeds allocated disk blocks (>= 1 MiB and >= 10%).
+    public var hasSignificantSparseSavings: Bool {
+        guard bytes > 0 else { return false }
+        return sparseSavingsBytes >= 1_048_576 && Double(sparseSavingsBytes) / Double(bytes) >= 0.10
+    }
+
+    /// Fraction of logical size currently backed by allocated disk blocks (0...1).
+    public var allocatedRatio: Double {
+        guard bytes > 0 else { return 1 }
+        return min(max(Double(allocatedBytes) / Double(bytes), 0), 1)
+    }
+
+    public var effectiveDeduplicatedHardLinkCount: Int {
+        deduplicatedHardLinkCount ?? 0
+    }
+
+    public var effectiveDeduplicatedHardLinkBytes: Int64 {
+        deduplicatedHardLinkBytes ?? 0
+    }
 
     public var desktopLeftoverLocations: [LocationUsage] {
         guard desktopInstallation == .bundleNotFoundInApplications, let locations else { return [] }
@@ -187,6 +285,23 @@ public struct ScanReport: Codable, Sendable {
 
     public var hasIncompleteCoverage: Bool {
         cancelled || apps.contains { $0.status != .complete }
+    }
+
+    public var totalSparseSavingsBytes: Int64 {
+        apps.reduce(0) { saturatedSum($0, $1.sparseSavingsBytes) }
+    }
+
+    public var hasSignificantSparseSavings: Bool {
+        guard totalBytes > 0 else { return false }
+        return totalSparseSavingsBytes >= 1_048_576 && Double(totalSparseSavingsBytes) / Double(totalBytes) >= 0.05
+    }
+
+    public var totalDeduplicatedHardLinkCount: Int {
+        apps.reduce(0) { $0 + $1.effectiveDeduplicatedHardLinkCount }
+    }
+
+    public var totalDeduplicatedHardLinkBytes: Int64 {
+        apps.reduce(0) { saturatedSum($0, $1.effectiveDeduplicatedHardLinkBytes) }
     }
 }
 
@@ -339,6 +454,8 @@ private struct LocationMeasurement {
     var hasSharedStorage = false
     var skippedSymbolicLinkCount = 0
     var skippedSymbolicLinkIdentities: Set<FileIdentity> = []
+    var deduplicatedHardLinkCount = 0
+    var deduplicatedHardLinkBytes: Int64 = 0
     var containsCompiledCacheEntries: Bool?
     var hasIndexedShaderData: Bool?
 
@@ -364,7 +481,9 @@ private struct LocationMeasurement {
                 ? containsCompiledCacheEntries : nil,
             containsCompiledCacheEntries: status == .complete && !hasCountedElsewhere ? containsCompiledCacheEntries : nil,
             hasIndexedShaderData: status == .complete && !hasCountedElsewhere ? hasIndexedShaderData : nil,
-            isDesktopLeftoverRoot: root.isDesktopLeftoverRoot
+            isDesktopLeftoverRoot: root.isDesktopLeftoverRoot,
+            deduplicatedHardLinkCount: deduplicatedHardLinkCount > 0 ? deduplicatedHardLinkCount : nil,
+            deduplicatedHardLinkBytes: deduplicatedHardLinkBytes > 0 ? deduplicatedHardLinkBytes : nil
         )
     }
 }
@@ -374,6 +493,8 @@ private struct AppMeasurement {
     var issues = IssueLog()
     var scannedRootCount = 0
     var hasSharedStorage = false
+    var deduplicatedHardLinkCount = 0
+    var deduplicatedHardLinkBytes: Int64 = 0
     private var skippedSymbolicLinkIdentities: Set<FileIdentity> = []
 
     mutating func add(_ measurement: LocationMeasurement, category: StorageCategory, scanned: Bool) {
@@ -383,6 +504,8 @@ private struct AppMeasurement {
         issues.add(measurement.issues)
         if scanned { scannedRootCount += 1 }
         hasSharedStorage = hasSharedStorage || measurement.hasSharedStorage
+        deduplicatedHardLinkCount += measurement.deduplicatedHardLinkCount
+        deduplicatedHardLinkBytes = saturatedSum(deduplicatedHardLinkBytes, measurement.deduplicatedHardLinkBytes)
         skippedSymbolicLinkIdentities.formUnion(measurement.skippedSymbolicLinkIdentities)
     }
 
@@ -407,7 +530,9 @@ private struct AppMeasurement {
             hasSharedStorage: hasSharedStorage,
             skippedSymbolicLinkCount: skippedSymbolicLinkIdentities.count,
             locations: locations,
-            desktopInstallation: target.desktopInstallation
+            desktopInstallation: target.desktopInstallation,
+            deduplicatedHardLinkCount: deduplicatedHardLinkCount > 0 ? deduplicatedHardLinkCount : nil,
+            deduplicatedHardLinkBytes: deduplicatedHardLinkBytes > 0 ? deduplicatedHardLinkBytes : nil
         )
     }
 }
@@ -499,7 +624,7 @@ private struct ScanContext {
         let identity = FileIdentity(info)
         switch kind {
         case mode_t(S_IFREG):
-            guard claim(identity, owner: owner, usage: &usage) else { return true }
+            guard claim(identity, info: info, owner: owner, usage: &usage) else { return true }
             usage.add(info)
             if depth == 1, usage.containsCompiledCacheEntries == false, info.st_nlink == 1,
                info.st_size >= 8, isCompiledCacheEntryName(String(cString: name)) {
@@ -596,9 +721,16 @@ private struct ScanContext {
         return true
     }
 
-    private mutating func claim(_ identity: FileIdentity, owner: RootOwner, usage: inout LocationMeasurement) -> Bool {
+    private mutating func claim(_ identity: FileIdentity, info: stat, owner: RootOwner, usage: inout LocationMeasurement) -> Bool {
         if let previousOwner = seen[identity] {
             recordOverlap(from: previousOwner, in: owner, usage: &usage)
+            if info.st_nlink > 1 {
+                usage.deduplicatedHardLinkCount += 1
+                let (allocated, overflow) = max(0, info.st_blocks).multipliedReportingOverflow(by: 512)
+                let blockBytes = overflow ? Int64.max : allocated
+                let avoided = blockBytes > 0 ? blockBytes : max(0, info.st_size)
+                usage.deduplicatedHardLinkBytes = saturatedSum(usage.deduplicatedHardLinkBytes, avoided)
+            }
             return false
         }
         seen[identity] = owner

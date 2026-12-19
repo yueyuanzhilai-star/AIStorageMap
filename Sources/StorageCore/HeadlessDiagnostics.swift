@@ -178,6 +178,8 @@ public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
         public let totalAllocatedBytes: Int64
         public let totalLogicalBytes: Int64
         public let sparseSavingsBytes: Int64
+        public let deduplicatedHardLinkCount: Int
+        public let deduplicatedHardLinkBytes: Int64
         public let protectedAllocatedBytes: Int64
         public let needsVerificationAllocatedBytes: Int64
         public let previewableEstimateAllocatedBytes: Int64
@@ -235,7 +237,7 @@ public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
 }
 
 public enum HeadlessReportFormatter {
-    public static let toolVersion = "0.34.0"
+    public static let toolVersion = "0.35.0"
     public static let accountingContract =
         "Read-only metadata scan. previewableEstimateAllocatedBytes is an unfreed preview estimate and never represents freed disk space."
 
@@ -422,7 +424,7 @@ public enum HeadlessReportFormatter {
                 ? []
                 : LiveCleanup.availableTargets(for: app).map(\.rawValue).sorted()
 
-            let sparseDelta = max(0, app.bytes - app.allocatedBytes)
+            let sparseDelta = app.sparseSavingsBytes
             let displayID = options.isAnonymized ? "app-\(index + 1)" : app.id
             let displayName = options.isAnonymized ? "App \(index + 1)" : app.name
             let displayVersion = options.isAnonymized ? nil : app.version
@@ -476,6 +478,8 @@ public enum HeadlessReportFormatter {
                 totalAllocatedBytes: report.totalAllocatedBytes,
                 totalLogicalBytes: report.totalBytes,
                 sparseSavingsBytes: totalSparse,
+                deduplicatedHardLinkCount: report.totalDeduplicatedHardLinkCount,
+                deduplicatedHardLinkBytes: report.totalDeduplicatedHardLinkBytes,
                 protectedAllocatedBytes: totalProtected,
                 needsVerificationAllocatedBytes: totalVerify,
                 previewableEstimateAllocatedBytes: totalPreviewable,
@@ -574,6 +578,7 @@ public enum HeadlessReportFormatter {
             "| Allocated on Disk (Estimate) | \(humanBytes(payload.summary.totalAllocatedBytes)) (\(payload.summary.totalAllocatedBytes) B) |",
             "| Logical File Size | \(humanBytes(payload.summary.totalLogicalBytes)) (\(payload.summary.totalLogicalBytes) B) |",
             "| Sparse / Compression Delta | \(humanBytes(payload.summary.sparseSavingsBytes)) |",
+            "| Hard-Links Deduplicated | \(payload.summary.deduplicatedHardLinkCount) (\(humanBytes(payload.summary.deduplicatedHardLinkBytes))) |",
             "| Protected Data (Keep) | \(humanBytes(payload.summary.protectedAllocatedBytes)) |",
             "| Needs Verification | \(humanBytes(payload.summary.needsVerificationAllocatedBytes)) |",
             "| Previewable Estimate (Not Freed Yet) | \(humanBytes(payload.summary.previewableEstimateAllocatedBytes)) |",

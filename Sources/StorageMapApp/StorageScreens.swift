@@ -576,6 +576,16 @@ struct StorageOverviewView: View {
                     candidates: candidates,
                     compact: compact
                 )
+                if report.hasSignificantSparseSavings || report.totalDeduplicatedHardLinkCount > 0 {
+                    SparseDiskAccountingStrip(
+                        allocatedBytes: report.totalAllocatedBytes,
+                        logicalBytes: report.totalBytes,
+                        sparseSavingsBytes: report.totalSparseSavingsBytes,
+                        deduplicatedHardLinkCount: report.totalDeduplicatedHardLinkCount,
+                        deduplicatedHardLinkBytes: report.totalDeduplicatedHardLinkBytes,
+                        compact: compact
+                    )
+                }
             }
 
             if let largest = positive.first {
@@ -1211,6 +1221,15 @@ private struct OverviewAppRow: View {
                                 .padding(.vertical, 2)
                                 .background(StorageTheme.accentWash, in: Capsule())
                         }
+                        if !compact, app.hasSignificantSparseSavings {
+                            Text(L10n.text("Sparse"))
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(StorageTheme.warning)
+                                .padding(.horizontal, 6.5)
+                                .padding(.vertical, 2)
+                                .background(StorageTheme.warning.opacity(0.14), in: Capsule())
+                                .help(L10n.text("%1$@ on disk · %2$@ logical", storageSize(app.allocatedBytes), storageSize(app.bytes)))
+                        }
                     }
                     if let contextText {
                         Text(contextText)
@@ -1384,6 +1403,9 @@ struct AppStorageDetailView: View {
                     DemoModeBanner(onScanRealMac: onScanRealMac, onExitDemo: onExitDemo)
                 }
                 safetyNotice
+                if app.status != .notScanned, (app.hasSignificantSparseSavings || app.effectiveDeduplicatedHardLinkCount > 0) {
+                    DiskBlockAccountingCard(app: app)
+                }
                 reviewWorkspace(items)
                 coworkStorage(items)
                 scanSummary(showLegacyPaths: items.isEmpty)
@@ -1725,6 +1747,10 @@ struct AppStorageDetailView: View {
         return DisclosureGroup {
             VStack(alignment: .leading, spacing: 10) {
                 reviewFact(L10n.text("Next Step"), item.nextStep)
+
+                if location.status != .notScanned, (location.hasSignificantSparseSavings || location.effectiveDeduplicatedHardLinkCount > 0) {
+                    SparseLocationComparisonBar(location: location)
+                }
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(L10n.text("Exact Path"))
@@ -2359,6 +2385,201 @@ private func summaryNote(_ text: String, symbol: String, tone: StorageTone = .ne
         .font(.caption)
         .foregroundStyle(tone == .warning ? StorageTheme.warning : StorageTheme.muted)
         .fixedSize(horizontal: false, vertical: true)
+}
+
+private struct SparseDiskAccountingStrip: View {
+    let allocatedBytes: Int64
+    let logicalBytes: Int64
+    let sparseSavingsBytes: Int64
+    let deduplicatedHardLinkCount: Int
+    let deduplicatedHardLinkBytes: Int64
+    let compact: Bool
+
+    var body: some View {
+        let ratio = logicalBytes > 0 ? min(max(Double(allocatedBytes) / Double(logicalBytes), 0), 1) : 1
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
+                Image(systemName: "internaldrive")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(StorageTheme.warning)
+                    .accessibilityHidden(true)
+                Text(L10n.text("Disk Blocks vs. Logical Size"))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(StorageTheme.ink)
+                Spacer(minLength: 6)
+                if sparseSavingsBytes > 0 {
+                    Text(L10n.text("%1$@ sparse", storageSize(sparseSavingsBytes)))
+                        .font(.caption2.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(StorageTheme.warning)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(StorageTheme.warning.opacity(0.13), in: Capsule())
+                }
+            }
+
+            if sparseSavingsBytes > 0 {
+                VStack(alignment: .leading, spacing: 5) {
+                    StorageTrack(fraction: ratio, tint: StorageTheme.accent, height: 6)
+                        .accessibilityHidden(true)
+                    HStack(spacing: 8) {
+                        Text(L10n.text("%1$@ on disk · %2$@ logical", storageSize(allocatedBytes), storageSize(logicalBytes)))
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(StorageTheme.muted)
+                        Spacer(minLength: 4)
+                        if !compact, deduplicatedHardLinkCount > 0 {
+                            Text(L10n.text("%1$lld files · %2$@ avoided double-count", Int64(deduplicatedHardLinkCount), storageSize(deduplicatedHardLinkBytes)))
+                                .font(.caption2.monospacedDigit())
+                                .foregroundStyle(StorageTheme.muted)
+                        }
+                    }
+                }
+            }
+
+            if (compact || sparseSavingsBytes == 0), deduplicatedHardLinkCount > 0 {
+                HStack(spacing: 6) {
+                    Image(systemName: "link")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(StorageTheme.accent)
+                        .accessibilityHidden(true)
+                    Text(L10n.text("Hard-Links Deduplicated"))
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(StorageTheme.ink)
+                    Spacer(minLength: 4)
+                    Text(L10n.text("%1$lld files · %2$@ avoided double-count", Int64(deduplicatedHardLinkCount), storageSize(deduplicatedHardLinkBytes)))
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(StorageTheme.muted)
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(StorageTheme.raised.opacity(0.72), in: shape)
+        .overlay {
+            shape.strokeBorder(StorageTheme.border.opacity(0.8), lineWidth: 0.9)
+                .allowsHitTesting(false)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("overview-sparse-accounting")
+    }
+}
+
+private struct DiskBlockAccountingCard: View {
+    let app: AppUsage
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                StorageGlyph(symbol: "internaldrive", tint: StorageTheme.warning, size: 30)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L10n.text("Disk Blocks vs. Logical Size"))
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(StorageTheme.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(L10n.text("Sparse VM images and hard-linked files can look larger in Finder than the actual blocks allocated on disk."))
+                        .font(.caption)
+                        .foregroundStyle(StorageTheme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            if app.hasSignificantSparseSavings {
+                VStack(alignment: .leading, spacing: 6) {
+                    StorageTrack(fraction: app.allocatedRatio, tint: StorageTheme.accent, height: 7)
+                        .accessibilityHidden(true)
+                    HStack(spacing: 12) {
+                        accountingStat(L10n.text("Allocated on Disk"), value: storageSize(app.allocatedBytes), tint: StorageTheme.accent)
+                        accountingStat(L10n.text("Logical File Size"), value: storageSize(app.bytes), tint: StorageTheme.ink)
+                        accountingStat(L10n.text("Unallocated Sparse Space"), value: storageSize(app.sparseSavingsBytes), tint: StorageTheme.warning)
+                    }
+                }
+            }
+
+            if app.effectiveDeduplicatedHardLinkCount > 0 {
+                HStack(spacing: 6) {
+                    Image(systemName: "link")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(StorageTheme.accent)
+                        .accessibilityHidden(true)
+                    Text(L10n.text("Hard-Links Deduplicated"))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(StorageTheme.ink)
+                    Spacer(minLength: 4)
+                    Text(L10n.text("%1$lld files · %2$@ avoided double-count", Int64(app.effectiveDeduplicatedHardLinkCount), storageSize(app.effectiveDeduplicatedHardLinkBytes)))
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(StorageTheme.muted)
+                }
+                .padding(.top, app.hasSignificantSparseSavings ? 2 : 0)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .storagePanel()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("app-disk-block-accounting")
+    }
+
+    private func accountingStat(_ label: String, value: String, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label)
+                .font(.caption2)
+                .foregroundStyle(StorageTheme.muted)
+            Text(value)
+                .font(.callout.weight(.semibold))
+                .monospacedDigit()
+                .foregroundStyle(tint)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct SparseLocationComparisonBar: View {
+    let location: LocationUsage
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        VStack(alignment: .leading, spacing: 6) {
+            if location.hasSignificantSparseSavings {
+                HStack(spacing: 6) {
+                    Text(L10n.text("Disk Blocks vs. Logical Size"))
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(StorageTheme.ink)
+                    Spacer(minLength: 4)
+                    Text(L10n.text("%1$@ sparse", storageSize(location.sparseSavingsBytes)))
+                        .font(.caption2.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(StorageTheme.warning)
+                }
+                StorageTrack(fraction: location.allocatedRatio, tint: StorageTheme.accent, height: 5)
+                    .accessibilityHidden(true)
+                Text(L10n.text("%1$@ on disk · %2$@ logical", storageSize(location.allocatedBytes), storageSize(location.bytes)))
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(StorageTheme.muted)
+            }
+            if location.effectiveDeduplicatedHardLinkCount > 0 {
+                HStack(spacing: 6) {
+                    Image(systemName: "link")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(StorageTheme.accent)
+                        .accessibilityHidden(true)
+                    Text(L10n.text("Hard-Links Deduplicated"))
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(StorageTheme.ink)
+                    Spacer(minLength: 4)
+                    Text(L10n.text("%1$lld files · %2$@ avoided double-count", Int64(location.effectiveDeduplicatedHardLinkCount), storageSize(location.effectiveDeduplicatedHardLinkBytes)))
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(StorageTheme.muted)
+                }
+            }
+        }
+        .padding(8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(StorageTheme.raised, in: shape)
+        .accessibilityElement(children: .combine)
+    }
 }
 
 private func categorySymbol(_ category: StorageCategory) -> String {

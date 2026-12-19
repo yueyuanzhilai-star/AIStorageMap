@@ -46,6 +46,8 @@ swift run storage-map-check --markdown --model-layers --top 10
 - `summary.totalAllocatedBytes` — Estimated physical bytes allocated on disk (`(device, inode)` deduplicated).
 - `summary.totalLogicalBytes` — Logical file size sum (`st_size`).
 - `summary.sparseSavingsBytes` — Unallocated sparse/compressed delta (`max(0, logical - allocated)`).
+- `summary.deduplicatedHardLinkCount` — Count of duplicate hard-link directory entries (`st_nlink > 1`) skipped to prevent double-counting.
+- `summary.deduplicatedHardLinkBytes` — Total bytes avoided from double-counting across deduplicated hard-link entries.
 - `summary.protectedAllocatedBytes` — Bytes marked **Keep** (agent transcripts, sessions, models, VM bundles, credentials/state).
 - `summary.previewableEstimateAllocatedBytes` — Bytes matching triple-gated verified cache rules (requires interactive preview in the desktop app while target app is closed).
 - `summary.needsVerificationAllocatedBytes` — Read-only caches/logs without an active verified cleanup rule.

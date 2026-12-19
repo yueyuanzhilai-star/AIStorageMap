@@ -612,3 +612,13 @@
 "Showing sanitized sample metrics only. Your real files and storage trends are untouched." = "Showing sanitized sample metrics only. Your real files and storage trends are untouched.";
 "Trae" = "Trae";
 "Zed" = "Zed";
+"Sparse" = "Sparse";
+"Disk Blocks vs. Logical Size" = "Disk Blocks vs. Logical Size";
+"Allocated on Disk" = "Allocated on Disk";
+"Logical File Size" = "Logical File Size";
+"Unallocated Sparse Space" = "Unallocated Sparse Space";
+"Hard-Links Deduplicated" = "Hard-Links Deduplicated";
+"%1$@ on disk · %2$@ logical" = "%1$@ on disk · %2$@ logical";
+"%1$@ sparse" = "%1$@ sparse";
+"%1$lld files · %2$@ avoided double-count" = "%1$lld files · %2$@ avoided double-count";
+"Sparse VM images and hard-linked files can look larger in Finder than the actual blocks allocated on disk." = "Sparse VM images and hard-linked files can look larger in Finder than the actual blocks allocated on disk.";

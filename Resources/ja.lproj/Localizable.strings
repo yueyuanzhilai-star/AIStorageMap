@@ -612,3 +612,13 @@
 "Showing sanitized sample metrics only. Your real files and storage trends are untouched." = "匿名化された合成サンプルのみを表示しています。実際のファイルや履歴は変更されません。";
 "Trae" = "Trae";
 "Zed" = "Zed";
+"Sparse" = "スパース";
+"Disk Blocks vs. Logical Size" = "実ディスク使用量と論理サイズ";
+"Allocated on Disk" = "実ディスク使用量";
+"Logical File Size" = "論理ファイルサイズ";
+"Unallocated Sparse Space" = "未割り当てスパース領域";
+"Hard-Links Deduplicated" = "ハードリンク重複除外";
+"%1$@ on disk · %2$@ logical" = "ディスク上 %1$@ · 論理 %2$@";
+"%1$@ sparse" = "スパース %1$@";
+"%1$lld files · %2$@ avoided double-count" = "%1$lld 件 · %2$@ の二重計上を回避";
+"Sparse VM images and hard-linked files can look larger in Finder than the actual blocks allocated on disk." = "スパースVMイメージやハードリンクファイルは、実際のディスク割り当てブロックよりFinder上で大きく表示されることがあります。";

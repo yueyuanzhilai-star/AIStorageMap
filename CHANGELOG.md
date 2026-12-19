@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.35.0 (Build 38)
+
+- **Sparse Disk Block vs. Logical Size Accounting & SwiftUI Desktop Visualization**: Benchmarked open-source POSIX/NTFS disk analyzers (`gdu`, `ccdu`, `camembert`, `dust`) and surfaced exact physical-vs-logical storage accounting directly across the macOS SwiftUI app, headless CLI, and Windows inventory engine:
+  - **Core Scanner (`Sources/StorageCore/Scanner.swift`)**: Added `sparseSavingsBytes`, `hasSignificantSparseSavings` (>= 1 MiB and >= 10% unallocated logical space), and `allocatedRatio` on `LocationUsage`, `AppUsage`, and `ScanReport`. Extended `(device, inode)` deduplication in `ScanContext.claim` to track `deduplicatedHardLinkCount` and `deduplicatedHardLinkBytes` whenever a hard-linked file (`st_nlink > 1`) is encountered a second time, preserving 100% Codable backward compatibility with older saved reports.
+  - **macOS SwiftUI Visualization (`Sources/StorageMapApp/StorageScreens.swift`)**: Added `SparseDiskAccountingStrip` on the Storage Overview dashboard, a subtle `Sparse` badge with hover tooltip on sparse app rows (e.g. Claude Cowork VM `rootfs.img`), a dedicated `DiskBlockAccountingCard` on `AppStorageDetailView` comparing **Allocated on Disk**, **Logical File Size**, **Unallocated Sparse Space**, and **Hard-Links Deduplicated**, plus a per-location `SparseLocationComparisonBar` inside expanded location disclosures.
+  - **Headless CLI & Windows NTFS Parity (`HeadlessDiagnostics.swift` & `windows/StorageInventory.cs`)**: Exposed `deduplicatedHardLinkCount` and `deduplicatedHardLinkBytes` in `--json` and `--markdown` summaries (keeping `freedBytes: 0`), and upgraded Windows `StorageInventory.cs` with built-in `kernel32.dll` `GetCompressedFileSizeW` sparse/compressed physical allocation (`AllocatedBytes`, `SparseSavingsBytes`) and hard-link deduplication counters (`DeduplicatedHardLinkCount`) while keeping `Bytes` backward-compatible.
+- **9-Language Localization & Unit Tests**: Added 10 new localized strings across all 9 built-in locales (`617` verified strings per language) and added `Tests/StorageCoreTests/SparseAccountingTests.swift` covering real POSIX sparse files (`ftruncate` holes), real POSIX hard links (`link(2)`), Demo/CLI parity, and legacy Codable decoding (`251` total isolated tests).
+
 ## 0.34.0 (Build 37)
 
 - **Emerging AI Agent & MCP Cache Coverage Expansion (macOS 25 Tools / Windows 16 Tools)**: Added read-only discovery, category classification, adaptive color tokens, and SF Symbols for 5 high-footprint AI coding agents and MCP runtimes across both macOS (`Sources/StorageCore/AppDiscovery.swift`) and Windows (`windows/StorageInventory.cs`):

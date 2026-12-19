@@ -612,3 +612,13 @@
 "Showing sanitized sample metrics only. Your real files and storage trends are untouched." = "비식별 가상 샘플 지표만 표시 중입니다. 실제 파일과 저장 공간 추세는 변경되지 않습니다.";
 "Trae" = "Trae";
 "Zed" = "Zed";
+"Sparse" = "스파스";
+"Disk Blocks vs. Logical Size" = "실제 디스크 블록 vs 논리적 크기";
+"Allocated on Disk" = "디스크 실제 할당량";
+"Logical File Size" = "논리적 파일 크기";
+"Unallocated Sparse Space" = "미할당 스파스 공간";
+"Hard-Links Deduplicated" = "하드 링크 중복 제거";
+"%1$@ on disk · %2$@ logical" = "디스크 %1$@ · 논리적 %2$@";
+"%1$@ sparse" = "스파스 %1$@";
+"%1$lld files · %2$@ avoided double-count" = "%1$lld개 파일 · %2$@ 중복 집계 방지";
+"Sparse VM images and hard-linked files can look larger in Finder than the actual blocks allocated on disk." = "스파스 VM 이미지와 하드 링크 파일은 실제 디스크에 할당된 블록보다 Finder에서 더 크게 표시될 수 있습니다.";

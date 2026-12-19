@@ -612,3 +612,13 @@
 "Showing sanitized sample metrics only. Your real files and storage trends are untouched." = "当前仅展示脱敏合成样本指标，不会读取或修改本机真实文件与存储趋势。";
 "Trae" = "Trae";
 "Zed" = "Zed";
+"Sparse" = "稀疏";
+"Disk Blocks vs. Logical Size" = "实际磁盘块与逻辑大小对比";
+"Allocated on Disk" = "实际占用磁盘";
+"Logical File Size" = "文件逻辑大小";
+"Unallocated Sparse Space" = "未分配稀疏空间";
+"Hard-Links Deduplicated" = "硬链接去重";
+"%1$@ on disk · %2$@ logical" = "实际占盘 %1$@ · 逻辑大小 %2$@";
+"%1$@ sparse" = "稀疏未占盘 %1$@";
+"%1$lld files · %2$@ avoided double-count" = "%1$lld 个文件 · 避免重复计算 %2$@";
+"Sparse VM images and hard-linked files can look larger in Finder than the actual blocks allocated on disk." = "稀疏虚拟机镜像与硬链接文件在访达中显示的逻辑体积可能远大于实际分配的磁盘块。";
