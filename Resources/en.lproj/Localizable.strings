@@ -622,3 +622,11 @@
 "%1$@ sparse" = "%1$@ sparse";
 "%1$lld files · %2$@ avoided double-count" = "%1$lld files · %2$@ avoided double-count";
 "Sparse VM images and hard-linked files can look larger in Finder than the actual blocks allocated on disk." = "Sparse VM images and hard-linked files can look larger in Finder than the actual blocks allocated on disk.";
+"Space Map" = "Space Map";
+"Back to All Apps" = "Back to All Apps";
+"Open Details" = "Open Details";
+"Click a tile to drill into its folders" = "Click a tile to drill into its folders";
+"Click a tile to inspect app details" = "Click a tile to inspect app details";
+"Interactive space map" = "Interactive space map";
+"%1$@ · %2$@ (%3$@) · Press Return to drill down" = "%1$@ · %2$@ (%3$@) · Press Return to drill down";
+"Drilled into %@" = "Drilled into %@";

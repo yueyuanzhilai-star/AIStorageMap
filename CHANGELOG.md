@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.36.0 (Build 39)
+
+- **Interactive Squarified Space Treemap, Two-Level Drill-Down & VoiceOver/Keyboard Accessibility**: Benchmarked Bruls–Huizing–van Wijk squarified treemaps, GrandPerspective, and VoiceOver disk-utility accessibility guidelines to add a visual proportional **Space Map** view directly alongside **By App** and **By Category** on the Storage Overview dashboard:
+  - **Zero-Dependency Squarified Layout Engine (`Sources/StorageCore/TreemapLayout.swift`)**: Implemented `TreemapRect`, `TreemapItem`, `TreemapTile`, and `SquarifiedTreemap` using pure Foundation geometry (no SwiftUI/AppKit coupling). Produces low-aspect-ratio proportional tiles sorted descending by `allocatedBytes`, with deterministic `appItems(from:)`, `drillDownItems(for:)` (per-app locations with automatic category fallback), and `categoryItems(from:)` builders.
+  - **Interactive SwiftUI Liquid Glass Treemap (`Sources/StorageMapApp/StorageTreemapView.swift` & `StorageScreens.swift`)**: Added a third **Space Map** pill to the chart mode switcher (`By App` / `By Category` / `Space Map`). Renders adaptive frosted-glass tiles with proportional byte labels, sparse/previewable badges, bidirectional hover aurora tinting, and two-level drill-down (**All Apps → App Locations/Categories**) with a breadcrumb header, `Open Details` deep link, and `Escape` (`cancelAction`) back navigation.
+  - **Full Keyboard & VoiceOver Accessibility**: Every tile is a native focusable `Button` overlay carrying localized `accessibilityLabel`, `accessibilityValue` (byte footprint + share percentage + sparse/previewable status), `accessibilityHint`, and `accessibilitySortPriority` ordered by footprint, while fully honoring `accessibilityReduceMotion`.
+- **9-Language Localization & Unit Tests**: Added 8 new localized keys across all 9 built-in locales (`625` verified strings per language) and added `Tests/StorageCoreTests/TreemapLayoutTests.swift` covering area proportionality, bounds/non-overlap invariants, edge cases, demo drill-down hierarchy, and category aggregation (`256` total isolated tests).
+
 ## 0.35.0 (Build 38)
 
 - **Sparse Disk Block vs. Logical Size Accounting & SwiftUI Desktop Visualization**: Benchmarked open-source POSIX/NTFS disk analyzers (`gdu`, `ccdu`, `camembert`, `dust`) and surfaced exact physical-vs-logical storage accounting directly across the macOS SwiftUI app, headless CLI, and Windows inventory engine:

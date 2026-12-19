@@ -28,7 +28,7 @@ struct StorageOverviewView: View {
     @State private var rowsRevealed = false
 
     private enum ChartMode: String, CaseIterable {
-        case byApp, byCategory
+        case byApp, byCategory, spaceMap
     }
 
     private enum Phase: Equatable {
@@ -589,12 +589,22 @@ struct StorageOverviewView: View {
             }
 
             if let largest = positive.first {
-                composition(segments: segments, compact: compact)
-                segmentInspector(segments: segments, largestApp: largest)
+                if chartMode == .spaceMap {
+                    StorageTreemapView(
+                        report: report,
+                        compact: compact,
+                        onSelectApp: onSelectApp,
+                        onHoverFocusTint: onHoverFocusTint
+                    )
+                    .transition(StorageMotion.entry(reduceMotion))
+                } else {
+                    composition(segments: segments, compact: compact)
+                    segmentInspector(segments: segments, largestApp: largest)
 
-                if chartMode == .byCategory, !categoryTotals.isEmpty {
-                    categoryLegendGrid(categoryTotals, totalBytes: max(report.totalAllocatedBytes, 1), compact: compact)
-                        .transition(StorageMotion.entry(reduceMotion))
+                    if chartMode == .byCategory, !categoryTotals.isEmpty {
+                        categoryLegendGrid(categoryTotals, totalBytes: max(report.totalAllocatedBytes, 1), compact: compact)
+                            .transition(StorageMotion.entry(reduceMotion))
+                    }
                 }
             }
 
@@ -638,6 +648,7 @@ struct StorageOverviewView: View {
         HStack(spacing: 3) {
             chartModeButton(.byApp, title: L10n.text("By App"))
             chartModeButton(.byCategory, title: L10n.text("By Category"))
+            chartModeButton(.spaceMap, title: L10n.text("Space Map"))
         }
         .padding(3)
         .background {

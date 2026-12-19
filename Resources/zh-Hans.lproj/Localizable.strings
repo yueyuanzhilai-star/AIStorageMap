@@ -622,3 +622,11 @@
 "%1$@ sparse" = "稀疏未占盘 %1$@";
 "%1$lld files · %2$@ avoided double-count" = "%1$lld 个文件 · 避免重复计算 %2$@";
 "Sparse VM images and hard-linked files can look larger in Finder than the actual blocks allocated on disk." = "稀疏虚拟机镜像与硬链接文件在访达中显示的逻辑体积可能远大于实际分配的磁盘块。";
+"Space Map" = "空间矩阵";
+"Back to All Apps" = "返回全部应用";
+"Open Details" = "打开详情";
+"Click a tile to drill into its folders" = "点击色块钻取应用目录";
+"Click a tile to inspect app details" = "点击色块查看应用详情";
+"Interactive space map" = "交互式空间矩阵";
+"%1$@ · %2$@ (%3$@) · Press Return to drill down" = "%1$@ · %2$@ (%3$@) · 按回车键钻取";
+"Drilled into %@" = "已钻取至 %@";
