@@ -630,3 +630,13 @@
 "Interactive space map" = "インタラクティブ空間マップ";
 "%1$@ · %2$@ (%3$@) · Press Return to drill down" = "%1$@ · %2$@ (%3$@) · Return キーで詳細表示";
 "Drilled into %@" = "%@ の内訳を表示中";
+"Snapshot Diff" = "スナップショット比較";
+"Baseline" = "基準スナップショット";
+"Compare To" = "比較先スナップショット";
+"Top Grower" = "最大増加";
+"Avg / Day" = "1日平均";
+"New" = "新規";
+"Removed" = "削除済み";
+"%lld days" = "%lld日間";
+"Added: %1$lld · Removed: %2$lld" = "追加: %1$lld · 削除: %2$lld";
+"Compare any two saved daily snapshots to see which AI tool grew the most." = "保存済みの日次スナップショット2件を比較し、最も増加したAIツールを確認します。";

@@ -630,3 +630,13 @@
 "Interactive space map" = "Interactive space map";
 "%1$@ · %2$@ (%3$@) · Press Return to drill down" = "%1$@ · %2$@ (%3$@) · Press Return to drill down";
 "Drilled into %@" = "Drilled into %@";
+"Snapshot Diff" = "Snapshot Diff";
+"Baseline" = "Baseline";
+"Compare To" = "Compare To";
+"Top Grower" = "Top Grower";
+"Avg / Day" = "Avg / Day";
+"New" = "New";
+"Removed" = "Removed";
+"%lld days" = "%lld days";
+"Added: %1$lld · Removed: %2$lld" = "Added: %1$lld · Removed: %2$lld";
+"Compare any two saved daily snapshots to see which AI tool grew the most." = "Compare any two saved daily snapshots to see which AI tool grew the most.";

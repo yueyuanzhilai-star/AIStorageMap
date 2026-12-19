@@ -630,3 +630,13 @@
 "Interactive space map" = "互動式空間矩陣";
 "%1$@ · %2$@ (%3$@) · Press Return to drill down" = "%1$@ · %2$@ (%3$@) · 按 Return 深入檢視";
 "Drilled into %@" = "已深入檢視 %@";
+"Snapshot Diff" = "快照比對";
+"Baseline" = "基準快照";
+"Compare To" = "目標快照";
+"Top Grower" = "最大增長";
+"Avg / Day" = "日均變化";
+"New" = "新增";
+"Removed" = "已移除";
+"%lld days" = "%lld 天";
+"Added: %1$lld · Removed: %2$lld" = "新增：%1$lld · 移除：%2$lld";
+"Compare any two saved daily snapshots to see which AI tool grew the most." = "比對任意兩份每日本機快照，一眼看出哪款 AI 工具增長最多。";

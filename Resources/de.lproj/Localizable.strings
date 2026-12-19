@@ -630,3 +630,13 @@
 "Interactive space map" = "Interaktive Speicherkarte";
 "%1$@ · %2$@ (%3$@) · Press Return to drill down" = "%1$@ · %2$@ (%3$@) · Eingabe zum Öffnen";
 "Drilled into %@" = "Geöffnet: %@";
+"Snapshot Diff" = "Snapshot-Vergleich";
+"Baseline" = "Basis";
+"Compare To" = "Vergleichen mit";
+"Top Grower" = "Größter Zuwachs";
+"Avg / Day" = "Ø / Tag";
+"New" = "Neu";
+"Removed" = "Entfernt";
+"%lld days" = "%lld Tage";
+"Added: %1$lld · Removed: %2$lld" = "Hinzugefügt: %1$lld · Entfernt: %2$lld";
+"Compare any two saved daily snapshots to see which AI tool grew the most." = "Vergleichen Sie zwei gespeicherte tägliche Snapshots, um zu sehen, welches KI-Tool am stärksten gewachsen ist.";

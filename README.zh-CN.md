@@ -58,9 +58,9 @@
 - **清理演练（Cleanup Practice）**：在系统临时目录生成专用合成缓存样本，零风险体验「预览 → 确认暂存/清理 → 内容校验恢复」全流程。
 - **项目级占用分析**：选择任意本地开发目录，汇总构建产物、依赖、`.git` 体积，并自动按目录身份（兼容 macOS Data 卷路径）核对关联的 Codex 与 Gemini CLI 会话占用。
 - **外置硬盘归档与导出包转移**：支持将会话组或最多 32 个 `ZIP` / 未压缩 POSIX `ustar` `TAR` 导出包备份至外置 APFS、HFS+ 或 exFAT 磁盘（exFAT 采用单文件 `.asmarchive` 格式并逐项回读校验），校验通过后方可暂存或释放本机原件。
-- **本机趋势与菜单栏监控**：每日最多保存一份不含文件路径的匿名本机摘要（上限 365 天），可选开启菜单栏剩余空间显示与显著增长通知提醒。
+- **本机趋势、快照对比（`--diff`）与菜单栏监控**：每日最多保存一份覆盖全部 25 类 AI/MCP 工具的不含路径匿名摘要（上限 365 天），支持在界面「存储趋势」或命令行 `--diff` 中对比任意两份快照，一眼定位最大增长工具、新增/移除工具与日均增幅，并可选开启菜单栏剩余空间显示与显著增长通知提醒。
 - **隐私分级报告**：支持导出「标准报告」（省略原始路径）与「匿名报告」（同时隐去应用名称、版本与具体特征提示）。
-- **9 种语言原生本地化**：内置简体中文、繁体中文、英语、日语、韩语、德语、法语、西班牙语与巴西葡萄牙语（每种语言 `625` 条完整校验文案）。
+- **9 种语言原生本地化**：内置简体中文、繁体中文、英语、日语、韩语、德语、法语、西班牙语与巴西葡萄牙语（每种语言 `635` 条完整校验文案）。
 
 ## 从源码构建与验证（macOS）
 
@@ -77,19 +77,20 @@ open "dist/AI Storage Map.app" --args --demo
 > 说明：本地构建脚本默认使用临时自签名（`codesign --sign -`），无需付费 Apple Developer ID 证书即可直接编译运行。
 
 ```bash
-# 运行全部 256 项隔离样本单元测试
+# 运行全部 261 项隔离样本单元测试
 swift test
 
 # 终端无头输出结构化 JSON 或 Markdown 拆账报告（纯只读，支持 Coding Agent 直接调用，详见 llms.txt）
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --json --include-paths
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --top 5
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --model-layers
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --diff
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --anonymize
 
 # 或通过 SwiftPM 直接运行只读扫描
-swift run storage-map-check --demo --model-layers --json
+swift run storage-map-check --demo --diff --model-layers --json
 
-# 校验源码及应用包内 9 种语言 × 625 条文案的一致性与占位符格式
+# 校验源码及应用包内 9 种语言 × 635 条文案的一致性与占位符格式
 python3 scripts/check-localizations.py "dist/AI Storage Map.app"
 
 # 运行模拟 Developer ID 签名与 Apple 公证全分支测试

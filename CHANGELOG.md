@@ -2,6 +2,15 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.37.0 (Build 40)
+
+- **Local Metadata Snapshot Diff (`--diff` & Interactive Trends Diff) + 25-Tool History Fix**: Benchmarked open-source disk snapshot diff workflows (`ncdu-compare`, `ncdu-diff`, `gdu`) to let developers see in one glance which AI tool grew the most over any timeframe:
+  - **Zero-Dependency Snapshot Diff Engine (`Sources/StorageCore/SnapshotDiff.swift`)**: Added `StorageSnapshotDiff`, `SnapshotAppDiff`, and `SnapshotDiffStatus` (`.grown`, `.shrunk`, `.added`, `.removed`, `.unchanged`). Computes net change, total growth, total reduction, elapsed days, average daily delta, biggest grower/reducer, and added/removed tool counts while keeping `freedBytes: 0` strictly read-only.
+  - **25-Tool History Coverage Fix (`Sources/StorageCore/StorageHistory.swift`)**: Expanded `StorageHistory.supportedIDs` from the original 14 tools to all **25 built-in macOS AI & MCP tools** (fixing silent snapshot rejection whenever newer tools such as `trae`, `zed`, `continue-dev`, `cline`, `roo-code`, `huggingface-cache`, `goose`, `playwright-mcp`, `uv-cache`, `aider`, or `openhands` were present) and added read-only synchronous `readEntriesSync` / `latestDiffSync` helpers.
+  - **Interactive Snapshot Diff UI (`Sources/StorageMapApp/StorageTrendsView.swift`)**: Added a **Snapshot Diff** panel with **Baseline** and **Compare To** snapshot pickers (defaulting to ~7-day lookback), elapsed-day pill, average daily rate, **Top Grower** highlight pill, and ranked per-app deltas with **New** / **Removed** badges.
+  - **Headless CLI `--diff` (`Sources/StorageCore/HeadlessDiagnostics.swift`)**: Added `--diff` to `AIStorageMap` and `storage-map-check` across `--json`, `--markdown`, `--text`, `--demo`, and zero-PII `--anonymize` outputs.
+- **9-Language Localization & Unit Tests**: Added 10 new localized strings across all 9 built-in locales (`635` verified strings per language) and added `Tests/StorageCoreTests/SnapshotDiffTests.swift` covering top-grower ranking, added/removed/shrunk classification, 7-day baseline selection, all 25 tool IDs in `StorageHistory`, and CLI `--demo --diff --anonymize` parity (`261` total isolated tests).
+
 ## 0.36.0 (Build 39)
 
 - **Interactive Squarified Space Treemap, Two-Level Drill-Down & VoiceOver/Keyboard Accessibility**: Benchmarked Bruls–Huizing–van Wijk squarified treemaps, GrandPerspective, and VoiceOver disk-utility accessibility guidelines to add a visual proportional **Space Map** view directly alongside **By App** and **By Category** on the Storage Overview dashboard:

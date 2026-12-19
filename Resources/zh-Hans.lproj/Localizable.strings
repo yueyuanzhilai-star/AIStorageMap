@@ -630,3 +630,13 @@
 "Interactive space map" = "交互式空间矩阵";
 "%1$@ · %2$@ (%3$@) · Press Return to drill down" = "%1$@ · %2$@ (%3$@) · 按回车键钻取";
 "Drilled into %@" = "已钻取至 %@";
+"Snapshot Diff" = "快照对比";
+"Baseline" = "基准快照";
+"Compare To" = "目标快照";
+"Top Grower" = "最大增长";
+"Avg / Day" = "日均变化";
+"New" = "新增";
+"Removed" = "已移除";
+"%lld days" = "%lld 天";
+"Added: %1$lld · Removed: %2$lld" = "新增：%1$lld · 移除：%2$lld";
+"Compare any two saved daily snapshots to see which AI tool grew the most." = "对比任意两份每日本地快照，一眼看出哪款 AI 工具增长最多。";

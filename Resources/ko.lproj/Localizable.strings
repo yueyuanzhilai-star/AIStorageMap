@@ -630,3 +630,13 @@
 "Interactive space map" = "대화형 공간 맵";
 "%1$@ · %2$@ (%3$@) · Press Return to drill down" = "%1$@ · %2$@ (%3$@) · Return 키로 드릴다운";
 "Drilled into %@" = "%@ 세부 항목 보기 중";
+"Snapshot Diff" = "스냅샷 비교";
+"Baseline" = "기준 스냅샷";
+"Compare To" = "비교 대상";
+"Top Grower" = "최대 증가";
+"Avg / Day" = "일평균";
+"New" = "신규";
+"Removed" = "제거됨";
+"%lld days" = "%lld일";
+"Added: %1$lld · Removed: %2$lld" = "추가: %1$lld · 제거: %2$lld";
+"Compare any two saved daily snapshots to see which AI tool grew the most." = "저장된 일별 스냅샷 두 개를 비교해 가장 많이 증가한 AI 도구를 확인합니다.";

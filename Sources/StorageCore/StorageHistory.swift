@@ -17,11 +17,21 @@ public enum StorageHistoryPeriod: String, CaseIterable, Sendable {
 public struct StorageHistoryApp: Codable, Equatable, Identifiable, Sendable {
     public let id: String
     public let allocatedBytes: Int64
+
+    public init(id: String, allocatedBytes: Int64) {
+        self.id = id
+        self.allocatedBytes = allocatedBytes
+    }
 }
 
 public struct StorageHistoryEntry: Codable, Equatable, Identifiable, Sendable {
     public let recordedAt: Date
     public let apps: [StorageHistoryApp]
+
+    public init(recordedAt: Date, apps: [StorageHistoryApp]) {
+        self.recordedAt = recordedAt
+        self.apps = apps
+    }
 
     public var id: Date { recordedAt }
     public var totalAllocatedBytes: Int64 {
@@ -204,10 +214,12 @@ public struct StorageHistorySnapshot: Equatable, Sendable {
 
 /// Keeps one complete measurement per local calendar day in the app's own history folder.
 public actor StorageHistory {
-    // Persist only stable identifiers from the built-in discovery rules.
-    private static let supportedIDs: Set<String> = [
+    // Persist only stable identifiers from all 25 built-in macOS discovery rules.
+    public static let supportedIDs: Set<String> = [
         "openai-codex", "openai-chatgpt-classic", "claude-desktop", "claude-code", "gemini-desktop", "gemini-cli", "gemini-web-chrome",
         "cursor", "windsurf", "antigravity", "antigravity-ide", "opencode", "ollama", "lm-studio",
+        "trae", "zed", "continue-dev", "cline", "roo-code", "huggingface-cache",
+        "goose", "playwright-mcp", "uv-cache", "aider", "openhands",
     ]
     private static let retentionDays = 365
     private let calendar: Calendar
@@ -263,6 +275,49 @@ public actor StorageHistory {
 
     public func clear() throws {
         _ = try file.withDirectory { directory in try file.clear(from: directory) }
+    }
+
+    /// Read-only synchronous snapshot lookup for headless CLI `--diff` without mutating history.
+    public static func readEntriesSync(
+        home: URL = FileManager.default.homeDirectoryForCurrentUser.resolvingSymlinksInPath()
+    ) -> [StorageHistoryEntry] {
+        let file = StorageHistoryFile(home: home)
+        guard let data = (try? file.withDirectory { directory in try file.read(from: directory) }) ?? nil else {
+            return []
+        }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .secondsSince1970
+        guard let entries = try? decoder.decode([StorageHistoryEntry].self, from: data),
+              entries.count <= Self.retentionDays,
+              entries.allSatisfy(Self.isValid) else {
+            return []
+        }
+        return entries.sorted { $0.recordedAt < $1.recordedAt }
+    }
+
+    /// Compares a live `ScanReport` against the best prior saved snapshot (default ~7 days ago).
+    public static func latestDiffSync(
+        against report: ScanReport,
+        now: Date = Date(),
+        preferredLookbackDays: Int = 7,
+        home: URL = FileManager.default.homeDirectoryForCurrentUser.resolvingSymlinksInPath()
+    ) -> StorageSnapshotDiff? {
+        guard !report.apps.isEmpty else { return nil }
+        let existing = readEntriesSync(home: home)
+        let current = StorageHistoryEntry(
+            recordedAt: now,
+            apps: report.apps
+                .map { StorageHistoryApp(id: $0.id, allocatedBytes: $0.allocatedBytes) }
+                .sorted { $0.id < $1.id }
+        )
+        guard let baseline = StorageSnapshotDiff.defaultBaseline(
+            in: existing,
+            for: current,
+            preferredLookbackDays: preferredLookbackDays
+        ) else {
+            return nil
+        }
+        return StorageSnapshotDiff.compare(baseline: baseline, current: current)
     }
 
     private func trend(in entries: [StorageHistoryEntry], period: StorageHistoryPeriod, date: Date) -> StorageHistoryTrend? {

@@ -32,6 +32,7 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
     public var isAnonymized: Bool
     public var includePaths: Bool
     public var includeModelLayers: Bool
+    public var includeDiff: Bool
     public var appFilter: [String]
     public var topLimit: Int?
     public var showHelp: Bool
@@ -43,6 +44,7 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
         isAnonymized: Bool = false,
         includePaths: Bool = false,
         includeModelLayers: Bool = false,
+        includeDiff: Bool = false,
         appFilter: [String] = [],
         topLimit: Int? = nil,
         showHelp: Bool = false,
@@ -53,6 +55,7 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
         self.isAnonymized = isAnonymized
         self.includePaths = includePaths
         self.includeModelLayers = includeModelLayers
+        self.includeDiff = includeDiff
         self.appFilter = appFilter
         self.topLimit = topLimit
         self.showHelp = showHelp
@@ -64,7 +67,7 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
     public static func shouldRunHeadless(arguments: [String]) -> Bool {
         let headlessPrefixes = [
             "--json", "--markdown", "--md", "--text", "--headless",
-            "--format", "--anonymize", "--include-paths", "--model-layers",
+            "--format", "--anonymize", "--include-paths", "--model-layers", "--diff",
             "--app", "--top", "--help", "-h", "--version", "-V"
         ]
         for arg in arguments.dropFirst() {
@@ -99,6 +102,8 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
                 options.includePaths = true
             case "--model-layers":
                 options.includeModelLayers = true
+            case "--diff":
+                options.includeDiff = true
             case "--headless", "--text":
                 options.format = .text
             case "--json":
@@ -234,10 +239,11 @@ public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
     public let categories: [CategorySummary]
     public let apps: [AppSummary]
     public let modelLayers: ModelLayerAuditReport?
+    public let snapshotDiff: StorageSnapshotDiff?
 }
 
 public enum HeadlessReportFormatter {
-    public static let toolVersion = "0.36.0"
+    public static let toolVersion = "0.37.0"
     public static let accountingContract =
         "Read-only metadata scan. previewableEstimateAllocatedBytes is an unfreed preview estimate and never represents freed disk space."
 
@@ -245,7 +251,8 @@ public enum HeadlessReportFormatter {
         arguments: [String],
         executableName: String,
         scanLive: () -> ScanReport = { StorageScanner().scan(AppDiscovery().discover()) },
-        auditModelLayers: () -> ModelLayerAuditReport = { ModelLayerAuditor().audit() }
+        auditModelLayers: () -> ModelLayerAuditReport = { ModelLayerAuditor().audit() },
+        loadSnapshotDiff: (ScanReport) -> StorageSnapshotDiff? = { StorageHistory.latestDiffSync(against: $0) }
     ) -> (exitCode: Int32, stdout: String, stderr: String) {
         let options: HeadlessCLIOptions
         do {
@@ -266,8 +273,11 @@ public enum HeadlessReportFormatter {
         let modelLayers: ModelLayerAuditReport? = options.includeModelLayers
             ? (options.isDemo ? ModelLayerAuditReport.demo() : auditModelLayers())
             : nil
+        let snapshotDiff: StorageSnapshotDiff? = options.includeDiff
+            ? (options.isDemo ? StorageSnapshotDiff.demo() : loadSnapshotDiff(rawReport))
+            : nil
         do {
-            let output = try format(rawReport, options: options, modelLayers: modelLayers)
+            let output = try format(rawReport, options: options, modelLayers: modelLayers, snapshotDiff: snapshotDiff)
             return (0, output, "")
         } catch {
             return (1, "", "Error: Failed to encode diagnostic report (\(error.localizedDescription)).\n")
@@ -288,6 +298,7 @@ public enum HeadlessReportFormatter {
           --format <fmt>         Select output format: text | json | markdown
           --demo                 Use built-in sanitized 10-app synthetic dataset (zero disk reads)
           --model-layers         Include read-only Ollama & Hugging Face layer/orphaned-blob audit
+          --diff                 Compare current usage against the best prior saved daily snapshot (~7d)
           --anonymize            Mask app identifiers, names, versions, cleanup targets, and paths
           --include-paths        Include tilde-abbreviated (~/) location breakdown (disabled with --anonymize)
           --app <id[,id2]>       Filter to specific tool IDs (repeatable, e.g. --app ollama,claude-desktop)
@@ -347,7 +358,8 @@ public enum HeadlessReportFormatter {
     public static func buildPayload(
         from rawReport: ScanReport,
         options: HeadlessCLIOptions,
-        modelLayers: ModelLayerAuditReport? = nil
+        modelLayers: ModelLayerAuditReport? = nil,
+        snapshotDiff: StorageSnapshotDiff? = nil
     ) -> HeadlessDiagnosticPayload {
         let report = filteredReport(rawReport, options: options)
         var totalProtected: Int64 = 0
@@ -490,27 +502,30 @@ public enum HeadlessReportFormatter {
             ),
             categories: categories,
             apps: appSummaries,
-            modelLayers: options.isAnonymized ? modelLayers?.anonymized() : modelLayers
+            modelLayers: options.isAnonymized ? modelLayers?.anonymized() : modelLayers,
+            snapshotDiff: options.isAnonymized ? snapshotDiff?.anonymized() : snapshotDiff
         )
     }
 
     public static func format(
         _ rawReport: ScanReport,
         options: HeadlessCLIOptions,
-        modelLayers: ModelLayerAuditReport? = nil
+        modelLayers: ModelLayerAuditReport? = nil,
+        snapshotDiff: StorageSnapshotDiff? = nil
     ) throws -> String {
         let effectiveLayers = options.isAnonymized ? modelLayers?.anonymized() : modelLayers
+        let effectiveDiff = options.isAnonymized ? snapshotDiff?.anonymized() : snapshotDiff
         switch options.format {
         case .text:
-            return formatText(rawReport, options: options, modelLayers: effectiveLayers)
+            return formatText(rawReport, options: options, modelLayers: effectiveLayers, snapshotDiff: effectiveDiff)
         case .json:
-            let payload = buildPayload(from: rawReport, options: options, modelLayers: effectiveLayers)
+            let payload = buildPayload(from: rawReport, options: options, modelLayers: effectiveLayers, snapshotDiff: effectiveDiff)
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
             let data = try encoder.encode(payload)
             return (String(data: data, encoding: .utf8) ?? "{}") + "\n"
         case .markdown:
-            let payload = buildPayload(from: rawReport, options: options, modelLayers: effectiveLayers)
+            let payload = buildPayload(from: rawReport, options: options, modelLayers: effectiveLayers, snapshotDiff: effectiveDiff)
             return formatMarkdown(payload)
         }
     }
@@ -518,7 +533,8 @@ public enum HeadlessReportFormatter {
     private static func formatText(
         _ rawReport: ScanReport,
         options: HeadlessCLIOptions,
-        modelLayers: ModelLayerAuditReport?
+        modelLayers: ModelLayerAuditReport?,
+        snapshotDiff: StorageSnapshotDiff?
     ) -> String {
         let report = filteredReport(rawReport, options: options)
         var lines: [String] = []
@@ -546,6 +562,12 @@ public enum HeadlessReportFormatter {
         if let layers = modelLayers {
             lines.append(
                 "Model Layers (Read-Only, 0 B freed) | Ollama: \(layers.ollama.manifestCount) manifests, \(layers.ollama.orphanedBlobCount) orphaned (\(humanBytes(layers.ollama.orphanedAllocatedBytes))), \(layers.ollama.sharedBlobCount) shared (\(humanBytes(layers.ollama.sharedAllocatedBytes))) | Hugging Face: \(layers.huggingFace.repoCount) repos, \(layers.huggingFace.detachedSnapshotCount) detached snapshots (\(humanBytes(layers.huggingFace.detachedOnlyAllocatedBytes))), \(layers.huggingFace.orphanedBlobCount) orphaned blobs (\(humanBytes(layers.huggingFace.orphanedAllocatedBytes)))"
+            )
+        }
+        if let diff = snapshotDiff {
+            let topText = diff.biggestGrower.map { "\($0.name) (\(signedHumanBytes($0.deltaBytes)))" } ?? "none"
+            lines.append(
+                "Snapshot Diff (\(diff.elapsedDays)d, Read-Only, 0 B freed) | Net: \(signedHumanBytes(diff.totalDeltaBytes)) | Top Grower: \(topText) | Added: \(diff.addedAppCount) | Removed: \(diff.removedAppCount)"
             )
         }
         return lines.joined(separator: "\n") + "\n"
@@ -678,7 +700,41 @@ public enum HeadlessReportFormatter {
             }
         }
 
+        if let diff = payload.snapshotDiff {
+            lines.append("")
+            lines.append("## Snapshot Diff (Read-Only · \(diff.elapsedDays)d)")
+            lines.append("")
+            lines.append("| Metric | Value |")
+            lines.append("| --- | --- |")
+            lines.append("| Net Change | \(signedHumanBytes(diff.totalDeltaBytes)) |")
+            lines.append("| Total Growth | +\(humanBytes(diff.totalGrowthBytes)) |")
+            lines.append("| Total Reduction | -\(humanBytes(diff.totalReductionBytes)) |")
+            if let daily = diff.averageDailyDeltaBytes {
+                lines.append("| Average Daily Delta | \(signedHumanBytes(daily))/day |")
+            }
+            if let top = diff.biggestGrower {
+                lines.append("| Biggest Grower | \(escapeCell(top.name)) (\(signedHumanBytes(top.deltaBytes))) |")
+            }
+            lines.append("| Tools Added / Removed | \(diff.addedAppCount) added · \(diff.removedAppCount) removed |")
+            lines.append("| Freed Disk Space | 0 B (read-only diff) |")
+            lines.append("")
+            lines.append("| Tool | Baseline | Current | Delta | Change | Status |")
+            lines.append("| --- | --- | --- | --- | --- | --- |")
+            for item in diff.apps {
+                let pct = item.changePercent.map { String(format: "%+.1f%%", $0) } ?? "—"
+                lines.append(
+                    "| \(escapeCell(item.name)) | \(humanBytes(item.baselineBytes)) | \(humanBytes(item.currentBytes)) | \(signedHumanBytes(item.deltaBytes)) | \(pct) | `\(item.status.rawValue)` |"
+                )
+            }
+        }
+
         return lines.joined(separator: "\n") + "\n"
+    }
+
+    private static func signedHumanBytes(_ bytes: Int64) -> String {
+        if bytes > 0 { return "+" + humanBytes(bytes) }
+        if bytes < 0 { return "-" + humanBytes(-bytes) }
+        return "0 B"
     }
 
     private static func sanitizeAbbreviatedPath(_ rawPath: String) -> String {

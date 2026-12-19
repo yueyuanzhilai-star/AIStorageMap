@@ -12,6 +12,8 @@ struct StorageTrendsView: View {
 
     @State private var period = StorageHistoryPeriod.day
     @State private var snapshot: StorageHistorySnapshot?
+    @State private var selectedBaselineDate: Date?
+    @State private var selectedTargetDate: Date?
     @State private var errorMessage: String?
     @State private var showClearConfirmation = false
     @State private var clearing = false
@@ -39,6 +41,7 @@ struct StorageTrendsView: View {
                         summary(latest, comparison: snapshot.trend)
                         if snapshot.entries.count > 1 {
                             timeline(Array(snapshot.entries.suffix(30)))
+                            snapshotDiffSection(snapshot.entries)
                         }
                         applicationList(latest, comparison: snapshot.trend)
                         footer
@@ -160,6 +163,152 @@ struct StorageTrendsView: View {
         .storagePanel()
     }
 
+    private func snapshotDiffSection(_ entries: [StorageHistoryEntry]) -> some View {
+        let ordered = entries.sorted { $0.recordedAt < $1.recordedAt }
+        let targetEntry = ordered.first { $0.recordedAt == selectedTargetDate } ?? ordered.last!
+        let baselineCandidates = ordered.filter { $0.recordedAt < targetEntry.recordedAt }
+        let fallbackBaseline = StorageSnapshotDiff.defaultBaseline(in: ordered, for: targetEntry) ?? ordered.first!
+        let baselineEntry = baselineCandidates.first { $0.recordedAt == selectedBaselineDate } ?? fallbackBaseline
+        let diff = StorageSnapshotDiff.compare(baseline: baselineEntry, current: targetEntry)
+
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(L10n.text("Snapshot Diff"))
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(L10n.text("Compare any two saved daily snapshots to see which AI tool grew the most."))
+                        .font(.caption)
+                        .foregroundStyle(StorageTheme.muted)
+                }
+                Spacer()
+                if diff.elapsedDays > 0 {
+                    Text(L10n.text("%lld days", Int64(diff.elapsedDays)))
+                        .font(.caption.weight(.medium).monospacedDigit())
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(StorageTheme.accent.opacity(0.12)))
+                        .foregroundStyle(StorageTheme.accent)
+                }
+            }
+
+            HStack(spacing: 12) {
+                Picker(L10n.text("Baseline"), selection: Binding(
+                    get: { baselineEntry.recordedAt },
+                    set: { selectedBaselineDate = $0 }
+                )) {
+                    ForEach(baselineCandidates.reversed(), id: \.recordedAt) { entry in
+                        Text("\(formatDate(entry.recordedAt)) (\(storageSize(entry.totalAllocatedBytes)))")
+                            .tag(entry.recordedAt)
+                    }
+                }
+                .labelsHidden()
+                .accessibilityLabel(L10n.text("Baseline"))
+
+                Image(systemName: "arrow.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(StorageTheme.muted)
+                    .accessibilityHidden(true)
+
+                Picker(L10n.text("Compare To"), selection: Binding(
+                    get: { targetEntry.recordedAt },
+                    set: { newTarget in
+                        selectedTargetDate = newTarget
+                        if let currentBase = selectedBaselineDate, currentBase >= newTarget {
+                            selectedBaselineDate = ordered.last(where: { $0.recordedAt < newTarget })?.recordedAt
+                        }
+                    }
+                )) {
+                    ForEach(ordered.dropFirst().reversed(), id: \.recordedAt) { entry in
+                        Text("\(formatDate(entry.recordedAt)) (\(storageSize(entry.totalAllocatedBytes)))")
+                            .tag(entry.recordedAt)
+                    }
+                }
+                .labelsHidden()
+                .accessibilityLabel(L10n.text("Compare To"))
+            }
+
+            HStack(spacing: 12) {
+                Label(formattedChange(diff.totalDeltaBytes), systemImage: changeSymbol(diff.totalDeltaBytes))
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(changeColor(diff.totalDeltaBytes))
+
+                if let daily = diff.averageDailyDeltaBytes, daily != 0 {
+                    Text("\(L10n.text("Avg / Day")): \(signedShortBytes(daily))")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(StorageTheme.muted)
+                }
+
+                Spacer()
+
+                if let top = diff.biggestGrower {
+                    HStack(spacing: 5) {
+                        Text(L10n.text("Top Grower"))
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(StorageTheme.warning)
+                        Text("\(top.name) (\(signedShortBytes(top.deltaBytes)))")
+                            .font(.caption.weight(.medium).monospacedDigit())
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Capsule().fill(StorageTheme.warning.opacity(0.12)))
+                }
+            }
+
+            if diff.addedAppCount > 0 || diff.removedAppCount > 0 {
+                Text(L10n.text("Added: %1$lld · Removed: %2$lld", Int64(diff.addedAppCount), Int64(diff.removedAppCount)))
+                    .font(.caption)
+                    .foregroundStyle(StorageTheme.muted)
+            }
+
+            Divider()
+
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(diff.apps) { item in
+                    HStack(alignment: .center, spacing: 10) {
+                        AppStorageGlyph(appID: item.id, size: 22)
+                            .accessibilityHidden(true)
+                        Text(item.name)
+                            .font(.callout.weight(.medium))
+                        if item.status == .added {
+                            statusPill(L10n.text("New"), color: StorageTheme.accent)
+                        } else if item.status == .removed {
+                            statusPill(L10n.text("Removed"), color: StorageTheme.muted)
+                        }
+                        Spacer(minLength: 6)
+                        if let pct = item.changePercent, item.deltaBytes != 0 {
+                            Text(String(format: "%+.1f%%", pct))
+                                .font(.caption2.monospacedDigit())
+                                .foregroundStyle(StorageTheme.muted)
+                        }
+                        Text(signedShortBytes(item.deltaBytes))
+                            .font(.caption.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(changeColor(item.deltaBytes))
+                            .frame(minWidth: 74, alignment: .trailing)
+                        Text(storageSize(item.currentBytes))
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(StorageTheme.muted)
+                            .frame(minWidth: 68, alignment: .trailing)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .storagePanel()
+        .accessibilityIdentifier("trends-snapshot-diff")
+    }
+
+    private func statusPill(_ title: String, color: Color) -> some View {
+        Text(title)
+            .font(.caption2.weight(.semibold))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(Capsule().fill(color.opacity(0.14)))
+            .foregroundStyle(color)
+    }
+
     private func applicationList(_ latest: StorageHistoryEntry, comparison: StorageHistoryTrend?) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(L10n.text("By App"))
@@ -201,6 +350,16 @@ struct StorageTrendsView: View {
             let loaded = try await history.snapshot(period)
             guard !Task.isCancelled else { return }
             snapshot = loaded
+            if let latest = loaded.entries.last {
+                if selectedTargetDate == nil || !loaded.entries.contains(where: { $0.recordedAt == selectedTargetDate }) {
+                    selectedTargetDate = latest.recordedAt
+                }
+                if let target = loaded.entries.first(where: { $0.recordedAt == selectedTargetDate }) {
+                    if selectedBaselineDate == nil || !loaded.entries.contains(where: { $0.recordedAt == selectedBaselineDate }) {
+                        selectedBaselineDate = StorageSnapshotDiff.defaultBaseline(in: loaded.entries, for: target)?.recordedAt
+                    }
+                }
+            }
             errorMessage = nil
         } catch {
             guard !Task.isCancelled else { return }
@@ -217,6 +376,8 @@ struct StorageTrendsView: View {
             do {
                 try await history.clear()
                 snapshot = nil
+                selectedBaselineDate = nil
+                selectedTargetDate = nil
                 onClear()
             } catch {
                 errorMessage = L10n.text("Storage history could not be cleared.")
@@ -226,6 +387,12 @@ struct StorageTrendsView: View {
 
     private func appLabel(_ id: String) -> String {
         AppDiscovery.displayName(for: id)
+    }
+
+    private func signedShortBytes(_ bytes: Int64) -> String {
+        if bytes > 0 { return "+\(storageSize(bytes))" }
+        if bytes < 0 { return "-\(storageSize(-bytes))" }
+        return L10n.text("No change")
     }
 
     private func formattedChange(_ bytes: Int64) -> String {
