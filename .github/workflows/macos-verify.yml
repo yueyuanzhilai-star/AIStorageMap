@@ -33,6 +33,8 @@ jobs:
           python3 scripts/check-localizations.py "dist/AI Storage Map.app"
           "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --json > /tmp/demo-report.json
           python3 -c 'import json; d=json.load(open("/tmp/demo-report.json")); assert d["summary"]["freedBytes"]==0 and d["summary"]["scannedAppCount"]==10'
-          "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --markdown --top 3 | grep -q "Previewable Estimate"
+          "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --model-layers --json > /tmp/demo-layers.json
+          python3 -c 'import json; d=json.load(open("/tmp/demo-layers.json")); assert d["modelLayers"]["freedBytes"]==0 and d["modelLayers"]["ollama"]["orphanedBlobCount"]==2 and d["modelLayers"]["huggingFace"]["detachedSnapshotCount"]==2'
+          "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --model-layers --markdown --top 3 | grep -q "Model Layer Audit"
       - name: Run notarized packaging fixture tests
         run: bash scripts/test-package-notarized-macos.sh

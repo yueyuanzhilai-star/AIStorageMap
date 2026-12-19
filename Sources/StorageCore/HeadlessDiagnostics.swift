@@ -31,6 +31,7 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
     public var isDemo: Bool
     public var isAnonymized: Bool
     public var includePaths: Bool
+    public var includeModelLayers: Bool
     public var appFilter: [String]
     public var topLimit: Int?
     public var showHelp: Bool
@@ -41,6 +42,7 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
         isDemo: Bool = false,
         isAnonymized: Bool = false,
         includePaths: Bool = false,
+        includeModelLayers: Bool = false,
         appFilter: [String] = [],
         topLimit: Int? = nil,
         showHelp: Bool = false,
@@ -50,6 +52,7 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
         self.isDemo = isDemo
         self.isAnonymized = isAnonymized
         self.includePaths = includePaths
+        self.includeModelLayers = includeModelLayers
         self.appFilter = appFilter
         self.topLimit = topLimit
         self.showHelp = showHelp
@@ -61,7 +64,7 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
     public static func shouldRunHeadless(arguments: [String]) -> Bool {
         let headlessPrefixes = [
             "--json", "--markdown", "--md", "--text", "--headless",
-            "--format", "--anonymize", "--include-paths",
+            "--format", "--anonymize", "--include-paths", "--model-layers",
             "--app", "--top", "--help", "-h", "--version", "-V"
         ]
         for arg in arguments.dropFirst() {
@@ -94,6 +97,8 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
                 options.isAnonymized = true
             case "--include-paths":
                 options.includePaths = true
+            case "--model-layers":
+                options.includeModelLayers = true
             case "--headless", "--text":
                 options.format = .text
             case "--json":
@@ -226,17 +231,19 @@ public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
     public let summary: Summary
     public let categories: [CategorySummary]
     public let apps: [AppSummary]
+    public let modelLayers: ModelLayerAuditReport?
 }
 
 public enum HeadlessReportFormatter {
-    public static let toolVersion = "0.32.0"
+    public static let toolVersion = "0.33.0"
     public static let accountingContract =
         "Read-only metadata scan. previewableEstimateAllocatedBytes is an unfreed preview estimate and never represents freed disk space."
 
     public static func execute(
         arguments: [String],
         executableName: String,
-        scanLive: () -> ScanReport = { StorageScanner().scan(AppDiscovery().discover()) }
+        scanLive: () -> ScanReport = { StorageScanner().scan(AppDiscovery().discover()) },
+        auditModelLayers: () -> ModelLayerAuditReport = { ModelLayerAuditor().audit() }
     ) -> (exitCode: Int32, stdout: String, stderr: String) {
         let options: HeadlessCLIOptions
         do {
@@ -254,8 +261,11 @@ public enum HeadlessReportFormatter {
         }
 
         let rawReport = options.isDemo ? DemoStorageReport.make() : scanLive()
+        let modelLayers: ModelLayerAuditReport? = options.includeModelLayers
+            ? (options.isDemo ? ModelLayerAuditReport.demo() : auditModelLayers())
+            : nil
         do {
-            let output = try format(rawReport, options: options)
+            let output = try format(rawReport, options: options, modelLayers: modelLayers)
             return (0, output, "")
         } catch {
             return (1, "", "Error: Failed to encode diagnostic report (\(error.localizedDescription)).\n")
@@ -275,6 +285,7 @@ public enum HeadlessReportFormatter {
           --text, --headless     Emit compact single-line terminal text summary (default)
           --format <fmt>         Select output format: text | json | markdown
           --demo                 Use built-in sanitized 10-app synthetic dataset (zero disk reads)
+          --model-layers         Include read-only Ollama & Hugging Face layer/orphaned-blob audit
           --anonymize            Mask app identifiers, names, versions, cleanup targets, and paths
           --include-paths        Include tilde-abbreviated (~/) location breakdown (disabled with --anonymize)
           --app <id[,id2]>       Filter to specific tool IDs (repeatable, e.g. --app ollama,claude-desktop)
@@ -331,7 +342,11 @@ public enum HeadlessReportFormatter {
         )
     }
 
-    public static func buildPayload(from rawReport: ScanReport, options: HeadlessCLIOptions) -> HeadlessDiagnosticPayload {
+    public static func buildPayload(
+        from rawReport: ScanReport,
+        options: HeadlessCLIOptions,
+        modelLayers: ModelLayerAuditReport? = nil
+    ) -> HeadlessDiagnosticPayload {
         let report = filteredReport(rawReport, options: options)
         var totalProtected: Int64 = 0
         var totalPreviewable: Int64 = 0
@@ -470,27 +485,37 @@ public enum HeadlessReportFormatter {
                 elapsedSeconds: roundedElapsed
             ),
             categories: categories,
-            apps: appSummaries
+            apps: appSummaries,
+            modelLayers: options.isAnonymized ? modelLayers?.anonymized() : modelLayers
         )
     }
 
-    public static func format(_ rawReport: ScanReport, options: HeadlessCLIOptions) throws -> String {
+    public static func format(
+        _ rawReport: ScanReport,
+        options: HeadlessCLIOptions,
+        modelLayers: ModelLayerAuditReport? = nil
+    ) throws -> String {
+        let effectiveLayers = options.isAnonymized ? modelLayers?.anonymized() : modelLayers
         switch options.format {
         case .text:
-            return formatText(rawReport, options: options)
+            return formatText(rawReport, options: options, modelLayers: effectiveLayers)
         case .json:
-            let payload = buildPayload(from: rawReport, options: options)
+            let payload = buildPayload(from: rawReport, options: options, modelLayers: effectiveLayers)
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
             let data = try encoder.encode(payload)
             return (String(data: data, encoding: .utf8) ?? "{}") + "\n"
         case .markdown:
-            let payload = buildPayload(from: rawReport, options: options)
+            let payload = buildPayload(from: rawReport, options: options, modelLayers: effectiveLayers)
             return formatMarkdown(payload)
         }
     }
 
-    private static func formatText(_ rawReport: ScanReport, options: HeadlessCLIOptions) -> String {
+    private static func formatText(
+        _ rawReport: ScanReport,
+        options: HeadlessCLIOptions,
+        modelLayers: ModelLayerAuditReport?
+    ) -> String {
         let report = filteredReport(rawReport, options: options)
         var lines: [String] = []
         if report.apps.isEmpty {
@@ -514,6 +539,11 @@ public enum HeadlessReportFormatter {
             "Totals: %1$lld B on disk (estimate) / %2$lld B of file data | %3$.3f s",
             report.totalAllocatedBytes, report.totalBytes, report.elapsed
         ))
+        if let layers = modelLayers {
+            lines.append(
+                "Model Layers (Read-Only, 0 B freed) | Ollama: \(layers.ollama.manifestCount) manifests, \(layers.ollama.orphanedBlobCount) orphaned (\(humanBytes(layers.ollama.orphanedAllocatedBytes))), \(layers.ollama.sharedBlobCount) shared (\(humanBytes(layers.ollama.sharedAllocatedBytes))) | Hugging Face: \(layers.huggingFace.repoCount) repos, \(layers.huggingFace.detachedSnapshotCount) detached snapshots (\(humanBytes(layers.huggingFace.detachedOnlyAllocatedBytes))), \(layers.huggingFace.orphanedBlobCount) orphaned blobs (\(humanBytes(layers.huggingFace.orphanedAllocatedBytes)))"
+            )
+        }
         return lines.joined(separator: "\n") + "\n"
     }
 
@@ -590,6 +620,54 @@ public enum HeadlessReportFormatter {
                 for loc in app.locations ?? [] {
                     lines.append(
                         "| \(escapeCell(app.name)) | `\(escapeCell(loc.abbreviatedPath))` | `\(loc.category)` | `\(loc.reviewGroup)` | \(humanBytes(loc.allocatedBytes)) |"
+                    )
+                }
+            }
+        }
+
+        if let layers = payload.modelLayers {
+            lines.append("")
+            lines.append("## Model Layer Audit (Read-Only)")
+            lines.append("")
+            lines.append("> **Layer Contract**: \(layers.accountingContract)")
+            lines.append("")
+            lines.append("| Runtime | Manifests / Repos | Shared Layers | Orphaned Blobs | Partial / Incomplete | Detached Snapshots (Exclusive) | Freed |")
+            lines.append("| --- | --- | --- | --- | --- | --- | --- |")
+            let ollamaScope = layers.ollama.present
+                ? "\(layers.ollama.manifestCount) manifests (\(layers.ollama.manifestV2Count) v2)"
+                : "Not present"
+            lines.append(
+                "| Ollama | \(ollamaScope) | \(layers.ollama.sharedBlobCount) (\(humanBytes(layers.ollama.sharedAllocatedBytes))) | \(layers.ollama.orphanedBlobCount) (\(humanBytes(layers.ollama.orphanedAllocatedBytes))) | \(layers.ollama.partialBlobCount) (\(humanBytes(layers.ollama.partialAllocatedBytes))) | — | 0 B |"
+            )
+            let hfScope = layers.huggingFace.present
+                ? "\(layers.huggingFace.repoCount) repos (\(layers.huggingFace.referencedSnapshotCount) active refs)"
+                : "Not present"
+            lines.append(
+                "| Hugging Face Hub | \(hfScope) | \(layers.huggingFace.sharedBlobCount) (\(humanBytes(layers.huggingFace.sharedAllocatedBytes))) | \(layers.huggingFace.orphanedBlobCount) (\(humanBytes(layers.huggingFace.orphanedAllocatedBytes))) | \(layers.huggingFace.incompleteBlobCount) (\(humanBytes(layers.huggingFace.incompleteAllocatedBytes))) | \(layers.huggingFace.detachedSnapshotCount) (\(humanBytes(layers.huggingFace.detachedOnlyAllocatedBytes))) | 0 B |"
+            )
+
+            if !layers.ollama.topOrphanedBlobs.isEmpty {
+                lines.append("")
+                lines.append("### Ollama Unreferenced (Orphaned) Blobs")
+                lines.append("")
+                lines.append("| Digest | Allocated on Disk | Logical Size | References |")
+                lines.append("| --- | --- | --- | --- |")
+                for blob in layers.ollama.topOrphanedBlobs {
+                    lines.append(
+                        "| `\(escapeCell(blob.digest))` | \(humanBytes(blob.allocatedBytes)) | \(humanBytes(blob.logicalBytes)) | 0 |"
+                    )
+                }
+            }
+
+            if !layers.huggingFace.repos.isEmpty {
+                lines.append("")
+                lines.append("### Hugging Face Hub Repositories")
+                lines.append("")
+                lines.append("| Repository | Type | Allocated | Active Refs | Detached Snapshots | Detached-Only Bytes | Orphaned Blobs |")
+                lines.append("| --- | --- | --- | --- | --- | --- | --- |")
+                for repo in layers.huggingFace.repos {
+                    lines.append(
+                        "| `\(escapeCell(repo.repoID))` | `\(repo.repoType)` | \(humanBytes(repo.allocatedBytes)) | \(repo.referencedSnapshots) | \(repo.detachedSnapshots) | \(humanBytes(repo.detachedOnlyAllocatedBytes)) | \(repo.orphanedBlobCount) (\(humanBytes(repo.orphanedAllocatedBytes))) |"
                     )
                 }
             }

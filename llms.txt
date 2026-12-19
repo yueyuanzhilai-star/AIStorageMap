@@ -26,6 +26,10 @@ bash scripts/build-app.sh
 # Emit a zero-PII anonymized Markdown report safe to paste into public bug reports
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --anonymize
 
+# Audit Ollama & Hugging Face Hub model layers (orphaned blobs, shared layers, detached snapshots; 100% read-only)
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --model-layers --markdown
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --model-layers --json
+
 # Test pipelines deterministically without reading the local disk
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --json
 ```
@@ -34,7 +38,7 @@ When running directly via Swift Package Manager with full Xcode:
 
 ```bash
 swift run storage-map-check --json --include-paths
-swift run storage-map-check --markdown --top 10
+swift run storage-map-check --markdown --model-layers --top 10
 ```
 
 ## JSON Schema Highlights (`schemaVersion: "1.0"`)
@@ -46,3 +50,4 @@ swift run storage-map-check --markdown --top 10
 - `summary.previewableEstimateAllocatedBytes` — Bytes matching triple-gated verified cache rules (requires interactive preview in the desktop app while target app is closed).
 - `summary.needsVerificationAllocatedBytes` — Read-only caches/logs without an active verified cleanup rule.
 - `summary.freedBytes` — Always `0` during headless inspection.
+- `modelLayers` *(present when `--model-layers` is passed)* — Read-only Ollama (`manifests/` + `manifests-v2/` vs. `blobs/`) and Hugging Face Hub (`refs/` + `snapshots/` vs. `blobs/`) audit with `orphanedAllocatedBytes`, `sharedAllocatedBytes`, `detachedOnlyAllocatedBytes`, and `freedBytes: 0`.

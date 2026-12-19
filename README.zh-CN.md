@@ -72,16 +72,17 @@ open "dist/AI Storage Map.app" --args --demo
 > 说明：本地构建脚本默认使用临时自签名（`codesign --sign -`），无需付费 Apple Developer ID 证书即可直接编译运行。
 
 ```bash
-# 运行全部 240 项隔离样本单元测试
+# 运行全部 243 项隔离样本单元测试
 swift test
 
 # 终端无头输出结构化 JSON 或 Markdown 拆账报告（纯只读，支持 Coding Agent 直接调用，详见 llms.txt）
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --json --include-paths
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --top 5
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --model-layers
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --anonymize
 
 # 或通过 SwiftPM 直接运行只读扫描
-swift run storage-map-check --demo --json
+swift run storage-map-check --demo --model-layers --json
 
 # 校验源码及应用包内 9 种语言 × 607 条文案的一致性与占位符格式
 python3 scripts/check-localizations.py "dist/AI Storage Map.app"

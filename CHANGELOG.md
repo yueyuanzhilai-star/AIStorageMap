@@ -2,6 +2,13 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.33.0 (Build 36)
+
+- **Read-Only Model Layer & Orphaned Blob Inspector (`--model-layers`)**: Added `ModelLayerAuditor` (`Sources/StorageCore/ModelLayerAudit.swift`) using zero-dependency POSIX `openat(O_NOFOLLOW)`, `fstatat(AT_SYMLINK_NOFOLLOW)`, and `readlinkat` to inspect on-disk model layers without ever reading weight payloads or touching `~/.cache/huggingface/token` / `.ollama` private keys:
+  - **Ollama (`~/.ollama/models`)**: Parses both classic `manifests/` JSON and `manifests-v2/` symlinks, distinguishing **referenced**, **shared** (`referenceCount >= 2`), **orphaned** (`referenceCount == 0`, often left behind by aborted pulls), and **partial** (`*-partial*`) blobs with `(device, inode)` deduplication.
+  - **Hugging Face Hub (`~/.cache/huggingface/hub`)**: Cross-references `refs/*` commit hashes against `snapshots/<rev>` symlinks (strictly bounded inside each repo's `blobs/`) to quantify **detached snapshots**, **detached-only exclusive bytes**, **shared blobs**, **orphaned blobs**, and `.incomplete` downloads.
+- **Headless CLI & Anonymized Reporting Integration**: Wired `--model-layers` into both `AIStorageMap` and `storage-map-check` (`--json`, `--markdown`, `--text`, `--demo`, and zero-PII `--anonymize`), enforcing `freedBytes: 0` so orphaned blobs and detached snapshots are always reported strictly as read-only diagnostic findings. Added 3 comprehensive unit test suites (`243` total tests).
+
 ## 0.32.0 (Build 35)
 
 - **Agent-Ready Headless CLI Diagnostics (`--json`, `--markdown`, `--anonymize`, `--include-paths`, `--app`, `--top`)**: Upgraded both `storage-map-check` and the bundled `AIStorageMap` binary with zero-dependency headless reporting (`HeadlessReportFormatter`), enabling developers and local coding agents (Claude Code, Codex, Cursor, Gemini CLI) to inspect AI storage footprints directly from the terminal without opening a GUI window.
