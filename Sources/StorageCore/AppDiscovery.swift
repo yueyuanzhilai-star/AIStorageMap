@@ -6,38 +6,51 @@ public struct AppDiscovery: Sendable {
 
     public func discover() -> [ScanTarget] {
         let home = FileManager.default.homeDirectoryForCurrentUser.resolvingSymlinksInPath()
-        return discover(home: home, systemApplications: URL(fileURLWithPath: "/Applications", isDirectory: true))
+        return discover(
+            home: home,
+            systemApplications: URL(fileURLWithPath: "/Applications", isDirectory: true),
+            environment: ProcessInfo.processInfo.environment
+        )
     }
 
-    func discover(home: URL, systemApplications: URL) -> [ScanTarget] {
+    func discover(
+        home: URL,
+        systemApplications: URL,
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> [ScanTarget] {
+        let env = EnvironmentPathResolver(environment: environment, home: home)
         let applicationFolders = [systemApplications, home.appendingPathComponent("Applications", isDirectory: true)]
         let inventory = installedBundles(in: applicationFolders)
         let knownApps = Self.rules.compactMap { rule -> ScanTarget? in
             let locations = rule.id == "cursor" ? rule.locations + cursorTranscripts(under: home) : rule.locations
+            let envRoots = extraEnvironmentRoots(for: rule.id, resolver: env)
 
             if let bundleID = rule.bundleID, let bundle = inventory.bundles[bundleID] {
                 let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+                let merged = mergeRoots(roots(for: locations, under: home), extra: envRoots)
                 return ScanTarget(id: rule.id, name: rule.name, version: version,
-                                  roots: roots(for: locations, under: home), desktopInstallation: .installed)
+                                  roots: merged, desktopInstallation: .installed)
             }
 
             let desktopLocations = locations.filter { location in
                 rule.leftoverRoots.contains { location.path == $0 || location.path.hasPrefix($0 + "/") }
             }
             let markers = locations.filter { rule.dataMarkers.contains($0.path) }
-            let hasProfile = hasDataMarkers(markers, under: home)
+            let hasProfile = hasDataMarkers(markers, under: home) || !envRoots.isEmpty
             if hasDataMarkers(desktopLocations, under: home) {
                 // Keep the existing inventory for known local profiles, and scope the residual estimate separately.
                 let desktopPaths = Set(desktopLocations.map(\.path))
+                let base = roots(for: hasProfile ? locations : desktopLocations, under: home,
+                                 desktopLeftoverPaths: desktopPaths)
                 return ScanTarget(id: rule.id, name: rule.name,
-                                  roots: roots(for: hasProfile ? locations : desktopLocations, under: home,
-                                               desktopLeftoverPaths: desktopPaths),
+                                  roots: mergeRoots(base, extra: envRoots),
                                   desktopInstallation: inventory.complete ? .bundleNotFoundInApplications : nil)
             }
 
             guard hasProfile else { return nil }
             let name = rule.id == "openai-codex" ? L10n.text("Codex Local Data") : rule.name
-            return ScanTarget(id: rule.id, name: name, roots: roots(for: locations, under: home))
+            return ScanTarget(id: rule.id, name: name,
+                              roots: mergeRoots(roots(for: locations, under: home), extra: envRoots))
         }
         let localTools = [
             claudeCode(under: home),
@@ -46,17 +59,17 @@ public struct AppDiscovery: Sendable {
             continueAssistant(under: home),
             clineAgent(under: home),
             rooCodeAgent(under: home),
-            huggingFaceCache(under: home),
+            huggingFaceCache(under: home, env: env),
             gooseAgent(under: home),
-            playwrightMCPCache(under: home),
-            uvRuntimeCache(under: home),
+            playwrightMCPCache(under: home, env: env),
+            uvRuntimeCache(under: home, env: env),
             aiderAgent(under: home),
             openHandsAgent(under: home),
-            llamaCppCache(under: home),
+            llamaCppCache(under: home, env: env),
             comfyUIDesktop(under: home),
             janLocalAI(under: home),
             kiloCodeAgent(under: home),
-            pytorchWhisperCache(under: home)
+            pytorchWhisperCache(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -177,16 +190,29 @@ public struct AppDiscovery: Sendable {
                          locations: locations, under: home)
     }
 
-    private func huggingFaceCache(under home: URL) -> ScanTarget? {
-        // Scope strictly to model/dataset/transfer subdirectories so auth tokens in ~/.cache/huggingface/token are never touched.
+    private func huggingFaceCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Scope strictly to model/dataset/transfer subdirectories so auth tokens in ~/.cache/huggingface/token or $HF_HOME/token are never touched.
         let locations = [
             Location(".cache/huggingface/hub", .models, .localModels),
             Location(".cache/huggingface/datasets", .models, .localModels),
             Location(".cache/huggingface/xet", .cache, .componentCache),
             Location(".cache/huggingface/assets", .cache, .componentCache)
         ]
+        var extra: [ScanRoot] = []
+        if let hub = env.huggingFaceHubURL() {
+            extra.append(ScanRoot(url: hub, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let datasets = env.huggingFaceDatasetsURL() {
+            extra.append(ScanRoot(url: datasets, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let xet = env.huggingFaceXetURL() {
+            extra.append(ScanRoot(url: xet, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let assets = env.huggingFaceAssetsURL() {
+            extra.append(ScanRoot(url: assets, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
         return localData(id: "huggingface-cache", name: L10n.text("Hugging Face Cache"), markers: locations,
-                         locations: locations, under: home)
+                         locations: locations, extraRoots: extra, under: home)
     }
 
     private func gooseAgent(under home: URL) -> ScanTarget? {
@@ -209,24 +235,26 @@ public struct AppDiscovery: Sendable {
         return localData(id: "goose", name: "Goose", markers: locations, locations: locations, under: home)
     }
 
-    private func playwrightMCPCache(under home: URL) -> ScanTarget? {
+    private func playwrightMCPCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
         // Headless browser binaries and Playwright MCP browser profiles.
         let locations = [
             Location("Library/Caches/ms-playwright", .cache, .componentCache),
             Location(".cache/ms-playwright", .cache, .componentCache)
         ]
+        let extra = env.playwrightBrowsersURL().map { [ScanRoot(url: $0, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR))] } ?? []
         return localData(id: "playwright-mcp", name: "Playwright / Browser MCP", markers: locations,
-                         locations: locations, under: home)
+                         locations: locations, extraRoots: extra, under: home)
     }
 
-    private func uvRuntimeCache(under home: URL) -> ScanTarget? {
+    private func uvRuntimeCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
         // uv / uvx MCP server environments and Python AI wheel cache.
         let locations = [
             Location("Library/Caches/uv", .cache, .componentCache),
             Location(".cache/uv", .cache, .componentCache)
         ]
+        let extra = env.uvCacheURL().map { [ScanRoot(url: $0, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR))] } ?? []
         return localData(id: "uv-cache", name: "uv Cache", markers: locations,
-                         locations: locations, under: home)
+                         locations: locations, extraRoots: extra, under: home)
     }
 
     private func aiderAgent(under home: URL) -> ScanTarget? {
@@ -253,13 +281,14 @@ public struct AppDiscovery: Sendable {
         return localData(id: "openhands", name: "OpenHands", markers: locations, locations: locations, under: home)
     }
 
-    private func llamaCppCache(under home: URL) -> ScanTarget? {
+    private func llamaCppCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
         // Default llama.cpp / llama-server -hf GGUF model download cache and shader cache (zero credentials).
         let locations = [
             Location("Library/Caches/llama.cpp", .models, .localModels),
             Location(".cache/llama.cpp", .models, .localModels)
         ]
-        return localData(id: "llama-cpp", name: "llama.cpp", markers: locations, locations: locations, under: home)
+        let extra = env.llamaCppCacheURL().map { [ScanRoot(url: $0, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR))] } ?? []
+        return localData(id: "llama-cpp", name: "llama.cpp", markers: locations, locations: locations, extraRoots: extra, under: home)
     }
 
     private func comfyUIDesktop(under home: URL) -> ScanTarget? {
@@ -301,18 +330,52 @@ public struct AppDiscovery: Sendable {
         return localData(id: "kilo-code", name: "Kilo Code", markers: locations, locations: locations, under: home)
     }
 
-    private func pytorchWhisperCache(under home: URL) -> ScanTarget? {
+    private func pytorchWhisperCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
         // Local PyTorch Hub / TorchInductor and OpenAI Whisper weight caches (zero credentials).
         let locations = [
             Location(".cache/torch", .models, .localModels),
             Location(".cache/whisper", .models, .localModels)
         ]
-        return localData(id: "pytorch-cache", name: "PyTorch / Whisper Cache", markers: locations, locations: locations, under: home)
+        let extra = env.torchHomeURL().map { [ScanRoot(url: $0, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR))] } ?? []
+        return localData(id: "pytorch-cache", name: "PyTorch / Whisper Cache", markers: locations, locations: locations, extraRoots: extra, under: home)
     }
 
-    private func localData(id: String, name: String, markers: [Location], locations: [Location], under home: URL) -> ScanTarget? {
-        guard hasDataMarkers(markers, under: home) else { return nil }
-        return ScanTarget(id: id, name: name, roots: roots(for: locations, under: home))
+    private func extraEnvironmentRoots(for ruleID: String, resolver: EnvironmentPathResolver) -> [ScanRoot] {
+        switch ruleID {
+        case "ollama":
+            return resolver.ollamaModelsURL().map {
+                [ScanRoot(url: $0, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR))]
+            } ?? []
+        case "opencode":
+            var extra: [ScanRoot] = []
+            if let data = resolver.openCodeDataURL() {
+                extra.append(ScanRoot(url: data, category: .appData, role: .appState, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+            }
+            if let cache = resolver.openCodeCacheURL() {
+                extra.append(ScanRoot(url: cache, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+            }
+            return extra
+        default:
+            return []
+        }
+    }
+
+    private func mergeRoots(_ base: [ScanRoot], extra: [ScanRoot]) -> [ScanRoot] {
+        guard !extra.isEmpty else { return base }
+        var seen = Set(base.map { $0.url.standardizedFileURL.path })
+        var merged = base
+        for root in extra {
+            let normalized = root.url.standardizedFileURL.path
+            if seen.insert(normalized).inserted {
+                merged.append(root)
+            }
+        }
+        return merged
+    }
+
+    private func localData(id: String, name: String, markers: [Location], locations: [Location], extraRoots: [ScanRoot] = [], under home: URL) -> ScanTarget? {
+        guard hasDataMarkers(markers, under: home) || !extraRoots.isEmpty else { return nil }
+        return ScanTarget(id: id, name: name, roots: mergeRoots(roots(for: locations, under: home), extra: extraRoots))
     }
 
     private func hasDataMarkers(_ markers: [Location], under home: URL) -> Bool {

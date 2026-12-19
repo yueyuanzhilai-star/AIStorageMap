@@ -163,6 +163,28 @@ try {
     $pytorch = $inferenceReport.Apps | Where-Object Name -eq 'PyTorch / Whisper Cache'
     Assert-Equal $pytorch.Bytes 1000 'PyTorch and Whisper local model caches should be combined accurately.'
 
+    $envProfile = Join-Path $fixture 'env-override-profile'
+    $envExternal = Join-Path $fixture 'env-external'
+    [void] [IO.Directory]::CreateDirectory($envProfile)
+    Add-FixtureFile (Join-Path $envExternal 'ollama-models\blobs\sha256-test') 1200
+    Add-FixtureFile (Join-Path $envExternal 'hf-home\hub\models--demo\blobs\w') 800
+    Add-FixtureFile (Join-Path $envExternal 'hf-home\datasets\d1\data.parquet') 400
+    Add-FixtureFile (Join-Path $envExternal 'hf-home\token') 9999
+    Add-FixtureFile (Join-Path $envExternal 'llama-cache\qwen.gguf') 600
+    Add-FixtureFile (Join-Path $envExternal 'uv-cache\pkg.whl') 300
+    $envOverrides = [Collections.Generic.Dictionary[string, string]]::new()
+    $envOverrides['OLLAMA_MODELS'] = (Join-Path $envExternal 'ollama-models')
+    $envOverrides['HF_HOME'] = (Join-Path $envExternal 'hf-home')
+    $envOverrides['LLAMA_CACHE'] = (Join-Path $envExternal 'llama-cache')
+    $envOverrides['UV_CACHE_DIR'] = (Join-Path $envExternal 'uv-cache')
+    $envOverrides['PLAYWRIGHT_BROWSERS_PATH'] = '0'
+    $envReport = [StorageMap.Windows.Scanner]::Scan($envProfile, $cancellation, $envOverrides)
+    Assert-Equal $envReport.Apps.Count 4 'Custom environment variable overrides should discover local AI caches while ignoring PLAYWRIGHT_BROWSERS_PATH=0.'
+    $envOllama = $envReport.Apps | Where-Object Name -eq 'Ollama'
+    Assert-Equal $envOllama.Bytes 1200 'OLLAMA_MODELS custom directory should be measured.'
+    $envHF = $envReport.Apps | Where-Object Name -eq 'Hugging Face Cache'
+    Assert-Equal $envHF.Bytes 1200 'HF_HOME should scan only hub/datasets/xet/assets and strictly exclude token.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

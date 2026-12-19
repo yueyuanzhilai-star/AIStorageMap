@@ -420,11 +420,15 @@ public struct ModelLayerAuditor: Sendable {
     public func audit(
         homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser,
         ollamaModelsRoot: URL? = nil,
-        huggingFaceHubRoot: URL? = nil
+        huggingFaceHubRoot: URL? = nil,
+        environment: [String: String] = ProcessInfo.processInfo.environment
     ) -> ModelLayerAuditReport {
+        let env = EnvironmentPathResolver(environment: environment, home: homeDirectory)
         let ollamaRoot = ollamaModelsRoot
+            ?? env.ollamaModelsURL()
             ?? homeDirectory.appendingPathComponent(".ollama/models", isDirectory: true)
         let hfRoot = huggingFaceHubRoot
+            ?? env.huggingFaceHubURL()
             ?? homeDirectory.appendingPathComponent(".cache/huggingface/hub", isDirectory: true)
 
         let ollama = auditOllama(modelsRoot: ollamaRoot)

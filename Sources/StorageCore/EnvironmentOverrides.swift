@@ -1,0 +1,141 @@
+import Darwin
+import Foundation
+
+/// Safe, 100% read-only resolver for official AI runtime environment variables
+/// (`OLLAMA_MODELS`, `HF_HOME`, `HF_HUB_CACHE`, `HUGGINGFACE_HUB_CACHE`, `HF_DATASETS_CACHE`,
+/// `HF_XET_CACHE`, `HF_ASSETS_CACHE`, `LLAMA_CACHE`, `TORCH_HOME`, `UV_CACHE_DIR`,
+/// `PLAYWRIGHT_BROWSERS_PATH`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`).
+///
+/// Safety invariants:
+/// - Never follows symlinks (`lstat` checks `S_IFDIR` only; symlinks are rejected).
+/// - Rejects relative paths, Playwright's `"0"` sentinel, broad OS roots (`/`, `/Library`, etc.),
+///   and the user's raw home directory so a misconfigured variable can never broaden scan scope.
+/// - For `HF_HOME`, scopes strictly to `hub`, `datasets`, `xet`, and `assets` subdirectories so
+///   `$HF_HOME/token` and `$HF_HOME/stored_tokens` are never scanned.
+public struct EnvironmentPathResolver: Sendable {
+    private static let unsafeExactRoots: Set<String> = [
+        "/", "/System", "/Library", "/Applications", "/Users", "/Volumes",
+        "/usr", "/bin", "/sbin", "/etc", "/var", "/private",
+        "/private/var", "/private/tmp", "/tmp", "/dev"
+    ]
+
+    public let environment: [String: String]
+    public let home: URL
+
+    public init(
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        home: URL = FileManager.default.homeDirectoryForCurrentUser
+    ) {
+        self.environment = environment
+        self.home = home.standardizedFileURL
+    }
+
+    public func ollamaModelsURL() -> URL? {
+        resolveExistingDirectory(environment["OLLAMA_MODELS"])
+    }
+
+    public func huggingFaceHubURL() -> URL? {
+        if let direct = resolveExistingDirectory(environment["HF_HUB_CACHE"]) {
+            return direct
+        }
+        if let legacy = resolveExistingDirectory(environment["HUGGINGFACE_HUB_CACHE"]) {
+            return legacy
+        }
+        return resolveExistingDirectory(environment["HF_HOME"], subdirectory: "hub")
+    }
+
+    public func huggingFaceDatasetsURL() -> URL? {
+        if let direct = resolveExistingDirectory(environment["HF_DATASETS_CACHE"]) {
+            return direct
+        }
+        return resolveExistingDirectory(environment["HF_HOME"], subdirectory: "datasets")
+    }
+
+    public func huggingFaceXetURL() -> URL? {
+        if let direct = resolveExistingDirectory(environment["HF_XET_CACHE"]) {
+            return direct
+        }
+        return resolveExistingDirectory(environment["HF_HOME"], subdirectory: "xet")
+    }
+
+    public func huggingFaceAssetsURL() -> URL? {
+        if let direct = resolveExistingDirectory(environment["HF_ASSETS_CACHE"]) {
+            return direct
+        }
+        return resolveExistingDirectory(environment["HF_HOME"], subdirectory: "assets")
+    }
+
+    public func llamaCppCacheURL() -> URL? {
+        resolveExistingDirectory(environment["LLAMA_CACHE"])
+    }
+
+    public func torchHomeURL() -> URL? {
+        resolveExistingDirectory(environment["TORCH_HOME"])
+    }
+
+    public func uvCacheURL() -> URL? {
+        resolveExistingDirectory(environment["UV_CACHE_DIR"])
+    }
+
+    public func playwrightBrowsersURL() -> URL? {
+        // Playwright uses "0" as a sentinel meaning browsers live inside project node_modules.
+        guard let raw = environment["PLAYWRIGHT_BROWSERS_PATH"]?.trimmingCharacters(in: .whitespacesAndNewlines),
+              raw != "0" else {
+            return nil
+        }
+        return resolveExistingDirectory(raw)
+    }
+
+    public func openCodeDataURL() -> URL? {
+        resolveExistingDirectory(environment["XDG_DATA_HOME"], subdirectory: "opencode")
+    }
+
+    public func openCodeCacheURL() -> URL? {
+        resolveExistingDirectory(environment["XDG_CACHE_HOME"], subdirectory: "opencode")
+    }
+
+    public func resolveExistingDirectory(_ rawValue: String?, subdirectory: String? = nil) -> URL? {
+        guard let rawValue else { return nil }
+        let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed != "0" else { return nil }
+
+        let expanded: String
+        if trimmed == "~" {
+            expanded = home.path
+        } else if trimmed.hasPrefix("~/") {
+            expanded = home.appendingPathComponent(String(trimmed.dropFirst(2))).path
+        } else if trimmed.hasPrefix("/") {
+            expanded = trimmed
+        } else {
+            return nil
+        }
+
+        var candidate = URL(fileURLWithPath: expanded, isDirectory: true).standardizedFileURL
+        if let subdirectory, !subdirectory.isEmpty {
+            candidate = candidate.appendingPathComponent(subdirectory, isDirectory: true).standardizedFileURL
+        }
+
+        let normalizedPath = normalizedDirectoryPath(candidate.path)
+        guard !Self.unsafeExactRoots.contains(normalizedPath),
+              normalizedPath != normalizedDirectoryPath(home.path) else {
+            return nil
+        }
+
+        // Strict lstat check: only real directories qualify; symlinks are never followed.
+        var info = stat()
+        guard lstat(candidate.path, &info) == 0,
+              (info.st_mode & S_IFMT) == S_IFDIR else {
+            return nil
+        }
+
+        return candidate
+    }
+
+    func normalizedDirectoryPath(_ path: String) -> String {
+        var result = URL(fileURLWithPath: path, isDirectory: true).standardizedFileURL.path
+        while result.count > 1 && result.hasSuffix("/") {
+            result.removeLast()
+        }
+        return result
+    }
+}

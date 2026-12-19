@@ -70,6 +70,7 @@ Modern AI workflows silently accumulate tens of gigabytes across Electron/Chromi
 - **Zero-Syscall Largest Individual Files Leaderboard (`--largest-files`)**: Pinpoints the biggest individual files (e.g., sparse `rootfs.img`, Ollama GGUF blobs, Hugging Face weights, or large session logs) directly from the existing `fstatat` scan pass across the Overview Top-5 card, App Detail Top-8 card (with read-only **Show in Finder**), and headless CLI `--largest-files` (`--json`, `--markdown`, `--anonymize`, `freedBytes: 0`).
 - **Read-Only Storage Budget & CLI Threshold Gate (`--max-gb`, `--max-previewable-gb`)**: Set an optional local disk cap (`50 / 100 / 200 GB` presets in the macOS Overview gauge, or any GiB threshold in CLI). Emits the full diagnostic report and exits with code **`3`** when exceeded for cron, launchd, and coding-agent alerts while strictly keeping `freedBytes: 0`.
 - **Zero-Syscall Cross-Tool Duplicate Candidate Radar (`--duplicates`)**: Spots multi-GB exact-size duplicate candidates across distinct inodes (e.g., the same GGUF model stored separately in LM Studio, Ollama, and Hugging Face Cache) during the existing `fstatat` scan pass while skipping POSIX hard links, never reading/hashing file contents, and keeping `freedBytes: 0`.
+- **Official AI Environment Variable Overrides (`OLLAMA_MODELS`, `HF_HOME`, `LLAMA_CACHE`, `TORCH_HOME`, `UV_CACHE_DIR`, `PLAYWRIGHT_BROWSERS_PATH`, `XDG_*`)**: Automatically discovers custom or external-SSD model and cache directories across both macOS (including `--model-layers` & desktop Model Layers Inspector) and Windows while rejecting symlinks, broad OS roots, and `$HF_HOME/token` credentials.
 - **9 Built-In Languages**: English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French, Spanish, and Brazilian Portuguese (`688` verified strings per locale).
 
 ## Quick Start (macOS)
@@ -91,7 +92,7 @@ open "dist/AI Storage Map.app" --args --demo
 Both `storage-map-check` and the bundled `AIStorageMap` binary support zero-dependency headless reporting (`--json`, `--markdown`, `--model-layers`, `--diff`, `--largest-files`, `--duplicates`, `--max-gb`, `--max-previewable-gb`, `--anonymize`, `--include-paths`, `--app`, `--top`) for terminal pipelines and local coding agents (see [`llms.txt`](llms.txt)):
 
 ```bash
-# Run all 290 isolated unit tests
+# Run all 295 isolated unit tests
 swift test
 
 # Emit structured JSON or GitHub-ready Markdown reports (100% read-only, freedBytes = 0)
@@ -138,7 +139,7 @@ See [windows/README.md](windows/README.md) for isolated NTFS test suites.
 - `Sources/StorageMapApp/` — Native SwiftUI/AppKit macOS desktop interface
 - `Sources/StorageMapCheck/` — Read-only CLI summary executable
 - `Resources/` — `Info.plist`, vector-generated `AppIcon.icns`, and 9 `.lproj` localization tables
-- `Tests/StorageCoreTests/` — 290 isolated unit tests
+- `Tests/StorageCoreTests/` — 295 isolated unit tests
 - `llms.txt` — Read-only headless CLI reference for Claude Code, Codex, Cursor, and Gemini CLI agents
 - `windows/` — Native C# / WinForms client and isolated NTFS transaction tests
 - `scripts/` — Build, localization audit, synthetic storage benchmark, notarized packaging, and clean open-source snapshot export scripts

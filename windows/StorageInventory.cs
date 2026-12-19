@@ -182,6 +182,12 @@ namespace StorageMap.Windows
 
         public static InventoryReport Scan(string profilePath, CancellationToken cancellation)
         {
+            return Scan(profilePath, cancellation, null);
+        }
+
+        public static InventoryReport Scan(string profilePath, CancellationToken cancellation,
+            IDictionary<string, string> environmentOverrides)
+        {
             var apps = new List<AppUsage>();
             string profile = Path.GetFullPath(profilePath);
             string drive = Path.GetPathRoot(profile);
@@ -206,7 +212,7 @@ namespace StorageMap.Windows
                 foreach (Rule rule in Rules)
                 {
                     cancellation.ThrowIfCancellationRequested();
-                    AppUsage app = ScanApp(rule, path, seen, cancellation);
+                    AppUsage app = ScanApp(rule, path, profile, environmentOverrides, seen, cancellation);
                     if (app != null) apps.Add(app);
                 }
                 return new InventoryReport(true, apps);
@@ -227,12 +233,155 @@ namespace StorageMap.Windows
             return true;
         }
 
-        private static AppUsage ScanApp(Rule rule, string profile, HashSet<FileId> seen, CancellationToken cancellation)
+        private static AppUsage ScanApp(Rule rule, string profile, string profileFullPath,
+            IDictionary<string, string> environmentOverrides, HashSet<FileId> seen, CancellationToken cancellation)
         {
             var locations = new List<LocationUsage>();
+            var scannedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (string folder in rule.Folders)
+            {
+                int before = locations.Count;
                 ScanKnownRoot(rule, profile, folder, locations, seen, cancellation);
+                for (int i = before; i < locations.Count; i++)
+                    scannedPaths.Add(locations[i].Path.TrimEnd('\\'));
+            }
+
+            foreach (string customRoot in ResolveEnvironmentRoots(rule.Name, profileFullPath, environmentOverrides))
+            {
+                string normalized = customRoot.TrimEnd('\\');
+                if (scannedPaths.Contains(normalized)) continue;
+                int before = locations.Count;
+                ScanAbsoluteDirectoryRoot(rule, customRoot, profileFullPath, locations, seen, cancellation);
+                for (int i = before; i < locations.Count; i++)
+                    scannedPaths.Add(locations[i].Path.TrimEnd('\\'));
+            }
             return locations.Count == 0 ? null : new AppUsage(rule.Name, locations);
+        }
+
+        private static string GetEnvValue(string key, IDictionary<string, string> overrides)
+        {
+            string value = null;
+            if (overrides != null)
+            {
+                if (!overrides.TryGetValue(key, out value)) return null;
+            }
+            else
+            {
+                value = Environment.GetEnvironmentVariable(key);
+            }
+            return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        }
+
+        private static List<string> ResolveEnvironmentRoots(string appName, string profileFullPath,
+            IDictionary<string, string> overrides)
+        {
+            var results = new List<string>();
+            if (string.Equals(appName, "Ollama", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("OLLAMA_MODELS", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "Hugging Face Cache", StringComparison.Ordinal))
+            {
+                string hfHome = GetEnvValue("HF_HOME", overrides);
+                string hub = GetEnvValue("HF_HUB_CACHE", overrides) ?? GetEnvValue("HUGGINGFACE_HUB_CACHE", overrides);
+                if (hub != null) AddResolvedEnvPath(results, hub, null, profileFullPath);
+                else AddResolvedEnvPath(results, hfHome, "hub", profileFullPath);
+
+                string datasets = GetEnvValue("HF_DATASETS_CACHE", overrides);
+                if (datasets != null) AddResolvedEnvPath(results, datasets, null, profileFullPath);
+                else AddResolvedEnvPath(results, hfHome, "datasets", profileFullPath);
+
+                string xet = GetEnvValue("HF_XET_CACHE", overrides);
+                if (xet != null) AddResolvedEnvPath(results, xet, null, profileFullPath);
+                else AddResolvedEnvPath(results, hfHome, "xet", profileFullPath);
+
+                string assets = GetEnvValue("HF_ASSETS_CACHE", overrides);
+                if (assets != null) AddResolvedEnvPath(results, assets, null, profileFullPath);
+                else AddResolvedEnvPath(results, hfHome, "assets", profileFullPath);
+            }
+            else if (string.Equals(appName, "llama.cpp", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("LLAMA_CACHE", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "PyTorch / Whisper Cache", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("TORCH_HOME", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "uv Cache", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("UV_CACHE_DIR", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "Playwright / Browser MCP", StringComparison.Ordinal))
+            {
+                string pw = GetEnvValue("PLAYWRIGHT_BROWSERS_PATH", overrides);
+                if (pw != null && !string.Equals(pw, "0", StringComparison.Ordinal))
+                    AddResolvedEnvPath(results, pw, null, profileFullPath);
+            }
+            else if (string.Equals(appName, "OpenCode", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("XDG_DATA_HOME", overrides), "opencode", profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("XDG_CACHE_HOME", overrides), "opencode", profileFullPath);
+            }
+            return results;
+        }
+
+        private static void AddResolvedEnvPath(List<string> results, string rawValue, string subFolder, string profileFullPath)
+        {
+            if (string.IsNullOrWhiteSpace(rawValue) || string.Equals(rawValue, "0", StringComparison.Ordinal)) return;
+            try
+            {
+                string candidate = rawValue;
+                if (candidate == "~") candidate = profileFullPath;
+                else if (candidate.StartsWith("~\\", StringComparison.Ordinal) || candidate.StartsWith("~/", StringComparison.Ordinal))
+                    candidate = Path.Combine(profileFullPath, candidate.Substring(2));
+                if (!Path.IsPathRooted(candidate)) return;
+                if (!string.IsNullOrEmpty(subFolder)) candidate = Path.Combine(candidate, subFolder);
+                string full = Path.GetFullPath(candidate).TrimEnd('\\');
+                string drive = Path.GetPathRoot(full);
+                if (drive == null || drive.Length != 3 || drive[1] != ':' || drive[2] != '\\') return;
+                if (Native.GetDriveType(drive) != Native.FixedDrive) return;
+                if (string.Equals(full, drive.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) return;
+                if (string.Equals(full, profileFullPath.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) return;
+                results.Add(full);
+            }
+            catch
+            {
+                // Ignore malformed environment variable paths safely.
+            }
+        }
+
+        private static void ScanAbsoluteDirectoryRoot(Rule rule, string fullPath, string profileFullPath,
+            List<LocationUsage> locations, HashSet<FileId> seen, CancellationToken cancellation)
+        {
+            string drive = Path.GetPathRoot(fullPath);
+            if (drive == null || drive.Length != 3 || drive[1] != ':' || drive[2] != '\\' ||
+                Native.GetDriveType(drive) != Native.FixedDrive) return;
+
+            var held = new List<SafeFileHandle>();
+            string path = @"\\?\" + drive;
+            try
+            {
+                if (!HoldLocalDirectory(path, held)) return;
+                string[] segments = fullPath.Substring(drive.Length).Split(new[] { '\\' }, StringSplitOptions.RemoveEmptyEntries);
+                for (int index = 0; index < segments.Length; index++)
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    path = ChildPath(path, segments[index]);
+                    Native.FileInfo info;
+                    int error;
+                    SafeFileHandle directory = Open(path, true, out info, out error);
+                    if (directory == null) return;
+                    held.Add(directory);
+                }
+
+                var state = NewLocation(path, Area.OtherState);
+                MeasureDirectory(path, state, seen, cancellation, 0, rule);
+                locations.Add(state);
+            }
+            finally
+            {
+                for (int index = held.Count - 1; index >= 0; index--) held[index].Dispose();
+            }
         }
 
         private static void ScanKnownRoot(Rule rule, string profile, string folder, List<LocationUsage> locations,

@@ -56,15 +56,16 @@ final class SnapshotDiffTests: XCTestCase {
         XCTAssertEqual(chosen?.recordedAt, e7.recordedAt)
     }
 
-    func testStorageHistorySupportsAll25BuiltInToolIDs() {
+    func testStorageHistorySupportsAll30BuiltInToolIDs() {
         let expected: Set<String> = [
             "openai-codex", "openai-chatgpt-classic", "claude-desktop", "claude-code",
             "gemini-desktop", "gemini-cli", "gemini-web-chrome", "cursor", "windsurf",
             "antigravity", "antigravity-ide", "opencode", "ollama", "lm-studio",
             "trae", "zed", "continue-dev", "cline", "roo-code", "huggingface-cache",
-            "goose", "playwright-mcp", "uv-cache", "aider", "openhands"
+            "goose", "playwright-mcp", "uv-cache", "aider", "openhands",
+            "llama-cpp", "comfyui", "jan", "kilo-code", "pytorch-cache"
         ]
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 25)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 30)
         XCTAssertEqual(StorageHistory.supportedIDs, expected)
     }
 

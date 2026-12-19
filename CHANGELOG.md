@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.45.0 (Build 48)
+
+- **CI Fix (`Tests/StorageCoreTests/SnapshotDiffTests.swift`)**: Updated the `StorageHistory.supportedIDs` assertion from 25 to all 30 built-in macOS tool IDs, resolving the `macos-15` CI test failure introduced in `v0.44.0`.
+- **Official AI Environment Variable Custom Directory Discovery (`Sources/StorageCore/EnvironmentOverrides.swift`, `AppDiscovery.swift`, `ModelLayerAudit.swift`)**: Added zero-dependency `EnvironmentPathResolver` so developers who relocate multi-GB local models or MCP caches to custom directories or external SSDs are automatically discovered across both scanning and model-layer auditing (`--model-layers` & desktop Model Layers Inspector):
+  - Honors `OLLAMA_MODELS`, `HF_HOME` (strictly scoped to `hub`, `datasets`, `xet`, and `assets` — never touching `$HF_HOME/token` or `stored_tokens`), `HF_HUB_CACHE`, `HUGGINGFACE_HUB_CACHE`, `HF_DATASETS_CACHE`, `HF_XET_CACHE`, `HF_ASSETS_CACHE`, `LLAMA_CACHE`, `TORCH_HOME`, `UV_CACHE_DIR`, `PLAYWRIGHT_BROWSERS_PATH` (ignoring Playwright's `"0"` sentinel), `XDG_DATA_HOME/opencode`, and `XDG_CACHE_HOME/opencode`.
+  - Enforces strict safety invariants: rejects symlinks (`lstat` `S_IFDIR` only), relative paths, broad OS roots (`/`, `/Library`, etc.), and the raw home directory, and deduplicates against default roots so nothing is double-counted (`freedBytes: 0`).
+- **Windows Env-Var Parity & Isolated Tests (`windows/StorageInventory.cs`, `windows/Test-StorageInventory.ps1`, `Tests/StorageCoreTests/EnvironmentOverridesTests.swift`)**: Added `Scanner.Scan(profilePath, cancellation, environmentOverrides)` supporting the same official environment variables on local fixed drives with Win32 `OpenReparsePoint` handle-anchored traversal and strict `$HF_HOME\token` exclusion; added 5 isolated Swift unit tests (`295` total) and Windows fixture assertions.
+
 ## 0.44.0 (Build 47)
 
 - **Local AI Inference, Multimodal & Coding Ecosystem Expansion (macOS 30 Tools / Windows 22 Tools) + OpenCode Windows XDG Parity**: Benchmarked the fastest-growing local model & multimodal storage layouts (`ggml-org/llama.cpp`, `Comfy-Org/Comfy-Desktop`, `janhq/jan`, `Kilo-Org/kilocode`, `pytorch/pytorch`, `openai/whisper`, and `anomalyco/opencode` cross-platform XDG paths) to close major blind spots across both macOS (`Sources/StorageCore/AppDiscovery.swift`) and Windows (`windows/StorageInventory.cs`):
