@@ -654,3 +654,23 @@
 "Cold (> 90d)" = "휴면 (90일 초과)";
 "Data Age & Staleness (Read-Only)" = "데이터 경과 기간 및 노후도 (읽기 전용)";
 "Grouped by file modification time (mtime) on disk blocks. Informational only — never changes protection rules." = "파일 수정 시간(mtime)을 기준으로 실제 할당된 디스크 블록을 분류합니다. 참고용이며 보호 규칙을 변경하지 않습니다.";
+
+/* Model Layer Inspector (Read-Only) */
+"Model Layer Audit (Read-Only)" = "모델 레이어 감사 (읽기 전용)";
+"Inspects manifests, refs, and blobs without reading weights, tokens, or private keys." = "가중치, 토큰 또는 개인 키를 읽지 않고 매니페스트, 참조 및 Blob 메타데이터만 검사합니다.";
+"0 B freed · Read-only" = "0 B 해제 · 읽기 전용";
+"Inspecting model layers…" = "모델 레이어 검사 중…";
+"Manifests" = "매니페스트";
+"Shared Layers" = "공유 레이어";
+"Orphaned Blobs" = "고아 Blob";
+"Partial Downloads" = "중단된 다운로드";
+"Repositories" = "저장소";
+"Shared Blobs" = "공유 Blob";
+"Detached Snapshots" = "분리된 스냅샷";
+"Orphaned / Incomplete" = "고아 / 미완료";
+"Top Orphaned Blobs (%lld)" = "주요 고아 Blob (%lld)";
+"Repositories with Findings (%lld)" = "발견 항목이 있는 저장소 (%lld)";
+"Official CLI Guidance" = "공식 CLI 안내";
+"Copy" = "복사";
+"Copied" = "복사됨";
+"No local model store found at default path." = "기본 경로에서 로컬 모델 저장소를 찾을 수 없습니다.";

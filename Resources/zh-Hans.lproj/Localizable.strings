@@ -654,3 +654,23 @@
 "Cold (> 90d)" = "沉睡（90 天以上）";
 "Data Age & Staleness (Read-Only)" = "数据冷热分层与陈旧度（只读）";
 "Grouped by file modification time (mtime) on disk blocks. Informational only — never changes protection rules." = "按文件修改时间（mtime）统计实际占用磁盘块。仅作参考，绝不改变保护策略。";
+
+/* Model Layer Inspector (Read-Only) */
+"Model Layer Audit (Read-Only)" = "模型层审计（只读）";
+"Inspects manifests, refs, and blobs without reading weights, tokens, or private keys." = "仅核查清单、引用与权重块元数据，绝不读取模型正文、Token 或私钥。";
+"0 B freed · Read-only" = "已释放 0 B · 只读";
+"Inspecting model layers…" = "正在检查模型层元数据…";
+"Manifests" = "模型清单";
+"Shared Layers" = "共享权重层";
+"Orphaned Blobs" = "孤儿权重块";
+"Partial Downloads" = "中断残留块";
+"Repositories" = "模型仓库";
+"Shared Blobs" = "共享数据块";
+"Detached Snapshots" = "游离快照（独占）";
+"Orphaned / Incomplete" = "孤儿 / 未完成下载";
+"Top Orphaned Blobs (%lld)" = "主要孤儿权重块（%lld）";
+"Repositories with Findings (%lld)" = "存在游离/异常块的仓库（%lld）";
+"Official CLI Guidance" = "官方 CLI 处理指引";
+"Copy" = "复制";
+"Copied" = "已复制";
+"No local model store found at default path." = "默认路径下未发现本地模型存储目录。";

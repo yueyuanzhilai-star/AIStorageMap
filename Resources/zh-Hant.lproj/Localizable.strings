@@ -654,3 +654,23 @@
 "Cold (> 90d)" = "沉睡（90 天以上）";
 "Data Age & Staleness (Read-Only)" = "資料冷熱分層與陳舊度（唯讀）";
 "Grouped by file modification time (mtime) on disk blocks. Informational only — never changes protection rules." = "依檔案修改時間（mtime）統計實際佔用磁碟區塊。僅供參考，絕不改變保護規則。";
+
+/* Model Layer Inspector (Read-Only) */
+"Model Layer Audit (Read-Only)" = "模型層稽核（唯讀）";
+"Inspects manifests, refs, and blobs without reading weights, tokens, or private keys." = "僅檢視清單、參照與權重區塊中繼資料，絕不讀取模型內容、Token 或私鑰。";
+"0 B freed · Read-only" = "已釋放 0 B · 唯讀";
+"Inspecting model layers…" = "正在檢查模型層中繼資料…";
+"Manifests" = "模型清單";
+"Shared Layers" = "共享權重層";
+"Orphaned Blobs" = "孤兒權重區塊";
+"Partial Downloads" = "中斷殘留區塊";
+"Repositories" = "模型倉庫";
+"Shared Blobs" = "共享資料區塊";
+"Detached Snapshots" = "游離快照（獨佔）";
+"Orphaned / Incomplete" = "孤兒 / 未完成下載";
+"Top Orphaned Blobs (%lld)" = "主要孤兒權重區塊（%lld）";
+"Repositories with Findings (%lld)" = "存在游離/異常區塊的倉庫（%lld）";
+"Official CLI Guidance" = "官方 CLI 處理指引";
+"Copy" = "複製";
+"Copied" = "已複製";
+"No local model store found at default path." = "預設路徑下未發現本機模型儲存目錄。";

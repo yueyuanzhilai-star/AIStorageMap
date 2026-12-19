@@ -61,7 +61,8 @@ Modern AI workflows silently accumulate tens of gigabytes across Electron/Chromi
 - **Local Storage Trends, Snapshot Diff (`--diff`) & Menu Bar Monitor**: Stores at most one path-free daily summary locally across all 25 AI/MCP tools (up to 365 days), compares any two saved snapshots to rank biggest growers, added/removed tools, and daily growth rate (in both SwiftUI **Storage Trends** and headless CLI `--diff`), and offers optional menu bar free-space display with opt-in growth alerts.
 - **Privacy-Graded Reports**: Export **Standard** (omits raw file paths) or **Anonymized** (also omits app names, versions, and app-specific hints) local text reports.
 - **Read-Only Data Age Stratification (`mtime` `<7d` / `7–30d` / `30–90d` / `>90d`)**: Groups allocated disk blocks by file modification time during the existing `fstatat` pass (zero extra syscalls) to highlight dormant models and stale caches (`Stale 30d+`) across the Overview strip, App Detail card, and `--json` / `--markdown` CLI output without ever changing protection rules.
-- **9 Built-In Languages**: English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French, Spanish, and Brazilian Portuguese (`647` verified strings per locale).
+- **Desktop Model Layer Inspector (`Ollama` & `Hugging Face Hub`)**: Surfaces shared layers, zero-ref orphaned blobs, interrupted downloads, and detached-snapshot exclusive bytes right inside the macOS App Detail view with one-click copyable official CLI guidance (`ollama list`, `huggingface-cli scan-cache` / `delete-cache`) and `0 B freed · Read-only` accounting.
+- **9 Built-In Languages**: English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French, Spanish, and Brazilian Portuguese (`665` verified strings per locale).
 
 ## Quick Start (macOS)
 
@@ -82,7 +83,7 @@ open "dist/AI Storage Map.app" --args --demo
 Both `storage-map-check` and the bundled `AIStorageMap` binary support zero-dependency headless reporting (`--json`, `--markdown`, `--model-layers`, `--diff`, `--anonymize`, `--include-paths`, `--app`, `--top`) for terminal pipelines and local coding agents (see [`llms.txt`](llms.txt)):
 
 ```bash
-# Run all 266 isolated unit tests
+# Run all 270 isolated unit tests
 swift test
 
 # Emit structured JSON or GitHub-ready Markdown reports (100% read-only, freedBytes = 0)
@@ -95,7 +96,7 @@ swift test
 # Or invoke via SwiftPM
 swift run storage-map-check --demo --diff --model-layers --json
 
-# Validate all 647 localized strings across 9 languages (source + built .app)
+# Validate all 665 localized strings across 9 languages (source + built .app)
 python3 scripts/check-localizations.py "dist/AI Storage Map.app"
 
 # Run simulated Developer ID signing & notarization workflow tests
@@ -126,7 +127,7 @@ See [windows/README.md](windows/README.md) for isolated NTFS test suites.
 - `Sources/StorageMapApp/` — Native SwiftUI/AppKit macOS desktop interface
 - `Sources/StorageMapCheck/` — Read-only CLI summary executable
 - `Resources/` — `Info.plist`, vector-generated `AppIcon.icns`, and 9 `.lproj` localization tables
-- `Tests/StorageCoreTests/` — 266 isolated unit tests
+- `Tests/StorageCoreTests/` — 270 isolated unit tests
 - `llms.txt` — Read-only headless CLI reference for Claude Code, Codex, Cursor, and Gemini CLI agents
 - `windows/` — Native C# / WinForms client and isolated NTFS transaction tests
 - `scripts/` — Build, localization audit, synthetic storage benchmark, notarized packaging, and clean open-source snapshot export scripts

@@ -654,3 +654,23 @@
 "Cold (> 90d)" = "休眠 (90日超)";
 "Data Age & Staleness (Read-Only)" = "データ経過期間と古さ（読み取り専用）";
 "Grouped by file modification time (mtime) on disk blocks. Informational only — never changes protection rules." = "ファイルの更新日時（mtime）別に割り当てブロックを集計します。参考情報のみで、保護ルールは変更しません。";
+
+/* Model Layer Inspector (Read-Only) */
+"Model Layer Audit (Read-Only)" = "モデル層監査（読み取り専用）";
+"Inspects manifests, refs, and blobs without reading weights, tokens, or private keys." = "重みデータやトークン、秘密鍵を読まずにマニフェスト・参照・Blob を検査します。";
+"0 B freed · Read-only" = "解放 0 B · 読み取り専用";
+"Inspecting model layers…" = "モデル層を検査中…";
+"Manifests" = "マニフェスト";
+"Shared Layers" = "共有レイヤー";
+"Orphaned Blobs" = "孤立 Blob";
+"Partial Downloads" = "中断ダウンロード";
+"Repositories" = "リポジトリ";
+"Shared Blobs" = "共有 Blob";
+"Detached Snapshots" = "未参照スナップショット";
+"Orphaned / Incomplete" = "孤立 / 未完了";
+"Top Orphaned Blobs (%lld)" = "主な孤立 Blob（%lld）";
+"Repositories with Findings (%lld)" = "検出項目のあるリポジトリ（%lld）";
+"Official CLI Guidance" = "公式 CLI ガイド";
+"Copy" = "コピー";
+"Copied" = "コピー済み";
+"No local model store found at default path." = "既定パスにローカルモデルストアが見つかりませんでした。";

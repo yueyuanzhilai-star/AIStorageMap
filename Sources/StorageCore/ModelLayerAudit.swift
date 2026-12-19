@@ -1,6 +1,16 @@
 import Darwin
 import Foundation
 
+public struct ModelLayerGuidanceCommand: Equatable, Identifiable, Sendable {
+    public let id: String
+    public let command: String
+
+    public init(id: String, command: String) {
+        self.id = id
+        self.command = command
+    }
+}
+
 public struct ModelLayerBlobFinding: Codable, Equatable, Sendable {
     public let digest: String
     public let allocatedBytes: Int64
@@ -42,6 +52,19 @@ public struct OllamaLayerAudit: Codable, Equatable, Sendable {
     public let partialAllocatedBytes: Int64
     public let topOrphanedBlobs: [ModelLayerBlobFinding]
     public let topSharedBlobs: [ModelLayerBlobFinding]
+
+    public var hasAttentionFindings: Bool {
+        orphanedBlobCount > 0 || partialBlobCount > 0
+    }
+
+    /// Official read-only/interactive CLI commands for user-initiated management (never auto-executed).
+    public var officialGuidanceCommands: [ModelLayerGuidanceCommand] {
+        var list = [ModelLayerGuidanceCommand(id: "ollama-list", command: "ollama list")]
+        if hasAttentionFindings {
+            list.append(ModelLayerGuidanceCommand(id: "ollama-ps", command: "ollama ps"))
+        }
+        return list
+    }
 
     public static let empty = OllamaLayerAudit(
         present: false,
@@ -138,6 +161,19 @@ public struct HuggingFaceLayerAudit: Codable, Equatable, Sendable {
     public let incompleteAllocatedBytes: Int64
     public let detachedOnlyAllocatedBytes: Int64
     public let repos: [HuggingFaceRepoAudit]
+
+    public var hasAttentionFindings: Bool {
+        detachedSnapshotCount > 0 || orphanedBlobCount > 0 || incompleteBlobCount > 0
+    }
+
+    /// Official Hugging Face Hub CLI commands for inspecting or interactively pruning cache revisions.
+    public var officialGuidanceCommands: [ModelLayerGuidanceCommand] {
+        var list = [ModelLayerGuidanceCommand(id: "hf-scan", command: "huggingface-cli scan-cache")]
+        if hasAttentionFindings {
+            list.append(ModelLayerGuidanceCommand(id: "hf-delete", command: "huggingface-cli delete-cache"))
+        }
+        return list
+    }
 
     public static let empty = HuggingFaceLayerAudit(
         present: false,
@@ -373,6 +409,10 @@ public struct ModelLayerAuditor: Sendable {
         let identity: FileIdentity
         let allocatedBytes: Int64
         let logicalBytes: Int64
+    }
+
+    public static func supportsModelLayerInspector(appID: String) -> Bool {
+        appID == "ollama" || appID == "huggingface-cache"
     }
 
     public init() {}

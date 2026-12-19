@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.39.0 (Build 42)
+
+- **Desktop Read-Only Model Layers Inspector UI (`Ollama` & `Hugging Face Hub`)**: Surfaced the POSIX `ModelLayerAuditor` engine directly inside macOS SwiftUI App Storage Detail views (`Sources/StorageMapApp/ModelLayerInspectorCard.swift` & `StorageScreens.swift`) so developers can inspect orphaned weights and detached snapshots visually without dropping to the terminal:
+  - **Ollama Layer Inspector**: Displays manifest counts (classic + `manifests-v2`), shared layer bytes, zero-ref orphaned blobs, and interrupted `*-partial*` downloads, with an expandable list of the top orphaned `sha256` digests and one-click copyable official CLI commands (`ollama list`, `ollama ps`).
+  - **Hugging Face Hub Inspector**: Displays repository count, active refs, shared blobs, detached snapshot exclusive bytes (`detachedOnlyAllocatedBytes`), and orphaned/`.incomplete` downloads, with an expandable list of affected repositories and one-click copyable official commands (`huggingface-cli scan-cache`, `huggingface-cli delete-cache`).
+  - **Strict Read-Only & Demo Mode Parity**: Runs asynchronously off the main thread in Live Mode and renders `ModelLayerAuditReport.demo()` with zero disk I/O in Demo Mode; never reads weight payloads, `~/.cache/huggingface/token`, or `.ollama` private keys, never auto-executes shell commands, and strictly displays `0 B freed · Read-only`.
+- **9-Language Localization & Unit Tests**: Added 18 new localized strings across all 9 built-in locales (`665` verified strings per language) and added `Tests/StorageCoreTests/ModelLayerInspectorTests.swift` verifying tool gating, non-destructive official CLI guidance, Demo Mode parity, and anonymized output (`270` total isolated tests).
+
 ## 0.38.0 (Build 41)
 
 - **Read-Only Stale Age Buckets & Cold-Data Heat Stratification (`mtime` `<7d` / `7–30d` / `30–90d` / `>90d`)**: Benchmarked `tw93/Mole` (7-day active/recent protection window), `vyrti/cleaner`, and `lemehmet/ccdu` (`mtime` staleness stratification) to help developers spot dormant models and untouched caches without adding a single extra syscall:

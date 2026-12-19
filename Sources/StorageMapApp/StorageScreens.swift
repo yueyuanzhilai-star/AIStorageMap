@@ -1426,6 +1426,9 @@ struct AppStorageDetailView: View {
                 if app.status != .notScanned, !app.effectiveAgeBreakdown.isEmpty {
                     StorageAgeBreakdownCard(breakdown: app.effectiveAgeBreakdown)
                 }
+                if app.status != .notScanned, ModelLayerAuditor.supportsModelLayerInspector(appID: app.id) {
+                    ModelLayerInspectorCard(appID: app.id, isDemoMode: isDemoMode)
+                }
                 reviewWorkspace(items)
                 coworkStorage(items)
                 scanSummary(showLegacyPaths: items.isEmpty)
@@ -2041,7 +2044,7 @@ struct AppStorageGlyph: View {
     }
 }
 
-private struct StorageGlyph: View {
+struct StorageGlyph: View {
     let symbol: String
     let tint: Color
     let size: CGFloat

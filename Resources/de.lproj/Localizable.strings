@@ -654,3 +654,23 @@
 "Cold (> 90d)" = "Kalt (> 90T)";
 "Data Age & Staleness (Read-Only)" = "Datenalter & Inaktivität (Nur Lesen)";
 "Grouped by file modification time (mtime) on disk blocks. Informational only — never changes protection rules." = "Nach Datei-Änderungszeit (mtime) auf belegten Blöcken gruppiert. Nur zur Information — ändert keine Schutzregeln.";
+
+/* Model Layer Inspector (Read-Only) */
+"Model Layer Audit (Read-Only)" = "Modellschicht-Prüfung (Nur Lesen)";
+"Inspects manifests, refs, and blobs without reading weights, tokens, or private keys." = "Prüft Manifeste, Refs und Blobs ohne Gewichte, Token oder private Schlüssel zu lesen.";
+"0 B freed · Read-only" = "0 B freigegeben · Nur Lesen";
+"Inspecting model layers…" = "Modellschichten werden geprüft…";
+"Manifests" = "Manifeste";
+"Shared Layers" = "Geteilte Schichten";
+"Orphaned Blobs" = "Verwaiste Blobs";
+"Partial Downloads" = "Unvollständige Downloads";
+"Repositories" = "Repositories";
+"Shared Blobs" = "Geteilte Blobs";
+"Detached Snapshots" = "Losgelöste Snapshots";
+"Orphaned / Incomplete" = "Verwaist / Unvollständig";
+"Top Orphaned Blobs (%lld)" = "Größte verwaiste Blobs (%lld)";
+"Repositories with Findings (%lld)" = "Repositories mit Befunden (%lld)";
+"Official CLI Guidance" = "Offizielle CLI-Befehle";
+"Copy" = "Kopieren";
+"Copied" = "Kopiert";
+"No local model store found at default path." = "Kein lokaler Modellspeicher am Standardpfad gefunden.";
