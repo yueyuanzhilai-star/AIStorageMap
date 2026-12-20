@@ -141,6 +141,12 @@ enum StorageTheme {
             adaptive(0x1D4ED8, 0x60A5FA)
         case "ocr-vision-cache":
             adaptive(0x9333EA, 0xC084FC)
+        case "pip-cache":
+            adaptive(0x2563EB, 0x60A5FA)
+        case "nltk-data":
+            adaptive(0x059669, 0x34D399)
+        case "ml-compiler-cache":
+            adaptive(0xEA580C, 0xFB923C)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

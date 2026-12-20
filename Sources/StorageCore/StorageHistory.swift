@@ -225,7 +225,7 @@ public actor StorageHistory {
         "omlx", "openclaw", "modelscope-cache",
         "draw-things", "docker-models", "anythingllm",
         "cherry-studio", "macwhisper", "gpt4all",
-        "pinokio", "kagglehub-cache", "superwhisper", "vllm-cache", "msty-studio", "diffusionbee", "exo", "triton-cache", "invokeai", "pixi-cache", "keras-cache", "perplexity-desktop", "conda-cache", "paddle-cache", "ocr-vision-cache",
+        "pinokio", "kagglehub-cache", "superwhisper", "vllm-cache", "msty-studio", "diffusionbee", "exo", "triton-cache", "invokeai", "pixi-cache", "keras-cache", "perplexity-desktop", "conda-cache", "paddle-cache", "ocr-vision-cache", "pip-cache", "nltk-data", "ml-compiler-cache",
     ]
     private static let retentionDays = 365
     private let calendar: Calendar

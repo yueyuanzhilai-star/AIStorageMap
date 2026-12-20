@@ -2127,6 +2127,9 @@ struct AppStorageGlyph: View {
         case "conda-cache": "archivebox.fill"
         case "paddle-cache": "doc.text.viewfinder"
         case "ocr-vision-cache": "eye.circle.fill"
+        case "pip-cache": "shippingbox.circle.fill"
+        case "nltk-data": "books.vertical.fill"
+        case "ml-compiler-cache": "flame.circle.fill"
         default: "app"
         }
     }

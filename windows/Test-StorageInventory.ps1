@@ -436,6 +436,30 @@ try {
     $rOcr = $cpReport.Apps | Where-Object Name -eq 'EasyOCR / InsightFace'
     Assert-Equal $rOcr.Bytes 768 'EasyOCR / InsightFace should combine .EasyOCR\model and .insightface\models.'
 
+        # Round 36: pip Wheel Cache ($PIP_CACHE_DIR), NLTK Data ($NLTK_DATA) & TorchInductor/TFHub/Tiktoken
+    $r36Profile = Join-Path $fixture 'pip-nltk-ml-profile'
+    $pipCustom = Join-Path $fixture 'custom-pip-cache'
+    $nltkCustom = Join-Path $fixture 'custom-nltk-data'
+    $inductorCustom = Join-Path $fixture 'custom-inductor-cache'
+    Add-FixtureFile (Join-Path $r36Profile 'AppData\Local\pip\Cache\wheels\torch.whl') 2048
+    Add-FixtureFile (Join-Path $pipCustom 'transformers.whl') 1024
+    Add-FixtureFile (Join-Path $r36Profile 'AppData\Roaming\nltk_data\tokenizers\punkt.zip') 512
+    Add-FixtureFile (Join-Path $nltkCustom 'corpora\wordnet.zip') 256
+    Add-FixtureFile (Join-Path $r36Profile '.cache\tfhub_modules\model.pb') 1024
+    Add-FixtureFile (Join-Path $inductorCustom 'kernel.so') 512
+    $r36Env = [Collections.Generic.Dictionary[string, string]]::new()
+    $r36Env['PIP_CACHE_DIR'] = $pipCustom
+    $r36Env['NLTK_DATA'] = $nltkCustom
+    $r36Env['TORCHINDUCTOR_CACHE_DIR'] = $inductorCustom
+    $r36Report = [StorageMap.Windows.Scanner]::Scan($r36Profile, $cancellation, $r36Env)
+    Assert-Equal $r36Report.Apps.Count 3 'pip Wheel Cache, NLTK Data, and TorchInductor/TFHub/Tiktoken should be discovered on Windows.'
+    $rPip = $r36Report.Apps | Where-Object Name -eq 'pip Wheel Cache'
+    Assert-Equal $rPip.Bytes 3072 'pip Wheel Cache should combine LocalAppData\pip\Cache and PIP_CACHE_DIR.'
+    $rNltk = $r36Report.Apps | Where-Object Name -eq 'NLTK Data'
+    Assert-Equal $rNltk.Bytes 768 'NLTK Data should combine AppData\Roaming\nltk_data and NLTK_DATA.'
+    $rMl = $r36Report.Apps | Where-Object Name -eq 'TorchInductor / TFHub / Tiktoken'
+    Assert-Equal $rMl.Bytes 1536 'TorchInductor / TFHub / Tiktoken should combine .cache\tfhub_modules and TORCHINDUCTOR_CACHE_DIR.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

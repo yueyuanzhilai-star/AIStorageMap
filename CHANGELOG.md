@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.67.0 (Build 70)
+
+- **pip Wheel Cache (`$PIP_CACHE_DIR`), NLTK Data (`$NLTK_DATA`) & TorchInductor / TFHub / Tiktoken Coverage (macOS 60 → 63 Tools, Windows 45 → 48 Tools, 30 → 35 Official Env Overrides)**: Completed the Python AI/ML package cache quartet (`uv` + `Pixi/Rattler` + `Conda/Mamba` + `pip`) and added NLP/compiler runtime cache visibility across macOS and Windows with strict credential isolation (`freedBytes: 0`):
+  - **pip Wheel Cache (`pip-cache`, macOS + Windows)**: Tracks `~/Library/Caches/pip` (macOS) and `%LOCALAPPDATA%\pip\Cache` (Windows) plus official `PIP_CACHE_DIR` override with symlink rejection, strictly excluding `~/.pip/pip.conf`, `~/.config/pip`, and `~/.netrc`.
+  - **NLTK Data (`nltk-data`, macOS + Windows)**: Tracks `~/nltk_data` (and `%APPDATA%\nltk_data` on Windows) plus multi-path `NLTK_DATA` (`:` on macOS, `;` on Windows) with per-entry symlink rejection.
+  - **TorchInductor / TFHub / Tiktoken (`ml-compiler-cache`, macOS + Windows)**: Tracks `~/.cache/tfhub_modules`, `~/.cache/tiktoken`, plus `TORCHINDUCTOR_CACHE_DIR`, `TFHUB_CACHE_DIR`, and `TIKTOKEN_CACHE_DIR` overrides with symlink rejection.
+- **Verification**: Expanded isolated Swift unit test suite to **378 tests** (+4 in `Tests/StorageCoreTests/PipNltkCompilerCacheTests.swift`) and added Windows fixture assertions for all 3 new rules.
+
 ## 0.66.0 (Build 69)
 
 - **60-Tool Milestone — Conda / Mamba (`$CONDA_PKGS_DIRS`), PaddleOCR / PaddleX (`$PADDLE_PDX_CACHE_HOME`) & EasyOCR / InsightFace Coverage (macOS 57 → 60 Tools, Windows 42 → 45 Tools, 28 → 30 Official Env Overrides)**: Benchmarked Conda/Mamba package tarball caches, `PaddlePaddle/PaddleOCR` (PaddleOCR-VL / PP-OCRv5), and local OCR/vision model weight directories across macOS and Windows with strict config isolation (`freedBytes: 0`):

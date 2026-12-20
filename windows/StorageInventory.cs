@@ -351,6 +351,20 @@ namespace StorageMap.Windows
             new Rule("EasyOCR / InsightFace", new[] {
                 @".EasyOCR\model",
                 @".insightface\models"
+            }, new string[0], new string[0]),
+            // Python pip wheel & HTTP download cache ($PIP_CACHE_DIR supported); excludes pip.ini and .netrc.
+            new Rule("pip Wheel Cache", new[] {
+                @"AppData\Local\pip\Cache"
+            }, new string[0], new string[0]),
+            // NLTK corpora and pretrained NLP models ($NLTK_DATA supported).
+            new Rule("NLTK Data", new[] {
+                @"nltk_data",
+                @"AppData\Roaming\nltk_data"
+            }, new string[0], new string[0]),
+            // PyTorch Inductor, TensorFlow Hub, and Tiktoken local caches.
+            new Rule("TorchInductor / TFHub / Tiktoken", new[] {
+                @".cache\tfhub_modules",
+                @".cache\tiktoken"
             }, new string[0], new string[0])
         };
 
@@ -590,6 +604,27 @@ namespace StorageMap.Windows
             else if (string.Equals(appName, "PaddleOCR / PaddleX", StringComparison.Ordinal))
             {
                 AddResolvedEnvPath(results, GetEnvValue("PADDLE_PDX_CACHE_HOME", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "pip Wheel Cache", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("PIP_CACHE_DIR", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "NLTK Data", StringComparison.Ordinal))
+            {
+                string nltkDirs = GetEnvValue("NLTK_DATA", overrides);
+                if (!string.IsNullOrWhiteSpace(nltkDirs))
+                {
+                    foreach (string part in nltkDirs.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        AddResolvedEnvPath(results, part.Trim(), null, profileFullPath);
+                    }
+                }
+            }
+            else if (string.Equals(appName, "TorchInductor / TFHub / Tiktoken", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("TFHUB_CACHE_DIR", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("TORCHINDUCTOR_CACHE_DIR", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("TIKTOKEN_CACHE_DIR", overrides), null, profileFullPath);
             }
             return results;
         }

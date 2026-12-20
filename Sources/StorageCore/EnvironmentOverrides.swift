@@ -6,7 +6,7 @@ import Foundation
 /// `HF_XET_CACHE`, `HF_ASSETS_CACHE`, `LLAMA_CACHE`, `TORCH_HOME`, `UV_CACHE_DIR`,
 /// `PLAYWRIGHT_BROWSERS_PATH`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `CODEX_HOME`,
 /// `CLAUDE_CONFIG_DIR`, `QWEN_HOME`, `FASTEMBED_CACHE_PATH`, `OPENCLAW_STATE_DIR`,
-/// `MODELSCOPE_CACHE`, `MODELS_PATH`, `KAGGLEHUB_CACHE`, `VLLM_CACHE_ROOT`, `EXO_DEFAULT_MODELS_DIR`, `TRITON_CACHE_DIR`, `INVOKEAI_ROOT`, `PIXI_CACHE_DIR`, `RATTLER_CACHE_DIR`, `KERAS_HOME`, `CONDA_PKGS_DIRS`, `PADDLE_PDX_CACHE_HOME`).
+/// `MODELSCOPE_CACHE`, `MODELS_PATH`, `KAGGLEHUB_CACHE`, `VLLM_CACHE_ROOT`, `EXO_DEFAULT_MODELS_DIR`, `TRITON_CACHE_DIR`, `INVOKEAI_ROOT`, `PIXI_CACHE_DIR`, `RATTLER_CACHE_DIR`, `KERAS_HOME`, `CONDA_PKGS_DIRS`, `PADDLE_PDX_CACHE_HOME`, `PIP_CACHE_DIR`, `NLTK_DATA`, `TFHUB_CACHE_DIR`, `TORCHINDUCTOR_CACHE_DIR`, `TIKTOKEN_CACHE_DIR`).
 ///
 /// Safety invariants:
 /// - Never follows symlinks (`lstat` checks `S_IFDIR` only; symlinks are rejected).
@@ -196,6 +196,34 @@ public struct EnvironmentPathResolver: Sendable {
 
     public func paddleXCacheURL() -> URL? {
         resolveExistingDirectory(environment["PADDLE_PDX_CACHE_HOME"])
+    }
+
+    public func pipCacheURL() -> URL? {
+        resolveExistingDirectory(environment["PIP_CACHE_DIR"])
+    }
+
+    public func nltkDataURLs() -> [URL] {
+        guard let raw = environment["NLTK_DATA"] else { return [] }
+        var seen: Set<String> = []
+        var urls: [URL] = []
+        for entry in raw.split(separator: ":") {
+            if let url = resolveExistingDirectory(String(entry)), seen.insert(url.path).inserted {
+                urls.append(url)
+            }
+        }
+        return urls
+    }
+
+    public func tfHubCacheURL() -> URL? {
+        resolveExistingDirectory(environment["TFHUB_CACHE_DIR"])
+    }
+
+    public func torchInductorCacheURL() -> URL? {
+        resolveExistingDirectory(environment["TORCHINDUCTOR_CACHE_DIR"])
+    }
+
+    public func tiktokenCacheURL() -> URL? {
+        resolveExistingDirectory(environment["TIKTOKEN_CACHE_DIR"])
     }
 
     public func resolveExistingDirectory(_ rawValue: String?, subdirectory: String? = nil) -> URL? {

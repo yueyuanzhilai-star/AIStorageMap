@@ -97,7 +97,10 @@ public struct AppDiscovery: Sendable {
             perplexityDesktop(under: home),
             condaCache(under: home, env: env),
             paddleCache(under: home, env: env),
-            ocrVisionCache(under: home)
+            ocrVisionCache(under: home),
+            pipCache(under: home, env: env),
+            nltkData(under: home, env: env),
+            mlCompilerCache(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -152,6 +155,9 @@ public struct AppDiscovery: Sendable {
         case "conda-cache": return "Conda / Mamba Cache"
         case "paddle-cache": return "PaddleOCR / PaddleX"
         case "ocr-vision-cache": return "EasyOCR / InsightFace"
+        case "pip-cache": return "pip Wheel Cache"
+        case "nltk-data": return "NLTK Data"
+        case "ml-compiler-cache": return "TorchInductor / TFHub / Tiktoken"
         default: return appID
         }
     }
@@ -817,6 +823,51 @@ public struct AppDiscovery: Sendable {
             Location(".insightface/models", .models, .localModels)
         ]
         return localData(id: "ocr-vision-cache", name: "EasyOCR / InsightFace", markers: locations, locations: locations, under: home)
+    }
+
+    private func pipCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Python pip wheel & HTTP download cache (~/Library/Caches/pip and $PIP_CACHE_DIR).
+        // Strictly excludes ~/.pip/pip.conf, ~/.config/pip, and ~/.netrc credentials.
+        let locations = [
+            Location("Library/Caches/pip", .cache, .componentCache)
+        ]
+        let extra = env.pipCacheURL().map {
+            [ScanRoot(url: $0, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR))]
+        } ?? []
+        return localData(id: "pip-cache", name: "pip Wheel Cache", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func nltkData(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // NLTK corpora, tokenizers, and pretrained NLP models (~/nltk_data and $NLTK_DATA).
+        let locations = [
+            Location("nltk_data", .models, .localModels)
+        ]
+        let extra = env.nltkDataURLs().map {
+            ScanRoot(url: $0, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR))
+        }
+        return localData(id: "nltk-data", name: "NLTK Data", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func mlCompilerCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // PyTorch Inductor, TensorFlow Hub, and Tiktoken local caches ($TORCHINDUCTOR_CACHE_DIR, $TFHUB_CACHE_DIR, $TIKTOKEN_CACHE_DIR).
+        let locations = [
+            Location(".cache/tfhub_modules", .models, .localModels),
+            Location(".cache/tiktoken", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        if let tfhub = env.tfHubCacheURL() {
+            extra.append(ScanRoot(url: tfhub, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let inductor = env.torchInductorCacheURL() {
+            extra.append(ScanRoot(url: inductor, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let tiktoken = env.tiktokenCacheURL() {
+            extra.append(ScanRoot(url: tiktoken, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "ml-compiler-cache", name: "TorchInductor / TFHub / Tiktoken", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
     }
 
     private func extraEnvironmentRoots(for ruleID: String, resolver: EnvironmentPathResolver) -> [ScanRoot] {
