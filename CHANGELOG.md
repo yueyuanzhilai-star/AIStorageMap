@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.66.0 (Build 69)
+
+- **60-Tool Milestone — Conda / Mamba (`$CONDA_PKGS_DIRS`), PaddleOCR / PaddleX (`$PADDLE_PDX_CACHE_HOME`) & EasyOCR / InsightFace Coverage (macOS 57 → 60 Tools, Windows 42 → 45 Tools, 28 → 30 Official Env Overrides)**: Benchmarked Conda/Mamba package tarball caches, `PaddlePaddle/PaddleOCR` (PaddleOCR-VL / PP-OCRv5), and local OCR/vision model weight directories across macOS and Windows with strict config isolation (`freedBytes: 0`):
+  - **Conda / Mamba Cache (`conda-cache`, macOS + Windows)**: Tracks `~/.conda/pkgs`, `~/miniconda3/pkgs`, `~/miniforge3/pkgs`, `~/anaconda3/pkgs`, `~/mambaforge/pkgs`, and `~/micromamba/pkgs` plus multi-path `CONDA_PKGS_DIRS` (`:` on macOS, `;` on Windows) with per-entry symlink rejection, strictly excluding `~/.condarc`, credentials, and live environments.
+  - **PaddleOCR / PaddleX (`paddle-cache`, macOS + Windows)**: Tracks `~/.paddlex/official_models`, `~/.paddlex/temp`, and `~/.paddleocr` plus official `PADDLE_PDX_CACHE_HOME` override with symlink rejection.
+  - **EasyOCR / InsightFace (`ocr-vision-cache`, macOS + Windows)**: Tracks `~/.EasyOCR/model` and `~/.insightface/models` local vision/OCR model weight caches.
+- **Verification**: Expanded isolated Swift unit test suite to **374 tests** (+4 in `Tests/StorageCoreTests/CondaPaddleVisionTests.swift`) and added Windows fixture assertions for all 3 new rules.
+
 ## 0.65.0 (Build 68)
 
 - **Pixi / Rattler (`$PIXI_CACHE_DIR` / `$RATTLER_CACHE_DIR`), Keras (`$KERAS_HOME`) & Perplexity Desktop Coverage (macOS 54 → 57 Tools, Windows 40 → 42 Tools, 25 → 28 Official Env Overrides)**: Benchmarked `prefix-dev/pixi`, Keras 3 cache paths, and Perplexity macOS v3 storage layouts across macOS and Windows with strict config and session isolation (`freedBytes: 0`):

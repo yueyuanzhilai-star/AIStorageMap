@@ -6,7 +6,7 @@ import Foundation
 /// `HF_XET_CACHE`, `HF_ASSETS_CACHE`, `LLAMA_CACHE`, `TORCH_HOME`, `UV_CACHE_DIR`,
 /// `PLAYWRIGHT_BROWSERS_PATH`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `CODEX_HOME`,
 /// `CLAUDE_CONFIG_DIR`, `QWEN_HOME`, `FASTEMBED_CACHE_PATH`, `OPENCLAW_STATE_DIR`,
-/// `MODELSCOPE_CACHE`, `MODELS_PATH`, `KAGGLEHUB_CACHE`, `VLLM_CACHE_ROOT`, `EXO_DEFAULT_MODELS_DIR`, `TRITON_CACHE_DIR`, `INVOKEAI_ROOT`, `PIXI_CACHE_DIR`, `RATTLER_CACHE_DIR`, `KERAS_HOME`).
+/// `MODELSCOPE_CACHE`, `MODELS_PATH`, `KAGGLEHUB_CACHE`, `VLLM_CACHE_ROOT`, `EXO_DEFAULT_MODELS_DIR`, `TRITON_CACHE_DIR`, `INVOKEAI_ROOT`, `PIXI_CACHE_DIR`, `RATTLER_CACHE_DIR`, `KERAS_HOME`, `CONDA_PKGS_DIRS`, `PADDLE_PDX_CACHE_HOME`).
 ///
 /// Safety invariants:
 /// - Never follows symlinks (`lstat` checks `S_IFDIR` only; symlinks are rejected).
@@ -180,6 +180,22 @@ public struct EnvironmentPathResolver: Sendable {
 
     public func kerasDatasetsURL() -> URL? {
         resolveExistingDirectory(environment["KERAS_HOME"], subdirectory: "datasets")
+    }
+
+    public func condaPkgsURLs() -> [URL] {
+        guard let raw = environment["CONDA_PKGS_DIRS"] else { return [] }
+        var seen: Set<String> = []
+        var urls: [URL] = []
+        for entry in raw.split(separator: ":") {
+            if let url = resolveExistingDirectory(String(entry)), seen.insert(url.path).inserted {
+                urls.append(url)
+            }
+        }
+        return urls
+    }
+
+    public func paddleXCacheURL() -> URL? {
+        resolveExistingDirectory(environment["PADDLE_PDX_CACHE_HOME"])
     }
 
     public func resolveExistingDirectory(_ rawValue: String?, subdirectory: String? = nil) -> URL? {

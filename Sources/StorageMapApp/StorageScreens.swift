@@ -2124,6 +2124,9 @@ struct AppStorageGlyph: View {
         case "pixi-cache": "shippingbox.fill"
         case "keras-cache": "square.stack.3d.up.fill"
         case "perplexity-desktop": "magnifyingglass.circle.fill"
+        case "conda-cache": "archivebox.fill"
+        case "paddle-cache": "doc.text.viewfinder"
+        case "ocr-vision-cache": "eye.circle.fill"
         default: "app"
         }
     }

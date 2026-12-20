@@ -332,6 +332,25 @@ namespace StorageMap.Windows
             new Rule("Keras Cache", new[] {
                 @".keras\models",
                 @".keras\datasets"
+            }, new string[0], new string[0]),
+            // Conda / Miniconda / Miniforge / Anaconda / Micromamba package cache ($CONDA_PKGS_DIRS supported); excludes .condarc.
+            new Rule("Conda / Mamba Cache", new[] {
+                @".conda\pkgs",
+                @"miniconda3\pkgs",
+                @"miniforge3\pkgs",
+                @"anaconda3\pkgs",
+                @"micromamba\pkgs"
+            }, new string[0], new string[0]),
+            // PaddleOCR / PaddleX model & temp cache ($PADDLE_PDX_CACHE_HOME supported).
+            new Rule("PaddleOCR / PaddleX", new[] {
+                @".paddlex\official_models",
+                @".paddlex\temp",
+                @".paddleocr"
+            }, new string[0], new string[0]),
+            // Local EasyOCR and InsightFace model weight caches.
+            new Rule("EasyOCR / InsightFace", new[] {
+                @".EasyOCR\model",
+                @".insightface\models"
             }, new string[0], new string[0])
         };
 
@@ -556,6 +575,21 @@ namespace StorageMap.Windows
             {
                 AddResolvedEnvPath(results, GetEnvValue("KERAS_HOME", overrides), "models", profileFullPath);
                 AddResolvedEnvPath(results, GetEnvValue("KERAS_HOME", overrides), "datasets", profileFullPath);
+            }
+            else if (string.Equals(appName, "Conda / Mamba Cache", StringComparison.Ordinal))
+            {
+                string condaDirs = GetEnvValue("CONDA_PKGS_DIRS", overrides);
+                if (!string.IsNullOrWhiteSpace(condaDirs))
+                {
+                    foreach (string part in condaDirs.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        AddResolvedEnvPath(results, part.Trim(), null, profileFullPath);
+                    }
+                }
+            }
+            else if (string.Equals(appName, "PaddleOCR / PaddleX", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("PADDLE_PDX_CACHE_HOME", overrides), null, profileFullPath);
             }
             return results;
         }

@@ -413,6 +413,29 @@ try {
     $rKeras = $pk2Report.Apps | Where-Object Name -eq 'Keras Cache'
     Assert-Equal $rKeras.Bytes 2304 'Keras Cache should measure models/datasets while excluding keras.json.'
 
+        # Round 35: Conda / Mamba Cache ($CONDA_PKGS_DIRS), PaddleOCR / PaddleX ($PADDLE_PDX_CACHE_HOME) & EasyOCR / InsightFace
+    $cpProfile = Join-Path $fixture 'conda-paddle-profile'
+    $condaCustom = Join-Path $fixture 'custom-conda-pkgs'
+    $paddleCustom = Join-Path $fixture 'custom-paddlex'
+    Add-FixtureFile (Join-Path $cpProfile '.conda\pkgs\pytorch.conda') 2048
+    Add-FixtureFile (Join-Path $cpProfile '.condarc') 9999
+    Add-FixtureFile (Join-Path $condaCustom 'cuda.tar.bz2') 1024
+    Add-FixtureFile (Join-Path $cpProfile '.paddlex\official_models\PP-OCRv5\model.pdparams') 1024
+    Add-FixtureFile (Join-Path $paddleCustom 'doclayout.pdparams') 512
+    Add-FixtureFile (Join-Path $cpProfile '.EasyOCR\model\craft.pth') 512
+    Add-FixtureFile (Join-Path $cpProfile '.insightface\models\buffalo_l\det.onnx') 256
+    $cpEnv = [Collections.Generic.Dictionary[string, string]]::new()
+    $cpEnv['CONDA_PKGS_DIRS'] = $condaCustom
+    $cpEnv['PADDLE_PDX_CACHE_HOME'] = $paddleCustom
+    $cpReport = [StorageMap.Windows.Scanner]::Scan($cpProfile, $cancellation, $cpEnv)
+    Assert-Equal $cpReport.Apps.Count 3 'Conda, PaddleOCR, and EasyOCR/InsightFace should be discovered on Windows.'
+    $rConda = $cpReport.Apps | Where-Object Name -eq 'Conda / Mamba Cache'
+    Assert-Equal $rConda.Bytes 3072 'Conda / Mamba Cache should combine .conda\pkgs and CONDA_PKGS_DIRS while excluding .condarc.'
+    $rPaddle = $cpReport.Apps | Where-Object Name -eq 'PaddleOCR / PaddleX'
+    Assert-Equal $rPaddle.Bytes 1536 'PaddleOCR / PaddleX should combine .paddlex\official_models and PADDLE_PDX_CACHE_HOME.'
+    $rOcr = $cpReport.Apps | Where-Object Name -eq 'EasyOCR / InsightFace'
+    Assert-Equal $rOcr.Bytes 768 'EasyOCR / InsightFace should combine .EasyOCR\model and .insightface\models.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

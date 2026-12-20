@@ -94,7 +94,10 @@ public struct AppDiscovery: Sendable {
             invokeAI(under: home, env: env),
             pixiCache(under: home, env: env),
             kerasCache(under: home, env: env),
-            perplexityDesktop(under: home)
+            perplexityDesktop(under: home),
+            condaCache(under: home, env: env),
+            paddleCache(under: home, env: env),
+            ocrVisionCache(under: home)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -146,6 +149,9 @@ public struct AppDiscovery: Sendable {
         case "pixi-cache": return "Pixi / Rattler Cache"
         case "keras-cache": return "Keras Cache"
         case "perplexity-desktop": return "Perplexity"
+        case "conda-cache": return "Conda / Mamba Cache"
+        case "paddle-cache": return "PaddleOCR / PaddleX"
+        case "ocr-vision-cache": return "EasyOCR / InsightFace"
         default: return appID
         }
     }
@@ -770,6 +776,47 @@ public struct AppDiscovery: Sendable {
             Location("Library/HTTPStorages/ai.perplexity.macv3", .cache, .webResponseCache)
         ]
         return localData(id: "perplexity-desktop", name: "Perplexity", markers: locations, locations: locations, under: home)
+    }
+
+    private func condaCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Conda / Miniconda / Miniforge / Anaconda / Micromamba downloaded package tarballs & cache;
+        // strictly excludes ~/.condarc, credentials, and live environments.
+        let locations = [
+            Location(".conda/pkgs", .cache, .componentCache),
+            Location("miniconda3/pkgs", .cache, .componentCache),
+            Location("miniforge3/pkgs", .cache, .componentCache),
+            Location("anaconda3/pkgs", .cache, .componentCache),
+            Location("mambaforge/pkgs", .cache, .componentCache),
+            Location("micromamba/pkgs", .cache, .componentCache)
+        ]
+        let extra = env.condaPkgsURLs().map {
+            ScanRoot(url: $0, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR))
+        }
+        return localData(id: "conda-cache", name: "Conda / Mamba Cache", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func paddleCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // PaddleOCR / PaddleX local model & temp cache (~/.paddlex/official_models, ~/.paddleocr, $PADDLE_PDX_CACHE_HOME).
+        let locations = [
+            Location(".paddlex/official_models", .models, .localModels),
+            Location(".paddlex/temp", .cache, .componentCache),
+            Location(".paddleocr", .models, .localModels)
+        ]
+        let extra = env.paddleXCacheURL().map {
+            [ScanRoot(url: $0, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR))]
+        } ?? []
+        return localData(id: "paddle-cache", name: "PaddleOCR / PaddleX", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func ocrVisionCache(under home: URL) -> ScanTarget? {
+        // Local EasyOCR and InsightFace model weight caches (~/.EasyOCR/model, ~/.insightface/models).
+        let locations = [
+            Location(".EasyOCR/model", .models, .localModels),
+            Location(".insightface/models", .models, .localModels)
+        ]
+        return localData(id: "ocr-vision-cache", name: "EasyOCR / InsightFace", markers: locations, locations: locations, under: home)
     }
 
     private func extraEnvironmentRoots(for ruleID: String, resolver: EnvironmentPathResolver) -> [ScanRoot] {

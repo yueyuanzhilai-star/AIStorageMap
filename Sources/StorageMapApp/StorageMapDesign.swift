@@ -135,6 +135,12 @@ enum StorageTheme {
             adaptive(0xBE123C, 0xFB7185)
         case "perplexity-desktop":
             adaptive(0x0D9488, 0x2DD4BF)
+        case "conda-cache":
+            adaptive(0x15803D, 0x4ADE80)
+        case "paddle-cache":
+            adaptive(0x1D4ED8, 0x60A5FA)
+        case "ocr-vision-cache":
+            adaptive(0x9333EA, 0xC084FC)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }
