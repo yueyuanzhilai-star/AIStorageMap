@@ -27,7 +27,7 @@ public struct EnvironmentPathResolver: Sendable {
         home: URL = FileManager.default.homeDirectoryForCurrentUser
     ) {
         self.environment = environment
-        self.home = home.standardizedFileURL
+        self.home = URL(fileURLWithPath: Self.canonicalDirectoryPath(home.path), isDirectory: true)
     }
 
     public func ollamaModelsURL() -> URL? {
@@ -110,31 +110,44 @@ public struct EnvironmentPathResolver: Sendable {
             return nil
         }
 
-        var candidate = URL(fileURLWithPath: expanded, isDirectory: true).standardizedFileURL
+        // Preserve `/private/var` and `/private/tmp` prefixes instead of calling
+        // `standardizedFileURL`, which strips `/private` on macOS and causes
+        // StorageScanner's `O_NOFOLLOW` traversal to fail with ELOOP on `/var`.
+        var candidateURL = URL(fileURLWithPath: expanded, isDirectory: true).standardized
         if let subdirectory, !subdirectory.isEmpty {
-            candidate = candidate.appendingPathComponent(subdirectory, isDirectory: true).standardizedFileURL
+            candidateURL = candidateURL.appendingPathComponent(subdirectory, isDirectory: true).standardized
         }
 
-        let normalizedPath = normalizedDirectoryPath(candidate.path)
+        let normalizedPath = Self.canonicalDirectoryPath(candidateURL.path)
         guard !Self.unsafeExactRoots.contains(normalizedPath),
-              normalizedPath != normalizedDirectoryPath(home.path) else {
+              normalizedPath != Self.canonicalDirectoryPath(home.path) else {
             return nil
         }
 
         // Strict lstat check: only real directories qualify; symlinks are never followed.
         var info = stat()
-        guard lstat(candidate.path, &info) == 0,
+        guard lstat(normalizedPath, &info) == 0,
               (info.st_mode & S_IFMT) == S_IFDIR else {
             return nil
         }
 
-        return candidate
+        return URL(fileURLWithPath: normalizedPath, isDirectory: true)
     }
 
     func normalizedDirectoryPath(_ path: String) -> String {
-        var result = URL(fileURLWithPath: path, isDirectory: true).standardizedFileURL.path
+        Self.canonicalDirectoryPath(path)
+    }
+
+    private static func canonicalDirectoryPath(_ path: String) -> String {
+        var result = URL(fileURLWithPath: path, isDirectory: true).standardized.path
         while result.count > 1 && result.hasSuffix("/") {
             result.removeLast()
+        }
+        if result.hasPrefix("/var/") {
+            return "/private" + result
+        }
+        if result.hasPrefix("/tmp/") {
+            return "/private" + result
         }
         return result
     }

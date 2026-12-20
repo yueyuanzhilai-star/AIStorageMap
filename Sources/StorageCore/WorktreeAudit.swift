@@ -111,6 +111,15 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
         self.items = items
     }
 
+    public var actionableItems: [WorktreeAuditItem] {
+        items.filter { $0.status != .active }
+    }
+
+    public var recommendedCommandsScript: String? {
+        let commands = items.compactMap(\.recommendedCommand)
+        return commands.isEmpty ? nil : commands.joined(separator: "\n")
+    }
+
     public func anonymized() -> WorktreeAuditReport {
         let masked = items.enumerated().map { index, item in
             WorktreeAuditItem(

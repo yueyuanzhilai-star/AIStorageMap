@@ -185,6 +185,32 @@ final class EnvironmentOverridesTests: XCTestCase {
         XCTAssertEqual(report.apps.first?.bytes, 5_000)
     }
 
+    func testResolvedEnvPathsPreservePrivatePrefixForNoFollowScanner() throws {
+        let customDir = external.appendingPathComponent("private-prefix-check", isDirectory: true)
+        try FileManager.default.createDirectory(at: customDir, withIntermediateDirectories: true)
+
+        let symlinkedVarPath = customDir.path.hasPrefix("/private/var/")
+            ? String(customDir.path.dropFirst("/private".count))
+            : customDir.path
+
+        let resolver = EnvironmentPathResolver(
+            environment: [
+                "OLLAMA_MODELS": customDir.path,
+                "LLAMA_CACHE": symlinkedVarPath
+            ],
+            home: home
+        )
+
+        let resolvedOllama = try XCTUnwrap(resolver.ollamaModelsURL())
+        let resolvedLlama = try XCTUnwrap(resolver.llamaCppCacheURL())
+
+        if customDir.path.hasPrefix("/private/var/") {
+            XCTAssertTrue(resolvedOllama.path.hasPrefix("/private/var/"))
+            XCTAssertTrue(resolvedLlama.path.hasPrefix("/private/var/"))
+        }
+        XCTAssertEqual(resolvedOllama.path, resolvedLlama.path)
+    }
+
     private func writeFile(_ url: URL, size: Int) throws {
         try writeFile(url, data: Data(repeating: 0x5A, count: size))
     }

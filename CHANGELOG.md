@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.49.0 (Build 52)
+
+- **macOS 15 CI Root-Cause Fix (`Sources/StorageCore/EnvironmentOverrides.swift` & `Tests/StorageCoreTests/EnvironmentOverridesTests.swift`)**: Fixed a subtle macOS `Foundation` symlink trap surfaced by Track 17's new GitHub Actions `::error::` annotations where `URL.standardizedFileURL` strips `/private` from existing `/private/var/...` and `/private/tmp/...` paths, causing `StorageScanner`'s strict `openat(..., O_NOFOLLOW)` traversal to hit `ELOOP` on the `/var` symlink and report `0` bytes for `OLLAMA_MODELS`, `HF_HOME`, `LLAMA_CACHE`, `TORCH_HOME`, `UV_CACHE_DIR`, and `XDG_*` overrides under `/var` or `/tmp`. Switched to pure lexical `.standardized` plus explicit `/var/` → `/private/var/` and `/tmp/` → `/private/tmp/` canonicalization (preserving strict `lstat` `S_IFDIR` symlink rejection) and added a dedicated regression unit test.
+- **Desktop Liquid Glass AI Agent Git Worktree Audit Card (`Sources/StorageMapApp/WorktreeAuditCard.swift` & `StorageScreens.swift`)**: Benchmarked native SwiftUI macOS coding-agent worktree managers (`samirmaikap/spawnsweep`, `ludwig-pro/lu-cleaner`, `tw93/Mole-App`) to bring Track 17's pure POSIX `--worktrees` auditor directly onto the Storage Overview dashboard:
+  - Displays a 3-tile KPI strip (**Orphaned Worktrees**, **Stale (30d+)**, and **Active Worktrees**) with a `0 B freed · Read-only` badge, plus an expandable **Detected Worktrees** disclosure list showing status badges, tool name, worktree name, inactive days, monospaced path, branch, heavy build artifact pills (`node_modules`, `.build`, `.venv`, etc.), and per-row one-click **Copy** buttons for shell-safe `git worktree remove` / `git worktree prune` commands.
+  - Added `actionableItems` and `recommendedCommandsScript` on `WorktreeAuditReport` (automatically `nil` when anonymized) to power a one-click **Copy All Cleanup Commands** clipboard button while strictly never executing `git` or deleting files (renders `WorktreeAuditReport.demo()` with zero disk I/O in Demo Mode).
+- **9-Language Localization & Unit Tests**: Added 15 new localized strings across all 9 built-in locales (`715` verified strings per language) and added 2 new isolated unit tests (`309` total isolated tests).
+
 ## 0.48.0 (Build 51)
 
 - **Read-Only AI Agent Linked Git Worktree Audit (`--worktrees` · `Sources/StorageCore/WorktreeAudit.swift` & `HeadlessDiagnostics.swift`)**: Benchmarked late-2026 macOS coding-agent storage analyzers (`ludwig-pro/lu-cleaner`) to uncover one of the largest hidden disk drains in parallel AI development—abandoned linked `git worktree` working copies duplicating full checkouts plus `node_modules`, `.build`, `target`, `.venv`, `.next`, `DerivedData`, and `Pods`:

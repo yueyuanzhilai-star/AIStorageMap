@@ -171,6 +171,20 @@ final class WorktreeAuditTests: XCTestCase {
         XCTAssertTrue(textRun.stdout.contains("AI Agent Worktrees (Read-Only, 0 B freed)"))
     }
 
+    func testRecommendedCommandsScriptCombinesActionableCommandsAndOmitsWhenAnonymized() throws {
+        let demo = WorktreeAuditReport.demo()
+        XCTAssertEqual(demo.actionableItems.count, 3)
+
+        let script = try XCTUnwrap(demo.recommendedCommandsScript)
+        let lines = script.split(separator: "\n")
+        XCTAssertEqual(lines.count, 3)
+        XCTAssertTrue(lines[0].hasPrefix("git worktree prune && rm -rf "))
+        XCTAssertTrue(lines[1].hasPrefix("git worktree remove "))
+        XCTAssertTrue(lines[2].hasPrefix("git worktree remove "))
+
+        XCTAssertNil(demo.anonymized().recommendedCommandsScript)
+    }
+
     private func createWorktree(at dir: URL, gitDir: String, payloadBytes: Int, heavyDir: String?) throws {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         try Data("gitdir: \(gitDir)\n".utf8).write(to: dir.appendingPathComponent(".git"))
