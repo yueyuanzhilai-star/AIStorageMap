@@ -88,7 +88,10 @@ public struct AppDiscovery: Sendable {
             superwhisper(under: home),
             vllmCache(under: home, env: env),
             mstyStudio(under: home),
-            diffusionBee(under: home)
+            diffusionBee(under: home),
+            exo(under: home, env: env),
+            tritonCache(under: home, env: env),
+            invokeAI(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -134,6 +137,9 @@ public struct AppDiscovery: Sendable {
         case "vllm-cache": return "vLLM Cache"
         case "msty-studio": return "Msty Studio"
         case "diffusionbee": return "DiffusionBee"
+        case "exo": return "EXO"
+        case "triton-cache": return "Triton Cache"
+        case "invokeai": return "InvokeAI"
         default: return appID
         }
     }
@@ -670,6 +676,52 @@ public struct AppDiscovery: Sendable {
             Location(".diffusionbee/downloads", .models, .localModels)
         ]
         return localData(id: "diffusionbee", name: "DiffusionBee", markers: locations, locations: locations, under: home)
+    }
+
+    private func exo(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Distributed Apple Silicon LLM cluster app (~/.exo/models, ~/.cache/exo, and $EXO_DEFAULT_MODELS_DIR).
+        // Strictly exclude ~/.config/exo and custom_model_cards.
+        let locations = [
+            Location(".exo/models", .models, .localModels),
+            Location(".cache/exo/exo_log", .logs, .diagnosticLog),
+            Location(".cache/exo", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        if let modelsDir = env.exoDefaultModelsURL() {
+            extra.append(ScanRoot(url: modelsDir, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "exo", name: "EXO", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func tritonCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Compiled GPU kernel cache for PyTorch/vLLM/SGLang (~/.triton/cache and $TRITON_CACHE_DIR).
+        let locations = [
+            Location(".triton/cache", .cache, .componentCache)
+        ]
+        let extra = env.tritonCacheURL().map {
+            [ScanRoot(url: $0, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR))]
+        } ?? []
+        return localData(id: "triton-cache", name: "Triton Cache", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func invokeAI(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Scope strictly to InvokeAI models and cache subdirectories (~/invokeai and $INVOKEAI_ROOT).
+        // Never touch outputs/ (user-generated images), databases/, or invokeai.yaml.
+        let locations = [
+            Location("invokeai/models", .models, .localModels),
+            Location("invokeai/cache", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        if let modelsDir = env.invokeAIModelsURL() {
+            extra.append(ScanRoot(url: modelsDir, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let cacheDir = env.invokeAICacheURL() {
+            extra.append(ScanRoot(url: cacheDir, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "invokeai", name: "InvokeAI", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
     }
 
     private func extraEnvironmentRoots(for ruleID: String, resolver: EnvironmentPathResolver) -> [ScanRoot] {

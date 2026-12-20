@@ -123,6 +123,12 @@ enum StorageTheme {
             adaptive(0x4F46E5, 0x818CF8)
         case "diffusionbee":
             adaptive(0xD97706, 0xFBBF24)
+        case "exo":
+            adaptive(0x0F766E, 0x2DD4BF)
+        case "triton-cache":
+            adaptive(0xB91C1C, 0xFB7185)
+        case "invokeai":
+            adaptive(0x6D28D9, 0xC4B5FD)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

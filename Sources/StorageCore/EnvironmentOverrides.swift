@@ -6,7 +6,7 @@ import Foundation
 /// `HF_XET_CACHE`, `HF_ASSETS_CACHE`, `LLAMA_CACHE`, `TORCH_HOME`, `UV_CACHE_DIR`,
 /// `PLAYWRIGHT_BROWSERS_PATH`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `CODEX_HOME`,
 /// `CLAUDE_CONFIG_DIR`, `QWEN_HOME`, `FASTEMBED_CACHE_PATH`, `OPENCLAW_STATE_DIR`,
-/// `MODELSCOPE_CACHE`, `MODELS_PATH`, `KAGGLEHUB_CACHE`, `VLLM_CACHE_ROOT`).
+/// `MODELSCOPE_CACHE`, `MODELS_PATH`, `KAGGLEHUB_CACHE`, `VLLM_CACHE_ROOT`, `EXO_DEFAULT_MODELS_DIR`, `TRITON_CACHE_DIR`, `INVOKEAI_ROOT`).
 ///
 /// Safety invariants:
 /// - Never follows symlinks (`lstat` checks `S_IFDIR` only; symlinks are rejected).
@@ -146,6 +146,22 @@ public struct EnvironmentPathResolver: Sendable {
 
     public func vllmCacheURL() -> URL? {
         resolveExistingDirectory(environment["VLLM_CACHE_ROOT"])
+    }
+
+    public func exoDefaultModelsURL() -> URL? {
+        resolveExistingDirectory(environment["EXO_DEFAULT_MODELS_DIR"])
+    }
+
+    public func tritonCacheURL() -> URL? {
+        resolveExistingDirectory(environment["TRITON_CACHE_DIR"])
+    }
+
+    public func invokeAIModelsURL() -> URL? {
+        resolveExistingDirectory(environment["INVOKEAI_ROOT"], subdirectory: "models")
+    }
+
+    public func invokeAICacheURL() -> URL? {
+        resolveExistingDirectory(environment["INVOKEAI_ROOT"], subdirectory: "cache")
     }
 
     public func resolveExistingDirectory(_ rawValue: String?, subdirectory: String? = nil) -> URL? {

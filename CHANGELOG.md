@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.64.0 (Build 67)
+
+- **EXO (`$EXO_DEFAULT_MODELS_DIR`), Triton Cache (`$TRITON_CACHE_DIR`) & InvokeAI (`$INVOKEAI_ROOT`) Coverage (macOS 51 → 54 Tools, Windows 38 → 40 Tools, 22 → 25 Official Env Overrides)**: Benchmarked `exo-explore/exo`, Triton compiled GPU kernel caching, and `invoke-ai/InvokeAI` layouts across macOS and Windows with strict user-output, database, and config isolation (`freedBytes: 0`):
+  - **EXO (`exo`, macOS)**: Tracks `~/.exo/models`, `~/.cache/exo`, and `~/.cache/exo/exo_log` plus official `EXO_DEFAULT_MODELS_DIR` override (`lstat` `S_IFDIR` symlink rejection), strictly excluding `~/.config/exo` and `custom_model_cards`.
+  - **Triton Cache (`triton-cache`, macOS + Windows)**: Tracks `~/.triton/cache` (and `%LOCALAPPDATA%\triton\cache` on Windows) plus official `TRITON_CACHE_DIR` override with symlink rejection on macOS and fixed-drive `OpenReparsePoint` on Windows.
+  - **InvokeAI (`invokeai`, macOS + Windows)**: Tracks `~/invokeai/{models,cache}` plus official `INVOKEAI_ROOT` override scoped strictly to `models` and `cache` subdirectories, never touching `outputs/`, `databases/`, or `invokeai.yaml`.
+- **Verification**: Expanded isolated Swift unit test suite to **366 tests** (+4 in `Tests/StorageCoreTests/ExoTritonInvokeAITests.swift`) and added Windows fixture assertions for `Triton Cache` (`TRITON_CACHE_DIR`) and `InvokeAI` (`INVOKEAI_ROOT`).
+
 ## 0.63.0 (Build 66)
 
 - **vLLM Cache (`$VLLM_CACHE_ROOT`), Msty Studio & DiffusionBee Coverage (macOS 48 → 51 Tools, Windows 36 → 38 Tools, 21 → 22 Official Env Overrides)**: Crossed the 50+ local AI tool milestone by benchmarking `vllm/docs/usage/security.md`, `tw93/Mole` (`mole.fit/tested-apps/msty-studio`), and DiffusionBee storage layouts across macOS and Windows with strict user-data and credential isolation (`freedBytes: 0`):

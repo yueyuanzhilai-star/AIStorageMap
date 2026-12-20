@@ -2118,6 +2118,9 @@ struct AppStorageGlyph: View {
         case "vllm-cache": "cpu.fill"
         case "msty-studio": "bubble.left.and.text.bubble.right.fill"
         case "diffusionbee": "wand.and.stars.inverse"
+        case "exo": "network"
+        case "triton-cache": "bolt.horizontal.circle.fill"
+        case "invokeai": "paintbrush.pointed.fill"
         default: "app"
         }
     }

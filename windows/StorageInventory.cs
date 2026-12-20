@@ -313,6 +313,16 @@ namespace StorageMap.Windows
                 @"AppData\Roaming\Msty\Cache",
                 @"AppData\Roaming\Msty\Code Cache\js",
                 @"AppData\Roaming\Msty\GPUCache"
+            }, new string[0], new string[0]),
+            // Compiled GPU kernel cache for PyTorch/vLLM/SGLang ($TRITON_CACHE_DIR supported).
+            new Rule("Triton Cache", new[] {
+                @".triton\cache",
+                @"AppData\Local\triton\cache"
+            }, new string[0], new string[0]),
+            // Scope to InvokeAI models and cache subdirectories ($INVOKEAI_ROOT); never touch outputs, databases, or invokeai.yaml.
+            new Rule("InvokeAI", new[] {
+                @"invokeai\models",
+                @"invokeai\cache"
             }, new string[0], new string[0])
         };
 
@@ -511,6 +521,15 @@ namespace StorageMap.Windows
             else if (string.Equals(appName, "vLLM Cache", StringComparison.Ordinal))
             {
                 AddResolvedEnvPath(results, GetEnvValue("VLLM_CACHE_ROOT", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "Triton Cache", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("TRITON_CACHE_DIR", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "InvokeAI", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("INVOKEAI_ROOT", overrides), "models", profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("INVOKEAI_ROOT", overrides), "cache", profileFullPath);
             }
             return results;
         }

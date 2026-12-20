@@ -374,6 +374,26 @@ try {
     $rMsty = $vmReport.Apps | Where-Object Name -eq 'Msty Studio'
     Assert-Equal $rMsty.Bytes 768 'Msty Studio should measure GPUCache and logs while excluding Local Storage and config.json.'
 
+        # Round 33: Triton Cache ($TRITON_CACHE_DIR) & InvokeAI ($INVOKEAI_ROOT scoped to models/cache)
+    $tiProfile = Join-Path $fixture 'triton-invoke-profile'
+    $tritonCustom = Join-Path $fixture 'custom-triton-cache'
+    $invokeCustom = Join-Path $fixture 'custom-invokeai-root'
+    Add-FixtureFile (Join-Path $tiProfile '.triton\cache\kernel.cubin') 1024
+    Add-FixtureFile (Join-Path $tritonCustom 'extra.ptx') 512
+    Add-FixtureFile (Join-Path $tiProfile 'invokeai\models\sdxl.safetensors') 2048
+    Add-FixtureFile (Join-Path $invokeCustom 'cache\tmp.bin') 256
+    Add-FixtureFile (Join-Path $invokeCustom 'outputs\render.png') 9999
+    Add-FixtureFile (Join-Path $invokeCustom 'databases\invokeai.db') 8888
+    $tiEnv = [Collections.Generic.Dictionary[string, string]]::new()
+    $tiEnv['TRITON_CACHE_DIR'] = $tritonCustom
+    $tiEnv['INVOKEAI_ROOT'] = $invokeCustom
+    $tiReport = [StorageMap.Windows.Scanner]::Scan($tiProfile, $cancellation, $tiEnv)
+    Assert-Equal $tiReport.Apps.Count 2 'Triton Cache and InvokeAI should be discovered on Windows.'
+    $rTriton = $tiReport.Apps | Where-Object Name -eq 'Triton Cache'
+    Assert-Equal $rTriton.Bytes 1536 'Triton Cache should combine .triton\cache and TRITON_CACHE_DIR.'
+    $rInvoke = $tiReport.Apps | Where-Object Name -eq 'InvokeAI'
+    Assert-Equal $rInvoke.Bytes 2304 'InvokeAI should measure models/cache while excluding outputs and databases.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {
