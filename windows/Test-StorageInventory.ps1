@@ -213,6 +213,34 @@ try {
     Assert-Equal $cloudComfy.CloudOnlyLogicalBytes 4096 'Cloud-only logical bytes should be captured from directory metadata without hydration.'
     Assert-Equal $cloudComfy.Coverage 'Complete' 'Skipped cloud-only placeholders must not degrade scan coverage to Partial.'
 
+    $emergingProfile = Join-Path $fixture 'emerging-ecosystem-profile'
+    $qwenCustom = Join-Path $fixture 'qwen-custom-home'
+    [void] [IO.Directory]::CreateDirectory($emergingProfile)
+    Add-FixtureFile (Join-Path $emergingProfile 'AppData\Roaming\Kiro\User\globalStorage\kiro.kiroagent\session.json') 512
+    Add-FixtureFile (Join-Path $emergingProfile 'AppData\Roaming\Kiro\logs\main.log') 128
+    Add-FixtureFile (Join-Path $emergingProfile '.aws\sso\cache\kiro-auth-token.json') 9999
+    Add-FixtureFile (Join-Path $emergingProfile '.cache\amp\logs\threads\T-1.log') 256
+    Add-FixtureFile (Join-Path $emergingProfile '.local\share\amp\threads\T-1.json') 144
+    Add-FixtureFile (Join-Path $emergingProfile '.local\share\amp\secrets.json') 8888
+    Add-FixtureFile (Join-Path $emergingProfile '.qwen\projects\p1\chat.jsonl') 300
+    Add-FixtureFile (Join-Path $emergingProfile '.qwen\.env') 7777
+    Add-FixtureFile (Join-Path $emergingProfile '.qwen\oauth_creds.json') 6666
+    Add-FixtureFile (Join-Path $emergingProfile 'AppData\Local\warp\Warp\data\warp.sqlite') 450
+    Add-FixtureFile (Join-Path $qwenCustom 'sessions\s1.jsonl') 200
+    Add-FixtureFile (Join-Path $qwenCustom 'oauth_creds.json') 5555
+    $qwenEnv = [Collections.Generic.Dictionary[string, string]]::new()
+    $qwenEnv['QWEN_HOME'] = $qwenCustom
+    $emergingReport = [StorageMap.Windows.Scanner]::Scan($emergingProfile, $cancellation, $qwenEnv)
+    Assert-Equal $emergingReport.Apps.Count 4 'Kiro, Amp, Qwen Code, and Warp should be discovered on Windows.'
+    $kiro = $emergingReport.Apps | Where-Object Name -eq 'Kiro'
+    Assert-Equal $kiro.Bytes 640 'Kiro should measure agent storage and logs while excluding AWS SSO auth token.'
+    $amp = $emergingReport.Apps | Where-Object Name -eq 'Amp'
+    Assert-Equal $amp.Bytes 400 'Amp should measure cache and threads while strictly excluding secrets.json.'
+    $qwen = $emergingReport.Apps | Where-Object Name -eq 'Qwen Code'
+    Assert-Equal $qwen.Bytes 500 'Qwen Code should measure default and QWEN_HOME subdirectories while strictly excluding .env and oauth_creds.json.'
+    $warp = $emergingReport.Apps | Where-Object Name -eq 'Warp'
+    Assert-Equal $warp.Bytes 450 'Warp local data should be measured on Windows.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

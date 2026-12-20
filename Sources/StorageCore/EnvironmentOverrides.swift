@@ -4,7 +4,8 @@ import Foundation
 /// Safe, 100% read-only resolver for official AI runtime environment variables
 /// (`OLLAMA_MODELS`, `HF_HOME`, `HF_HUB_CACHE`, `HUGGINGFACE_HUB_CACHE`, `HF_DATASETS_CACHE`,
 /// `HF_XET_CACHE`, `HF_ASSETS_CACHE`, `LLAMA_CACHE`, `TORCH_HOME`, `UV_CACHE_DIR`,
-/// `PLAYWRIGHT_BROWSERS_PATH`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`).
+/// `PLAYWRIGHT_BROWSERS_PATH`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `CODEX_HOME`,
+/// `CLAUDE_CONFIG_DIR`, `QWEN_HOME`).
 ///
 /// Safety invariants:
 /// - Never follows symlinks (`lstat` checks `S_IFDIR` only; symlinks are rejected).
@@ -12,6 +13,8 @@ import Foundation
 ///   and the user's raw home directory so a misconfigured variable can never broaden scan scope.
 /// - For `HF_HOME`, scopes strictly to `hub`, `datasets`, `xet`, and `assets` subdirectories so
 ///   `$HF_HOME/token` and `$HF_HOME/stored_tokens` are never scanned.
+/// - For `QWEN_HOME`, scopes strictly to `projects`, `sessions`, `logs`, `cache`, and `tmp`
+///   subdirectories so `$QWEN_HOME/.env`, `oauth_creds.json`, and `settings.json` are never scanned.
 public struct EnvironmentPathResolver: Sendable {
     private static let unsafeExactRoots: Set<String> = [
         "/", "/System", "/Library", "/Applications", "/Users", "/Volumes",
@@ -104,6 +107,10 @@ public struct EnvironmentPathResolver: Sendable {
 
     public func claudeConfigDirURL() -> URL? {
         resolveExistingDirectory(environment["CLAUDE_CONFIG_DIR"])
+    }
+
+    public func qwenHomeSubdirectoryURL(_ subdirectory: String) -> URL? {
+        resolveExistingDirectory(environment["QWEN_HOME"], subdirectory: subdirectory)
     }
 
     public func resolveExistingDirectory(_ rawValue: String?, subdirectory: String? = nil) -> URL? {

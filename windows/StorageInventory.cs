@@ -209,7 +209,26 @@ namespace StorageMap.Windows
             }, new[] { "threads" }, new string[0]),
             new Rule("Kilo Code", new[] { @"AppData\Roaming\Code\User\globalStorage\kilocode.kilo-code" },
                 new[] { "tasks", "checkpoints" }, new string[0]),
-            new Rule("PyTorch / Whisper Cache", new[] { @".cache\torch", @".cache\whisper" }, new string[0], new string[0])
+            new Rule("PyTorch / Whisper Cache", new[] { @".cache\torch", @".cache\whisper" }, new string[0], new string[0]),
+            // Strictly exclude ~/.aws/sso/cache/kiro-auth-token.json so AWS SSO credentials are never touched.
+            new Rule("Kiro", new[] {
+                @"AppData\Roaming\Kiro\User\globalStorage\kiro.kiroagent",
+                @"AppData\Roaming\Kiro\User\workspaceStorage",
+                @"AppData\Roaming\Kiro\logs",
+                @"AppData\Roaming\Kiro\Cache",
+                @"AppData\Roaming\Kiro\GPUCache",
+                @"AppData\Roaming\Kiro\Code Cache\js",
+                ".kiro"
+            }, new string[0], new string[0]),
+            // Strictly exclude raw .local\share\amp so secrets.json is never touched.
+            new Rule("Amp", new[] { @".cache\amp", @".cache\amp-desktop-updater", @".local\share\amp\threads" },
+                new string[0], new string[0]),
+            // Strictly exclude raw .qwen so .env, oauth_creds.json, and settings.json are never touched.
+            new Rule("Qwen Code", new[] {
+                @".qwen\projects", @".qwen\sessions", @".qwen\logs", @".qwen\cache", @".qwen\tmp"
+            }, new string[0], new string[0]),
+            new Rule("Warp", new[] { @"AppData\Local\warp\Warp\data", @"AppData\Local\warp\Warp\logs" },
+                new string[0], new string[0])
         };
 
         public static InventoryReport Scan(string profilePath, CancellationToken cancellation)
@@ -361,6 +380,18 @@ namespace StorageMap.Windows
             else if (string.Equals(appName, "Claude Code", StringComparison.Ordinal))
             {
                 AddResolvedEnvPath(results, GetEnvValue("CLAUDE_CONFIG_DIR", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "Qwen Code", StringComparison.Ordinal))
+            {
+                string qwenHome = GetEnvValue("QWEN_HOME", overrides);
+                if (qwenHome != null)
+                {
+                    AddResolvedEnvPath(results, qwenHome, "projects", profileFullPath);
+                    AddResolvedEnvPath(results, qwenHome, "sessions", profileFullPath);
+                    AddResolvedEnvPath(results, qwenHome, "logs", profileFullPath);
+                    AddResolvedEnvPath(results, qwenHome, "cache", profileFullPath);
+                    AddResolvedEnvPath(results, qwenHome, "tmp", profileFullPath);
+                }
             }
             return results;
         }

@@ -69,7 +69,9 @@ public struct AppDiscovery: Sendable {
             comfyUIDesktop(under: home),
             janLocalAI(under: home),
             kiloCodeAgent(under: home),
-            pytorchWhisperCache(under: home, env: env)
+            pytorchWhisperCache(under: home, env: env),
+            ampAgent(under: home),
+            qwenCodeAgent(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -96,6 +98,8 @@ public struct AppDiscovery: Sendable {
         case "jan": return "Jan"
         case "kilo-code": return "Kilo Code"
         case "pytorch-cache": return "PyTorch / Whisper Cache"
+        case "amp": return "Amp"
+        case "qwen-code": return "Qwen Code"
         default: return appID
         }
     }
@@ -345,6 +349,41 @@ public struct AppDiscovery: Sendable {
         ]
         let extra = env.torchHomeURL().map { [ScanRoot(url: $0, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR))] } ?? []
         return localData(id: "pytorch-cache", name: "PyTorch / Whisper Cache", markers: locations, locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func ampAgent(under home: URL) -> ScanTarget? {
+        // Strictly exclude raw ~/.local/share/amp so ~/.local/share/amp/secrets.json is never touched.
+        let locations = [
+            Location(".local/share/amp/threads", .sessions, .workHistory),
+            Location(".cache/amp", .cache, .componentCache),
+            Location(".cache/amp-desktop-updater", .cache, .temporary)
+        ]
+        return localData(id: "amp", name: "Amp", markers: locations, locations: locations, under: home)
+    }
+
+    private func qwenCodeAgent(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Strictly scope to known subdirectories so ~/.qwen/.env, oauth_creds.json, and settings.json are never touched.
+        let locations = [
+            Location(".qwen/projects", .sessions, .workHistory),
+            Location(".qwen/sessions", .sessions, .workHistory),
+            Location(".qwen/logs", .logs, .diagnosticLog),
+            Location(".qwen/cache", .cache, .componentCache),
+            Location(".qwen/tmp", .cache, .temporary)
+        ]
+        var extra: [ScanRoot] = []
+        let envSpecs: [(String, StorageCategory, StorageRole)] = [
+            ("projects", .sessions, .workHistory),
+            ("sessions", .sessions, .workHistory),
+            ("logs", .logs, .diagnosticLog),
+            ("cache", .cache, .componentCache),
+            ("tmp", .cache, .temporary)
+        ]
+        for (subdir, category, role) in envSpecs {
+            if let url = env.qwenHomeSubdirectoryURL(subdir) {
+                extra.append(ScanRoot(url: url, category: category, role: role, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+            }
+        }
+        return localData(id: "qwen-code", name: "Qwen Code", markers: locations, locations: locations, extraRoots: extra, under: home)
     }
 
     private func extraEnvironmentRoots(for ruleID: String, resolver: EnvironmentPathResolver) -> [ScanRoot] {
@@ -802,6 +841,50 @@ public struct AppDiscovery: Sendable {
                 Location("Library/Application Support/Zed", .appData, .appState),
                 Location("Library/Caches/Zed", .cache, .systemCache),
                 Location("Library/Logs/Zed", .logs, .diagnosticLog)
+            ]
+        ),
+        Rule(
+            id: "kiro-ide",
+            name: "Kiro",
+            bundleID: "dev.kiro.desktop",
+            bundleNames: ["Kiro.app"],
+            dataMarkers: [
+                "Library/Application Support/Kiro/User/globalStorage/kiro.kiroagent",
+                "Library/Application Support/Kiro/User/workspaceStorage",
+                ".kiro"
+            ],
+            leftoverRoots: [
+                "Library/Application Support/Kiro/Cache",
+                "Library/Application Support/Kiro/GPUCache",
+                "Library/Application Support/Kiro/Code Cache/js",
+                "Library/Application Support/Kiro/logs"
+            ],
+            // Strictly exclude ~/.aws/sso/cache/kiro-auth-token.json so AWS SSO credentials are never touched.
+            locations: [
+                Location("Library/Application Support/Kiro/User/globalStorage/kiro.kiroagent", .sessions, .workHistory),
+                Location("Library/Application Support/Kiro/User/History", .sessions, .workHistory),
+                Location("Library/Application Support/Kiro/User/workspaceStorage", .appData, .appState),
+                Location("Library/Application Support/Kiro/Cache", .cache, .webResponseCache),
+                Location("Library/Application Support/Kiro/GPUCache", .cache, .componentCache),
+                Location("Library/Application Support/Kiro/Code Cache/js", .cache, .componentCache),
+                Location("Library/Application Support/Kiro/CachedData", .cache, .componentCache),
+                Location("Library/Application Support/Kiro/DawnGraphiteCache", .cache, .componentCache),
+                Location("Library/Application Support/Kiro/DawnWebGPUCache", .cache, .componentCache),
+                Location("Library/Application Support/Kiro/logs", .logs, .diagnosticLog),
+                Location(".kiro", .appData, .appState)
+            ]
+        ),
+        Rule(
+            id: "warp",
+            name: "Warp",
+            bundleID: "dev.warp.Warp-Stable",
+            bundleNames: ["Warp.app"],
+            dataMarkers: ["Library/Application Support/dev.warp.Warp-Stable"],
+            leftoverRoots: ["Library/Caches/dev.warp.Warp-Stable", "Library/Logs/warp.log"],
+            locations: [
+                Location("Library/Application Support/dev.warp.Warp-Stable", .appData, .appState),
+                Location("Library/Caches/dev.warp.Warp-Stable", .cache, .systemCache),
+                Location("Library/Logs/warp.log", .logs, .diagnosticLog, kind: .file)
             ]
         )
     ]

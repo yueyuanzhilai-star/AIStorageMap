@@ -2097,6 +2097,10 @@ struct AppStorageGlyph: View {
         case "jan": "bubble.left.and.text.bubble.right"
         case "kilo-code": "curlybraces"
         case "pytorch-cache": "flame"
+        case "kiro-ide": "sparkles.square.filled.on.square"
+        case "amp": "waveform.path.ecg"
+        case "qwen-code": "chevron.left.slash.chevron.right"
+        case "warp": "terminal.fill"
         default: "app"
         }
     }

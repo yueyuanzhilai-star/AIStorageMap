@@ -81,6 +81,14 @@ enum StorageTheme {
             adaptive(0xC2410C, 0xFDBA74)
         case "pytorch-cache":
             adaptive(0xB91C1C, 0xFCA5A5)
+        case "kiro-ide":
+            adaptive(0x6D28D9, 0xC4B5FD)
+        case "amp":
+            adaptive(0xBE123C, 0xFDA4AF)
+        case "qwen-code":
+            adaptive(0x4338CA, 0xA5B4FC)
+        case "warp":
+            adaptive(0x0369A1, 0x7DD3FC)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }
