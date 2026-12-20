@@ -82,7 +82,10 @@ public struct AppDiscovery: Sendable {
             anythingLLMDesktop(under: home),
             cherryStudio(under: home),
             macWhisper(under: home),
-            gpt4All(under: home)
+            gpt4All(under: home),
+            pinokio(under: home),
+            kaggleHubCache(under: home, env: env),
+            superwhisper(under: home)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -122,6 +125,9 @@ public struct AppDiscovery: Sendable {
         case "cherry-studio": return "Cherry Studio"
         case "macwhisper": return "MacWhisper"
         case "gpt4all": return "GPT4All"
+        case "pinokio": return "Pinokio"
+        case "kagglehub-cache": return "KaggleHub Cache"
+        case "superwhisper": return "Superwhisper"
         default: return appID
         }
     }
@@ -570,6 +576,51 @@ public struct AppDiscovery: Sendable {
             Location(".cache/gpt4all", .models, .localModels)
         ]
         return localData(id: "gpt4all", name: "GPT4All", markers: locations, locations: locations, under: home)
+    }
+
+    private func pinokio(under home: URL) -> ScanTarget? {
+        // Scope to Pinokio AI home directories (api, bin, cache, drive, logs) and rebuildable Electron caches;
+        // strictly exclude Application Support/Pinokio Local Storage, IndexedDB, Preferences, and config.json.
+        let support = "Library/Application Support/Pinokio"
+        let locations = [
+            Location("pinokio/drive", .models, .localModels),
+            Location("pinokio/api", .appData, .appState),
+            Location("pinokio/bin", .environment, .runtime),
+            Location("pinokio/cache", .cache, .componentCache),
+            Location("pinokio/logs", .logs, .diagnosticLog),
+            Location(support + "/Cache", .cache, .webResponseCache),
+            Location(support + "/Code Cache", .cache, .componentCache),
+            Location(support + "/GPUCache", .cache, .componentCache),
+            Location(support + "/DawnGraphiteCache", .cache, .componentCache),
+            Location(support + "/DawnWebGPUCache", .cache, .componentCache)
+        ]
+        return localData(id: "pinokio", name: "Pinokio", markers: locations, locations: locations, under: home)
+    }
+
+    private func kaggleHubCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Local KaggleHub model and dataset cache (~/.cache/kagglehub and $KAGGLEHUB_CACHE).
+        // Strictly never touches ~/.kaggle/kaggle.json API credentials.
+        let locations = [
+            Location(".cache/kagglehub", .models, .localModels)
+        ]
+        let extra = env.kaggleHubCacheURL().map {
+            [ScanRoot(url: $0, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR))]
+        } ?? []
+        return localData(id: "kagglehub-cache", name: "KaggleHub Cache", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func superwhisper(under home: URL) -> ScanTarget? {
+        // Scope strictly to Superwhisper transcription models, recordings, and system cache (current & legacy paths);
+        // never touch settings/ (vocabulary/replacements), modes/, or Preferences.
+        let locations = [
+            Location("superwhisper/models", .models, .localModels),
+            Location("superwhisper/recordings", .sessions, .workHistory),
+            Location("Documents/superwhisper/models", .models, .localModels),
+            Location("Documents/superwhisper/recordings", .sessions, .workHistory),
+            Location("Library/Caches/com.superduper.superwhisper", .cache, .systemCache)
+        ]
+        return localData(id: "superwhisper", name: "Superwhisper", markers: locations, locations: locations, under: home)
     }
 
     private func extraEnvironmentRoots(for ruleID: String, resolver: EnvironmentPathResolver) -> [ScanRoot] {

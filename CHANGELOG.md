@@ -2,6 +2,15 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.62.0 (Build 65)
+
+- **CI Root-Cause Fix (`Tests/StorageCoreTests/CloudDatalessTests.swift`)**: Replaced hardcoded `"0.56.0"` assertion in `testHeadlessDiagnosticsCloudOnlyReporting` with `HeadlessReportFormatter.toolVersion`, restoring green GitHub Actions `macos-verify` runs without version-bump drift.
+- **Pinokio, KaggleHub (`$KAGGLEHUB_CACHE`) & Superwhisper Coverage (macOS 45 → 48 Tools, Windows 34 → 36 Tools, 20 → 21 Official Env Overrides)**: Benchmarked high-impact local AI workspace, dataset/model cache, and offline speech-to-text storage layouts (`6Morpheus6/pinokio-wiki`, Pinokio Disk Saver docs, `Kaggle/kagglehub`, and Superwhisper diagnostics/backup docs) across macOS and Windows with strict credential and settings isolation (`freedBytes: 0`):
+  - **Pinokio (`pinokio`)**: Tracks `~/pinokio/{drive,api,bin,cache,logs}` (models, installed apps, Miniconda/git runtimes, pip/HF/Gradio caches, logs) plus rebuildable Electron caches (`Cache`, `Code Cache`, `GPUCache`, `DawnGraphiteCache`, `DawnWebGPUCache`) under `~/Library/Application Support/Pinokio` (macOS) and `%APPDATA%\Pinokio` (Windows), strictly excluding `Local Storage`, `IndexedDB`, `Preferences`, and `config.json`.
+  - **KaggleHub Cache (`kagglehub-cache`)**: Tracks `~/.cache/kagglehub` on macOS and Windows plus official `KAGGLEHUB_CACHE` environment variable override (`EnvironmentPathResolver.kaggleHubCacheURL()` with strict `lstat` `S_IFDIR` symlink rejection on macOS and fixed-drive `OpenReparsePoint` on Windows), strictly excluding `~/.kaggle/kaggle.json` API credentials.
+  - **Superwhisper (`superwhisper`, macOS)**: Tracks current (`~/superwhisper/{models,recordings}`) and legacy (`~/Documents/superwhisper/{models,recordings}`) transcription models & audio recordings (**Keep**) plus `~/Library/Caches/com.superduper.superwhisper`, strictly excluding `settings/` (vocabulary/replacements), `modes/`, and `Preferences`.
+- **48-Tool History, Adaptive UI Tokens & Isolated Tests**: Expanded `StorageHistory.supportedIDs` to all 48 built-in macOS tools, added adaptive light/dark tints (`StorageMapDesign.swift`) and SF Symbols (`StorageScreens.swift`), added `Tests/StorageCoreTests/PinokioKaggleSuperwhisperTests.swift` (4 isolated tests → `358` total isolated tests; `754` verified strings × 9 locales), and added Windows fixture assertions to `windows/Test-StorageInventory.ps1`.
+
 ## 0.61.0 (Build 64)
 
 - **Cherry Studio, MacWhisper, GPT4All & `XDG_CACHE_HOME/whisper` Coverage (macOS 42 → 45 Tools, Windows 32 → 34 Tools)**: Benchmarked `tw93/Mole` tested-app teardowns (`Cherry Studio`, `MacWhisper`), `CherryHQ/cherry-studio`, `nomic-ai/gpt4all`, and `openai/whisper` official storage layouts to close local desktop AI client, offline speech-to-text, and custom XDG Whisper cache blind spots with strict credential and plaintext isolation (`freedBytes: 0`):

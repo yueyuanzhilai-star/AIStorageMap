@@ -335,6 +335,27 @@ try {
     $rWhisper = $speechReport.Apps | Where-Object Name -eq 'PyTorch / Whisper Cache'
     Assert-Equal $rWhisper.Bytes 2048 'PyTorch / Whisper Cache should resolve XDG_CACHE_HOME\whisper on Windows.'
 
+    $pinokioKaggleProfile = Join-Path $fixture 'pinokio-kaggle-profile'
+    $kaggleCustom = Join-Path $fixture 'kagglehub-custom-cache'
+    [void] [IO.Directory]::CreateDirectory($pinokioKaggleProfile)
+    Add-FixtureFile (Join-Path $pinokioKaggleProfile 'pinokio\drive\models\flux.safetensors') 4096
+    Add-FixtureFile (Join-Path $pinokioKaggleProfile 'pinokio\api\app1\weights.bin') 1024
+    Add-FixtureFile (Join-Path $pinokioKaggleProfile 'pinokio\cache\Pip_Cache\pkg.whl') 512
+    Add-FixtureFile (Join-Path $pinokioKaggleProfile 'AppData\Roaming\Pinokio\GPUCache\shader.bin') 256
+    Add-FixtureFile (Join-Path $pinokioKaggleProfile 'AppData\Roaming\Pinokio\Local Storage\leveldb\000001.ldb') 9999
+    Add-FixtureFile (Join-Path $pinokioKaggleProfile 'AppData\Roaming\Pinokio\config.json') 8888
+    Add-FixtureFile (Join-Path $pinokioKaggleProfile '.cache\kagglehub\models\gemma\model.safetensors') 2048
+    Add-FixtureFile (Join-Path $pinokioKaggleProfile '.kaggle\kaggle.json') 7777
+    Add-FixtureFile (Join-Path $kaggleCustom 'datasets\demo\data.parquet') 1024
+    $pkEnv = [Collections.Generic.Dictionary[string, string]]::new()
+    $pkEnv['KAGGLEHUB_CACHE'] = $kaggleCustom
+    $pkReport = [StorageMap.Windows.Scanner]::Scan($pinokioKaggleProfile, $cancellation, $pkEnv)
+    Assert-Equal $pkReport.Apps.Count 2 'Pinokio and KaggleHub Cache should be discovered on Windows.'
+    $rPinokio = $pkReport.Apps | Where-Object Name -eq 'Pinokio'
+    Assert-Equal $rPinokio.Bytes 5888 'Pinokio should measure drive/api/cache/GPUCache while excluding Local Storage and config.json.'
+    $rKaggle = $pkReport.Apps | Where-Object Name -eq 'KaggleHub Cache'
+    Assert-Equal $rKaggle.Bytes 3072 'KaggleHub Cache should combine .cache\kagglehub and KAGGLEHUB_CACHE while excluding .kaggle\kaggle.json.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

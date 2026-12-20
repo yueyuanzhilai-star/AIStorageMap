@@ -111,6 +111,12 @@ enum StorageTheme {
             adaptive(0x2563EB, 0x60A5FA)
         case "gpt4all":
             adaptive(0x16A34A, 0x4ADE80)
+        case "pinokio":
+            adaptive(0xEA580C, 0xFB923C)
+        case "kagglehub-cache":
+            adaptive(0x0284C7, 0x38BDF8)
+        case "superwhisper":
+            adaptive(0x7C3AED, 0xA78BFA)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

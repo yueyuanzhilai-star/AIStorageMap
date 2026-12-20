@@ -67,9 +67,10 @@ final class SnapshotDiffTests: XCTestCase {
             "kiro-ide", "amp", "qwen-code", "warp", "claude-mem", "embedding-cache",
             "omlx", "openclaw", "modelscope-cache",
             "draw-things", "docker-models", "anythingllm",
-            "cherry-studio", "macwhisper", "gpt4all"
+            "cherry-studio", "macwhisper", "gpt4all",
+            "pinokio", "kagglehub-cache", "superwhisper"
         ]
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 45)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 48)
         XCTAssertEqual(StorageHistory.supportedIDs, expected)
     }
 

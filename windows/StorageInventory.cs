@@ -279,6 +279,23 @@ namespace StorageMap.Windows
             new Rule("GPT4All", new[] {
                 @"AppData\Local\nomic.ai\GPT4All",
                 @".cache\gpt4all"
+            }, new string[0], new string[0]),
+            // Scope to Pinokio AI home directories and rebuildable Electron caches; exclude Local Storage, IndexedDB, and config.json.
+            new Rule("Pinokio", new[] {
+                @"pinokio\drive",
+                @"pinokio\api",
+                @"pinokio\bin",
+                @"pinokio\cache",
+                @"pinokio\logs",
+                @"AppData\Roaming\Pinokio\Cache",
+                @"AppData\Roaming\Pinokio\Code Cache\js",
+                @"AppData\Roaming\Pinokio\GPUCache",
+                @"AppData\Roaming\Pinokio\DawnGraphiteCache",
+                @"AppData\Roaming\Pinokio\DawnWebGPUCache"
+            }, new string[0], new string[0]),
+            // Local KaggleHub model and dataset cache (never touches .kaggle\kaggle.json API credentials).
+            new Rule("KaggleHub Cache", new[] {
+                @".cache\kagglehub"
             }, new string[0], new string[0])
         };
 
@@ -469,6 +486,10 @@ namespace StorageMap.Windows
             else if (string.Equals(appName, "Docker Model Runner", StringComparison.Ordinal))
             {
                 AddResolvedEnvPath(results, GetEnvValue("MODELS_PATH", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "KaggleHub Cache", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("KAGGLEHUB_CACHE", overrides), null, profileFullPath);
             }
             return results;
         }

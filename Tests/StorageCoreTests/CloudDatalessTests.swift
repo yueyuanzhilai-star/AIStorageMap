@@ -108,7 +108,7 @@ final class CloudDatalessTests: XCTestCase {
 
         let jsonOptions = HeadlessCLIOptions(format: .json)
         let payload = HeadlessReportFormatter.buildPayload(from: report, options: jsonOptions)
-        XCTAssertEqual(payload.toolVersion, "0.56.0")
+        XCTAssertEqual(payload.toolVersion, HeadlessReportFormatter.toolVersion)
         XCTAssertEqual(payload.summary.freedBytes, 0)
         XCTAssertEqual(payload.summary.cloudOnlyFileCount, 2)
         XCTAssertEqual(payload.summary.cloudOnlyLogicalBytes, 8_589_934_592)

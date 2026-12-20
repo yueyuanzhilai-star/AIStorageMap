@@ -2112,6 +2112,9 @@ struct AppStorageGlyph: View {
         case "cherry-studio": "sparkles.rectangle.stack.fill"
         case "macwhisper": "waveform.badge.mic"
         case "gpt4all": "text.bubble.fill"
+        case "pinokio": "pin.square.fill"
+        case "kagglehub-cache": "square.grid.3x3.topleft.filled"
+        case "superwhisper": "waveform.circle.fill"
         default: "app"
         }
     }

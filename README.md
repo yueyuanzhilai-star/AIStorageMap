@@ -70,6 +70,9 @@ Modern AI workflows silently accumulate tens of gigabytes across Electron/Chromi
 | **Cherry Studio** | Scoped `CherryStudio/Data/Files`, rebuildable Electron/WebGPU caches, `Library/Logs/CherryStudio`, & hidden `~/.cherrystudio` runtimes (strictly excludes `Local Storage`, `IndexedDB`, `Preferences`, & `config.json`) | Read-only `AppData\Roaming\CherryStudio\{Data\Files,Cache,Code Cache,GPUCache,DawnGraphiteCache,DawnWebGPUCache,blob_storage,Crashpad,logs}` & `.cherrystudio` (excludes `Local Storage` & `config.json`) | `Data/Files` & runtimes **Keep**; caches/logs **Needs Verification** |
 | **MacWhisper** | Direct & App Store sandboxed `MacWhisper/models` + `Caches/com.goodsnooze.MacWhisper` (strictly excludes settings, `Preferences`, & saved transcripts) | — | Models **Keep**; caches **Needs Verification** |
 | **GPT4All** | `Library/Application Support/nomic.ai/GPT4All` & Python `~/.cache/gpt4all` local GGUF models (zero credentials) | Read-only `AppData\Local\nomic.ai\GPT4All` & `.cache\gpt4all` | Local GGUF models **Keep** (read-only) |
+| **Pinokio** | `~/pinokio/{drive,api,bin,cache,logs}` & rebuildable `Application Support/Pinokio` Electron caches (strictly excludes `Local Storage`, `IndexedDB`, `Preferences`, & `config.json`) | Read-only `pinokio\{drive,api,bin,cache,logs}` & `AppData\Roaming\Pinokio` caches (excludes `Local Storage` & `config.json`) | `drive`/`api`/`bin` **Keep**; caches/logs **Needs Verification** |
+| **KaggleHub Cache** (`KAGGLEHUB_CACHE`) | `~/.cache/kagglehub` + `KAGGLEHUB_CACHE` override (strictly excludes `~/.kaggle/kaggle.json` API credentials) | Read-only `.cache\kagglehub` + `KAGGLEHUB_CACHE` override (excludes `.kaggle\kaggle.json`) | Local models & datasets **Keep** (read-only) |
+| **Superwhisper** | Current (`~/superwhisper/{models,recordings}`) & legacy (`~/Documents/superwhisper/{models,recordings}`) + `Caches/com.superduper.superwhisper` (strictly excludes `settings/`, `modes/`, & `Preferences`) | — | Models & recordings **Keep**; cache **Needs Verification** |
 
 ## Interactive Storage Map & Sanitized Demo Mode
 
@@ -78,7 +81,7 @@ Modern AI workflows silently accumulate tens of gigabytes across Electron/Chromi
 - **Cleanup Practice Lab**: Generates isolated synthetic cache fixtures in a temporary directory so you can test preview, staging, and restoration without touching any real app directory.
 - **Project-Level AI Footprint & Linked Git Worktrees**: Select a project folder to inspect build artifacts, dependencies, `.git` weight, associated Codex / Gemini CLI session disk usage, and all parallel linked git worktrees attached to `<project>/.git/worktrees/*` (both repo-local `.claude/worktrees` / `.worktrees` and external Codex / Cursor / Conductor / Windsurf worktrees, with duplicated build/deps bloat and push-safety shields).
 - **External Drive Archive & Export Transfer**: Copy verified session groups or batch-transfer up to 32 `ZIP` / uncompressed POSIX `ustar` `TAR` exports to external APFS, HFS+, or exFAT volumes (using single-file `.asmarchive` packages on exFAT) with digest verification before staging or releasing local originals.
-- **Local Storage Trends, Snapshot Diff (`--diff`) & Menu Bar Monitor**: Stores at most one path-free daily summary locally across all 45 AI/MCP tools (up to 365 days), compares any two saved snapshots to rank biggest growers, added/removed tools, and daily growth rate (in both SwiftUI **Storage Trends** and headless CLI `--diff`), and offers optional menu bar free-space display with opt-in growth alerts.
+- **Local Storage Trends, Snapshot Diff (`--diff`) & Menu Bar Monitor**: Stores at most one path-free daily summary locally across all 48 AI/MCP tools (up to 365 days), compares any two saved snapshots to rank biggest growers, added/removed tools, and daily growth rate (in both SwiftUI **Storage Trends** and headless CLI `--diff`), and offers optional menu bar free-space display with opt-in growth alerts.
 - **Privacy-Graded Reports**: Export **Standard** (omits raw file paths) or **Anonymized** (also omits app names, versions, and app-specific hints) local text reports.
 - **Activity-Aware Data Age Stratification (`max(mtime, atime)` `<7d` / `7–30d` / `30–90d` / `>90d`)**: Groups allocated disk blocks by latest file activity (`max(mtime, atime)`) directly during the existing `fstatat` pass (zero extra syscalls) across the Overview strip, App Detail card, and `--json` / `--markdown` CLI output. Automatically distinguishes write-once immutable model weights (`30d+ On Disk` with APFS lazy-`atime` note) from rolling caches (`30d+ Inactive`) without ever changing protection rules.
 - **Desktop Model Layer Inspector (`Ollama` & `Hugging Face Hub`)**: Surfaces shared layers, zero-ref orphaned blobs, interrupted downloads, and detached-snapshot exclusive bytes right inside the macOS App Detail view with one-click copyable official CLI guidance (`ollama list`, `huggingface-cli scan-cache` / `delete-cache`) and `0 B freed · Read-only` accounting.
@@ -112,7 +115,7 @@ open "dist/AI Storage Map.app" --args --demo
 Both `storage-map-check` and the bundled `AIStorageMap` binary support zero-dependency headless reporting (`--json`, `--markdown`, `--model-layers`, `--diff`, `--largest-files`, `--duplicates`, `--tm-audit`, `--worktrees`, `--runtime-versions`, `--max-gb`, `--max-previewable-gb`, `--anonymize`, `--include-paths`, `--app`, `--top`) for terminal pipelines and local coding agents (see [`llms.txt`](llms.txt)):
 
 ```bash
-# Run all 354 isolated unit tests
+# Run all 358 isolated unit tests
 swift test
 
 # Start the built-in 100% read-only MCP stdio server for coding agents (see llms.txt for mcpServers config)
@@ -165,7 +168,7 @@ See [windows/README.md](windows/README.md) for isolated NTFS test suites.
 - `Sources/StorageMapApp/` — Native SwiftUI/AppKit macOS desktop interface
 - `Sources/StorageMapCheck/` — Read-only CLI summary executable
 - `Resources/` — `Info.plist`, vector-generated `AppIcon.icns`, and 9 `.lproj` localization tables
-- `Tests/StorageCoreTests/` — 354 isolated unit tests
+- `Tests/StorageCoreTests/` — 358 isolated unit tests
 - `llms.txt` — Read-only headless CLI reference for Claude Code, Codex, Cursor, and Gemini CLI agents
 - `windows/` — Native C# / WinForms client and isolated NTFS transaction tests
 - `scripts/` — Build, localization audit, synthetic storage benchmark, notarized packaging, and clean open-source snapshot export scripts
