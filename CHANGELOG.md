@@ -2,6 +2,18 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.53.0 (Build 56)
+
+- **Read-Only AI Agent Runtime Staging, Old CLI Auto-Updater Versions & Crashpad Bloat Audit (`--runtime-versions` · `Sources/StorageCore/RuntimeVersionAudit.swift`, `HeadlessDiagnostics.swift`)**: Benchmarked real-world multi-gigabyte disk-bloat incidents in modern coding-agent auto-updaters (`openai/codex#65888`, `openai/codex#61570`, `openai/codex#51361`, `openai/codex#28673`, `anthropics/claude-code#43583`, `#48311`, `#108657`, `claude-code-gc`, and `tw93/Mole-App` v1.16.0):
+  - **Zero-Dependency Darwin POSIX & `libproc` Auditor**: Audits `~/.local/share/claude/versions/*` (resolving `~/.local/bin/claude` via `readlink`), `~/.claude/remote/ccd-cli/*`, `~/.codex/computer-use/.refresh-*` (plus `$CODEX_HOME/computer-use/.refresh-*`), and `~/.cache/codex-runtimes/*` using bounded `lstat` / `openat(O_NOFOLLOW)` / `fstatat(AT_SYMLINK_NOFOLLOW)` and native `proc_listallpids` + `proc_pidpath` (zero subprocesses, `freedBytes: 0`).
+  - **Four-Layer Active Protection Shield**: Automatically shields the active symlink target (`active_symlink`), any version or staging directory executing in a live process (`in_use`), the newest semver/mtime version per container (`latest_version`), and staging directories updated within the 24-hour grace window (`recent_staging`). Older unused artifacts are classified as `stale_version` or `staging_leftover` with non-destructive `ls -ldh` inspection commands (never emitting `rm -rf`; stripped when protected or under `--anonymize`).
+  - **Headless CLI Parity**: Wired `--runtime-versions` into `AIStorageMap` and `storage-map-check` across `--json`, `--markdown`, `--text`, `--demo`, and zero-PII `--anonymize`.
+- **Dual-Platform Codex & Claude Code Discovery Parity (`Sources/StorageCore/AppDiscovery.swift`, `EnvironmentOverrides.swift`, `windows/StorageInventory.cs`, `windows/Test-StorageInventory.ps1`)**:
+  - Added `CODEX_HOME` and `CLAUDE_CONFIG_DIR` environment variable overrides on both macOS and Windows.
+  - Added macOS discovery for `~/.codex/computer-use`, `~/.cache/codex-runtimes`, `~/Library/Application Support/Codex/Crashpad`, `~/.local/share/claude/versions`, `~/.claude/remote/ccd-cli`, `~/.claude/debug`, and `~/.claude/shell-snapshots`.
+  - Added Windows discovery for `%LOCALAPPDATA%\OpenAI\Codex\runtimes`, `%LOCALAPPDATA%\OpenAI\Codex\Crashpad`, `.cache\codex-runtimes`, and `.local\share\claude\versions`, plus 4 new fixture assertions in `windows/Test-StorageInventory.ps1`.
+- **Unit Tests**: Added `Tests/StorageCoreTests/RuntimeVersionAuditTests.swift` (4 isolated unit tests covering symlink/process/latest/24h-grace shields, stale/staging classification, zero-`rm -rf` invariants, `--anonymize` masking, and CLI `--demo --runtime-versions` parity → `321` total isolated tests; `733` verified strings × 9 locales).
+
 ## 0.52.0 (Build 55)
 
 - **Zero-Subprocess Uncommitted Changes (`DIRC` Index), Local `.env` Secret Guard & Live In-Use Orphan Protection (`Sources/StorageCore/WorktreeAudit.swift`, `HeadlessDiagnostics.swift`, `Sources/StorageMapApp/WorktreeAuditCard.swift`, `ProjectStorageView.swift`)**: Directly addressed community feedback on why idle-day thresholds alone can delete uncommitted work or active orphaned worktrees without running `git` or `lsof`:

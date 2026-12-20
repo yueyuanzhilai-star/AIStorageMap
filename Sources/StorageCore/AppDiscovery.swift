@@ -53,7 +53,7 @@ public struct AppDiscovery: Sendable {
                               roots: mergeRoots(roots(for: locations, under: home), extra: envRoots))
         }
         let localTools = [
-            claudeCode(under: home),
+            claudeCode(under: home, env: env),
             geminiCLI(under: home),
             geminiChromeWeb(under: home),
             continueAssistant(under: home),
@@ -100,17 +100,24 @@ public struct AppDiscovery: Sendable {
         }
     }
 
-    private func claudeCode(under home: URL) -> ScanTarget? {
+    private func claudeCode(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
         let locations = [
             Location(".claude/projects", .sessions, .workHistory),
             Location(".claude/file-history", .sessions, .workHistory),
             Location(".claude/history.jsonl", .sessions, .workHistory, kind: .file),
             Location(".claude/settings.json", .appData, .appState, kind: .file),
-            Location(".claude/plugins", .appData, .appState)
+            Location(".claude/plugins", .appData, .appState),
+            Location(".claude/remote/ccd-cli", .environment, .runtime),
+            Location(".claude/debug", .logs, .diagnosticLog),
+            Location(".claude/shell-snapshots", .cache, .temporary),
+            Location(".local/share/claude/versions", .environment, .runtime)
         ]
         let state = Location(".claude", .appData, .appState)
+        let extra = env.claudeConfigDirURL().map {
+            [ScanRoot(url: $0, category: .appData, role: .appState, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR))]
+        } ?? []
         return localData(id: "claude-code", name: L10n.text("Claude Code"), markers: locations,
-                         locations: locations + [state], under: home)
+                         locations: locations + [state], extraRoots: extra, under: home)
     }
 
     private func geminiCLI(under home: URL) -> ScanTarget? {
@@ -342,6 +349,10 @@ public struct AppDiscovery: Sendable {
 
     private func extraEnvironmentRoots(for ruleID: String, resolver: EnvironmentPathResolver) -> [ScanRoot] {
         switch ruleID {
+        case "openai-codex":
+            return resolver.codexHomeURL().map {
+                [ScanRoot(url: $0, category: .appData, role: .appState, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR))]
+            } ?? []
         case "ollama":
             return resolver.ollamaModelsURL().map {
                 [ScanRoot(url: $0, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR))]
@@ -573,10 +584,13 @@ public struct AppDiscovery: Sendable {
             locations: [
                 Location(".codex/sessions", .sessions, .workHistory),
                 Location(".codex/archived_sessions", .sessions, .workHistory),
+                Location(".codex/computer-use", .environment, .runtime),
                 Location(".codex/cache", .cache, .unclassified),
                 Location(".codex/tmp", .cache, .temporary),
                 Location(".codex", .appData, .appState),
+                Location(".cache/codex-runtimes", .environment, .runtime),
                 Location("Library/Caches/com.openai.codex", .cache, .systemCache),
+                Location("Library/Application Support/Codex/Crashpad", .logs, .diagnosticLog),
                 Location("Library/Application Support/Codex/Default/GPUCache", .cache, .componentCache),
                 Location("Library/Application Support/Codex/GraphiteDawnCache", .cache, .componentCache),
                 Location("Library/Application Support/Codex/Default/DawnGraphiteCache", .cache, .componentCache),

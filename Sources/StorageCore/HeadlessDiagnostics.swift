@@ -40,6 +40,7 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
     public var includeDuplicates: Bool
     public var includeTimeMachineAudit: Bool
     public var includeWorktrees: Bool
+    public var includeRuntimeVersions: Bool
     public var appFilter: [String]
     public var topLimit: Int?
     public var maxTotalGB: Double?
@@ -58,6 +59,7 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
         includeDuplicates: Bool = false,
         includeTimeMachineAudit: Bool = false,
         includeWorktrees: Bool = false,
+        includeRuntimeVersions: Bool = false,
         appFilter: [String] = [],
         topLimit: Int? = nil,
         maxTotalGB: Double? = nil,
@@ -75,6 +77,7 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
         self.includeDuplicates = includeDuplicates
         self.includeTimeMachineAudit = includeTimeMachineAudit
         self.includeWorktrees = includeWorktrees
+        self.includeRuntimeVersions = includeRuntimeVersions
         self.appFilter = appFilter
         self.topLimit = topLimit
         self.maxTotalGB = maxTotalGB
@@ -95,7 +98,7 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
     public static func shouldRunHeadless(arguments: [String]) -> Bool {
         let headlessPrefixes = [
             "--json", "--markdown", "--md", "--text", "--headless",
-            "--format", "--anonymize", "--include-paths", "--model-layers", "--diff", "--largest-files", "--duplicates", "--tm-audit", "--worktrees",
+            "--format", "--anonymize", "--include-paths", "--model-layers", "--diff", "--largest-files", "--duplicates", "--tm-audit", "--worktrees", "--runtime-versions",
             "--app", "--top", "--max-gb", "--max-previewable-gb", "--help", "-h", "--version", "-V"
         ]
         for arg in arguments.dropFirst() {
@@ -141,6 +144,8 @@ public struct HeadlessCLIOptions: Equatable, Sendable {
                 options.includeTimeMachineAudit = true
             case "--worktrees":
                 options.includeWorktrees = true
+            case "--runtime-versions":
+                options.includeRuntimeVersions = true
             case "--headless", "--text":
                 options.format = .text
             case "--json":
@@ -329,10 +334,11 @@ public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
     public let snapshotDiff: StorageSnapshotDiff?
     public let timeMachineAudit: TimeMachineAuditReport?
     public let worktreeAudit: WorktreeAuditReport?
+    public let runtimeVersionAudit: RuntimeVersionAuditReport?
 }
 
 public enum HeadlessReportFormatter {
-    public static let toolVersion = "0.52.0"
+    public static let toolVersion = "0.53.0"
     public static let accountingContract =
         "Read-only metadata scan. previewableEstimateAllocatedBytes is an unfreed preview estimate and never represents freed disk space."
 
@@ -343,7 +349,8 @@ public enum HeadlessReportFormatter {
         auditModelLayers: () -> ModelLayerAuditReport = { ModelLayerAuditor().audit() },
         loadSnapshotDiff: (ScanReport) -> StorageSnapshotDiff? = { StorageHistory.latestDiffSync(against: $0) },
         auditTimeMachine: (ScanReport) -> TimeMachineAuditReport = { TimeMachineAuditor().audit(report: $0) },
-        auditWorktrees: () -> WorktreeAuditReport = { WorktreeAuditor().audit() }
+        auditWorktrees: () -> WorktreeAuditReport = { WorktreeAuditor().audit() },
+        auditRuntimeVersions: () -> RuntimeVersionAuditReport = { RuntimeVersionAuditor().audit() }
     ) -> (exitCode: Int32, stdout: String, stderr: String) {
         let options: HeadlessCLIOptions
         do {
@@ -373,13 +380,17 @@ public enum HeadlessReportFormatter {
         let worktreeAudit: WorktreeAuditReport? = options.includeWorktrees
             ? (options.isDemo ? WorktreeAuditReport.demo() : auditWorktrees())
             : nil
+        let runtimeVersionAudit: RuntimeVersionAuditReport? = options.includeRuntimeVersions
+            ? (options.isDemo ? RuntimeVersionAuditReport.demo() : auditRuntimeVersions())
+            : nil
         let payload = buildPayload(
             from: rawReport,
             options: options,
             modelLayers: modelLayers,
             snapshotDiff: snapshotDiff,
             timeMachineAudit: timeMachineAudit,
-            worktreeAudit: worktreeAudit
+            worktreeAudit: worktreeAudit,
+            runtimeVersionAudit: runtimeVersionAudit
         )
         let exitCode: Int32 = payload.budget?.exceeded == true ? StorageBudgetEvaluator.exceededExitCode : 0
         do {
@@ -389,7 +400,8 @@ public enum HeadlessReportFormatter {
                 modelLayers: modelLayers,
                 snapshotDiff: snapshotDiff,
                 timeMachineAudit: timeMachineAudit,
-                worktreeAudit: worktreeAudit
+                worktreeAudit: worktreeAudit,
+                runtimeVersionAudit: runtimeVersionAudit
             )
             return (exitCode, output, "")
         } catch {
@@ -416,6 +428,7 @@ public enum HeadlessReportFormatter {
           --duplicates           Include read-only exact-size metadata duplicate candidates (no payload reads; 0 B freed)
           --tm-audit             Include read-only Time Machine xattr exclusion audit with copyable tmutil commands (0 B freed)
           --worktrees            Include read-only AI agent linked git worktree audit (Codex/Claude/Cursor/Conductor/Windsurf; 0 B freed)
+          --runtime-versions     Include read-only Claude Code CLI old versions & Codex helper/runtime staging audit (0 B freed)
           --max-gb <N>           Read-only total AI storage budget in GiB (exits 3 if exceeded; still emits report)
           --max-previewable-gb <N> Read-only previewable cache budget in GiB (exits 3 if exceeded)
           --anonymize            Mask app identifiers, names, versions, cleanup targets, and paths
@@ -484,7 +497,8 @@ public enum HeadlessReportFormatter {
         modelLayers: ModelLayerAuditReport? = nil,
         snapshotDiff: StorageSnapshotDiff? = nil,
         timeMachineAudit: TimeMachineAuditReport? = nil,
-        worktreeAudit: WorktreeAuditReport? = nil
+        worktreeAudit: WorktreeAuditReport? = nil,
+        runtimeVersionAudit: RuntimeVersionAuditReport? = nil
     ) -> HeadlessDiagnosticPayload {
         let report = filteredReport(rawReport, options: options)
         var totalProtected: Int64 = 0
@@ -707,7 +721,8 @@ public enum HeadlessReportFormatter {
             modelLayers: options.isAnonymized ? modelLayers?.anonymized() : modelLayers,
             snapshotDiff: options.isAnonymized ? snapshotDiff?.anonymized() : snapshotDiff,
             timeMachineAudit: options.isAnonymized ? timeMachineAudit?.anonymized() : timeMachineAudit,
-            worktreeAudit: options.isAnonymized ? worktreeAudit?.anonymized() : worktreeAudit
+            worktreeAudit: options.isAnonymized ? worktreeAudit?.anonymized() : worktreeAudit,
+            runtimeVersionAudit: options.isAnonymized ? runtimeVersionAudit?.anonymized() : runtimeVersionAudit
         )
     }
 
@@ -717,12 +732,14 @@ public enum HeadlessReportFormatter {
         modelLayers: ModelLayerAuditReport? = nil,
         snapshotDiff: StorageSnapshotDiff? = nil,
         timeMachineAudit: TimeMachineAuditReport? = nil,
-        worktreeAudit: WorktreeAuditReport? = nil
+        worktreeAudit: WorktreeAuditReport? = nil,
+        runtimeVersionAudit: RuntimeVersionAuditReport? = nil
     ) throws -> String {
         let effectiveLayers = options.isAnonymized ? modelLayers?.anonymized() : modelLayers
         let effectiveDiff = options.isAnonymized ? snapshotDiff?.anonymized() : snapshotDiff
         let effectiveTM = options.isAnonymized ? timeMachineAudit?.anonymized() : timeMachineAudit
         let effectiveWorktrees = options.isAnonymized ? worktreeAudit?.anonymized() : worktreeAudit
+        let effectiveRuntimeVersions = options.isAnonymized ? runtimeVersionAudit?.anonymized() : runtimeVersionAudit
         switch options.format {
         case .text:
             return formatText(
@@ -731,7 +748,8 @@ public enum HeadlessReportFormatter {
                 modelLayers: effectiveLayers,
                 snapshotDiff: effectiveDiff,
                 timeMachineAudit: effectiveTM,
-                worktreeAudit: effectiveWorktrees
+                worktreeAudit: effectiveWorktrees,
+                runtimeVersionAudit: effectiveRuntimeVersions
             )
         case .json:
             let payload = buildPayload(
@@ -740,7 +758,8 @@ public enum HeadlessReportFormatter {
                 modelLayers: effectiveLayers,
                 snapshotDiff: effectiveDiff,
                 timeMachineAudit: effectiveTM,
-                worktreeAudit: effectiveWorktrees
+                worktreeAudit: effectiveWorktrees,
+                runtimeVersionAudit: effectiveRuntimeVersions
             )
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -753,7 +772,8 @@ public enum HeadlessReportFormatter {
                 modelLayers: effectiveLayers,
                 snapshotDiff: effectiveDiff,
                 timeMachineAudit: effectiveTM,
-                worktreeAudit: effectiveWorktrees
+                worktreeAudit: effectiveWorktrees,
+                runtimeVersionAudit: effectiveRuntimeVersions
             )
             return formatMarkdown(payload)
         }
@@ -765,7 +785,8 @@ public enum HeadlessReportFormatter {
         modelLayers: ModelLayerAuditReport?,
         snapshotDiff: StorageSnapshotDiff?,
         timeMachineAudit: TimeMachineAuditReport?,
-        worktreeAudit: WorktreeAuditReport?
+        worktreeAudit: WorktreeAuditReport?,
+        runtimeVersionAudit: RuntimeVersionAuditReport?
     ) -> String {
         let report = filteredReport(rawReport, options: options)
         var lines: [String] = []
@@ -828,6 +849,11 @@ public enum HeadlessReportFormatter {
         if let wt = worktreeAudit {
             lines.append(
                 "AI Agent Worktrees (Read-Only, 0 B freed) | Total: \(wt.totalWorktreeCount) (\(humanBytes(wt.totalAllocatedBytes))) across \(wt.repositories.count) repos | Build/Deps Bloat: \(humanBytes(wt.totalHeavyArtifactAllocatedBytes)) (\(wt.heavyArtifactSharePercent)%) | Orphaned: \(wt.orphanedCount) (\(humanBytes(wt.orphanedAllocatedBytes))) | Stale (\(wt.staleThresholdDays)d+): \(wt.staleCount) (\(humanBytes(wt.staleAllocatedBytes))) | Protected (In-Use/Dirty/Unpushed/Locked): \(wt.protectedCount) (\(humanBytes(wt.protectedAllocatedBytes))) [dirty: \(wt.dirtyCount), in-use: \(wt.inUseCount)] | Active: \(wt.activeCount)"
+            )
+        }
+        if let rv = runtimeVersionAudit {
+            lines.append(
+                "AI Runtime & Updater Versions (Read-Only, 0 B freed) | Total: \(rv.totalCount) (\(humanBytes(rv.totalAllocatedBytes))) | Stale CLI Versions: \(rv.staleVersionCount) (\(humanBytes(rv.staleVersionAllocatedBytes))) | Staging Leftovers: \(rv.stagingLeftoverCount) (\(humanBytes(rv.stagingLeftoverAllocatedBytes))) | Protected (Active/In-Use/Latest/Recent): \(rv.protectedCount) (\(humanBytes(rv.protectedAllocatedBytes))) [in-use: \(rv.inUseCount)]"
             )
         }
         if options.budgetPolicy.isEnabled {
@@ -1169,6 +1195,32 @@ public enum HeadlessReportFormatter {
                     let cmd = item.recommendedCommand.map { "`\(escapeCell($0))`" } ?? "—"
                     lines.append(
                         "| \(escapeCell(item.tool.displayName)) | `\(escapeCell(item.name))` | \(branch) | `\(item.status.rawValue)` | `\(safety)` | \(item.inactiveDays)d | \(humanBytes(item.allocatedBytes)) | \(bloat) | \(artifacts) | `\(escapeCell(item.path))` | \(cmd) |"
+                    )
+                }
+            }
+        }
+
+        if let rv = payload.runtimeVersionAudit {
+            lines.append("")
+            lines.append("## AI Runtime & Auto-Updater Version Audit (Read-Only)")
+            lines.append("")
+            lines.append("> **Runtime Audit Contract**: \(rv.accountingContract)")
+            lines.append("")
+            lines.append("| Metric | Value |")
+            lines.append("| --- | --- |")
+            lines.append("| Versions / Staging Entries Found | \(rv.totalCount) (\(humanBytes(rv.totalAllocatedBytes))) |")
+            lines.append("| Stale CLI Auto-Updater Versions | \(rv.staleVersionCount) (\(humanBytes(rv.staleVersionAllocatedBytes))) |")
+            lines.append("| Inactive Helper / Runtime Staging Leftovers | \(rv.stagingLeftoverCount) (\(humanBytes(rv.stagingLeftoverAllocatedBytes))) |")
+            lines.append("| Protected (Active Symlink / In-Use / Latest / <\(rv.stagingGraceHours)h) | \(rv.protectedCount) (\(humanBytes(rv.protectedAllocatedBytes))) · in-use: \(rv.inUseCount) |")
+            lines.append("| Freed Disk Space | 0 B (read-only runtime audit) |")
+            if !rv.items.isEmpty {
+                lines.append("")
+                lines.append("| Source | Version / Entry | Status | Age | Allocated on Disk | Path | Inspect Command |")
+                lines.append("| --- | --- | --- | --- | --- | --- | --- |")
+                for item in rv.items {
+                    let cmd = item.inspectCommand.map { "`\(escapeCell($0))`" } ?? "—"
+                    lines.append(
+                        "| \(escapeCell(item.source.displayName)) | `\(escapeCell(item.name))` | `\(item.status.rawValue)` | \(item.ageHours)h | \(humanBytes(item.allocatedBytes)) | `\(escapeCell(item.path))` | \(cmd) |"
                     )
                 }
             }

@@ -138,8 +138,16 @@ namespace StorageMap.Windows
         }
 
         private static readonly Rule[] Rules = {
-            new Rule("Codex", new[] { ".codex" }, new[] { "sessions", "archived_sessions" }, new[] { "history.jsonl" }),
-            new Rule("Claude Code", new[] { ".claude" }, new[] { "projects", "file-history" }, new[] { "history.jsonl" }),
+            new Rule("Codex", new[] {
+                ".codex",
+                @"AppData\Local\OpenAI\Codex\runtimes",
+                @"AppData\Local\OpenAI\Codex\Crashpad",
+                @".cache\codex-runtimes"
+            }, new[] { "sessions", "archived_sessions" }, new[] { "history.jsonl" }),
+            new Rule("Claude Code", new[] {
+                ".claude",
+                @".local\share\claude\versions"
+            }, new[] { "projects", "file-history" }, new[] { "history.jsonl" }),
             new Rule("Claude Desktop", new[] { @"AppData\Local\Claude-Data", @"AppData\Roaming\Claude" },
                 new string[0], new string[0]),
             new Rule("Cursor", new[] { @"AppData\Roaming\Cursor", ".cursor" }, new[] { "projects" }, new string[0]),
@@ -321,6 +329,14 @@ namespace StorageMap.Windows
             {
                 AddResolvedEnvPath(results, GetEnvValue("XDG_DATA_HOME", overrides), "opencode", profileFullPath);
                 AddResolvedEnvPath(results, GetEnvValue("XDG_CACHE_HOME", overrides), "opencode", profileFullPath);
+            }
+            else if (string.Equals(appName, "Codex", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("CODEX_HOME", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "Claude Code", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("CLAUDE_CONFIG_DIR", overrides), null, profileFullPath);
             }
             return results;
         }

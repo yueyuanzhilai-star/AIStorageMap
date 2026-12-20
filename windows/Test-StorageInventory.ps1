@@ -185,6 +185,19 @@ try {
     $envHF = $envReport.Apps | Where-Object Name -eq 'Hugging Face Cache'
     Assert-Equal $envHF.Bytes 1200 'HF_HOME should scan only hub/datasets/xet/assets and strictly exclude token.'
 
+    $runtimeProfile = Join-Path $fixture 'runtime-bloat-profile'
+    [void] [IO.Directory]::CreateDirectory($runtimeProfile)
+    Add-FixtureFile (Join-Path $runtimeProfile 'AppData\Local\OpenAI\Codex\runtimes\cua_node\node.exe') 2048
+    Add-FixtureFile (Join-Path $runtimeProfile 'AppData\Local\OpenAI\Codex\Crashpad\pending\dump.dmp') 512
+    Add-FixtureFile (Join-Path $runtimeProfile '.cache\codex-runtimes\staging\runtime.bin') 256
+    Add-FixtureFile (Join-Path $runtimeProfile '.local\share\claude\versions\2.1.104') 1024
+    $runtimeReport = [StorageMap.Windows.Scanner]::Scan($runtimeProfile, $cancellation)
+    Assert-Equal $runtimeReport.Apps.Count 2 'Codex runtime/Crashpad staging and Claude CLI version directories should be discovered on Windows.'
+    $rtCodex = $runtimeReport.Apps | Where-Object Name -eq 'Codex'
+    Assert-Equal $rtCodex.Bytes 2816 'Codex Windows runtime cua_node, Crashpad, and codex-runtimes should all be measured.'
+    $rtClaude = $runtimeReport.Apps | Where-Object Name -eq 'Claude Code'
+    Assert-Equal $rtClaude.Bytes 1024 'Claude Code old CLI versions directory should be measured on Windows.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

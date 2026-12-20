@@ -94,8 +94,16 @@ public struct EnvironmentPathResolver: Sendable {
         resolveExistingDirectory(environment["XDG_CACHE_HOME"], subdirectory: "opencode")
     }
 
+    public func codexHomeURL() -> URL? {
+        resolveExistingDirectory(environment["CODEX_HOME"])
+    }
+
     public func codexWorktreesURL() -> URL? {
         resolveExistingDirectory(environment["CODEX_HOME"], subdirectory: "worktrees")
+    }
+
+    public func claudeConfigDirURL() -> URL? {
+        resolveExistingDirectory(environment["CLAUDE_CONFIG_DIR"])
     }
 
     public func resolveExistingDirectory(_ rawValue: String?, subdirectory: String? = nil) -> URL? {
