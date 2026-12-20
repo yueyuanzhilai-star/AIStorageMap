@@ -16,7 +16,7 @@ public enum WorktreeToolSource: String, Codable, CaseIterable, Sendable {
         case .cursor: return "Cursor"
         case .conductor: return "Conductor"
         case .windsurf: return "Windsurf"
-        case .custom: return "Custom"
+        case .custom: return "Git Worktree"
         }
     }
 }
@@ -45,6 +45,7 @@ public struct WorktreeAuditItem: Codable, Equatable, Identifiable, Sendable {
     public let isLocked: Bool
     public let allocatedBytes: Int64
     public let logicalBytes: Int64
+    public let heavyArtifactAllocatedBytes: Int64
     public let inactiveDays: Int
     public let heavyArtifactDirs: [String]
     public let recommendedCommand: String?
@@ -53,6 +54,10 @@ public struct WorktreeAuditItem: Codable, Equatable, Identifiable, Sendable {
 
     public var isProtectedFromCleanup: Bool {
         isLocked || pushSafety == .unpushed || pushSafety == .detachedHead
+    }
+
+    public var checkoutAllocatedBytes: Int64 {
+        max(0, allocatedBytes - heavyArtifactAllocatedBytes)
     }
 
     public init(
@@ -66,6 +71,7 @@ public struct WorktreeAuditItem: Codable, Equatable, Identifiable, Sendable {
         isLocked: Bool = false,
         allocatedBytes: Int64,
         logicalBytes: Int64,
+        heavyArtifactAllocatedBytes: Int64 = 0,
         inactiveDays: Int,
         heavyArtifactDirs: [String] = [],
         recommendedCommand: String? = nil
@@ -80,16 +86,53 @@ public struct WorktreeAuditItem: Codable, Equatable, Identifiable, Sendable {
         self.isLocked = isLocked
         self.allocatedBytes = allocatedBytes
         self.logicalBytes = logicalBytes
+        self.heavyArtifactAllocatedBytes = min(max(0, heavyArtifactAllocatedBytes), max(0, allocatedBytes))
         self.inactiveDays = inactiveDays
         self.heavyArtifactDirs = heavyArtifactDirs
         self.recommendedCommand = recommendedCommand
     }
 }
 
+public struct WorktreeRepoSummary: Codable, Equatable, Identifiable, Sendable {
+    public let repoName: String
+    public let worktreeCount: Int
+    public let orphanedCount: Int
+    public let staleCount: Int
+    public let activeCount: Int
+    public let protectedCount: Int
+    public let totalAllocatedBytes: Int64
+    public let heavyArtifactAllocatedBytes: Int64
+    public let tools: [WorktreeToolSource]
+
+    public var id: String { repoName }
+
+    public init(
+        repoName: String,
+        worktreeCount: Int,
+        orphanedCount: Int,
+        staleCount: Int,
+        activeCount: Int,
+        protectedCount: Int,
+        totalAllocatedBytes: Int64,
+        heavyArtifactAllocatedBytes: Int64,
+        tools: [WorktreeToolSource]
+    ) {
+        self.repoName = repoName
+        self.worktreeCount = worktreeCount
+        self.orphanedCount = orphanedCount
+        self.staleCount = staleCount
+        self.activeCount = activeCount
+        self.protectedCount = protectedCount
+        self.totalAllocatedBytes = totalAllocatedBytes
+        self.heavyArtifactAllocatedBytes = heavyArtifactAllocatedBytes
+        self.tools = tools
+    }
+}
+
 public struct WorktreeAuditReport: Codable, Equatable, Sendable {
     public static let defaultStaleThresholdDays = 30
     public static let defaultAccountingContract =
-        "Read-only POSIX metadata audit of AI coding-agent linked git worktrees (~/.codex/worktrees, ~/.claude/worktrees, ~/.cursor/worktrees, ~/conductor/workspaces, ~/.windsurf/worktrees). Inspects .git gitdir pointers, HEAD, refs/remotes, packed-refs, and lock files via O_NOFOLLOW without running git or reading source files; shields unpushed branches, detached HEADs, and locked worktrees from cleanup commands, never emits destructive shell removal commands, and freedBytes is always 0."
+        "Read-only POSIX metadata audit of AI coding-agent linked git worktrees (~/.codex/worktrees, $CODEX_HOME/worktrees, ~/.claude/worktrees, <repo>/.claude/worktrees, ~/.cursor/worktrees, ~/conductor/workspaces, ~/.windsurf/worktrees). Inspects .git gitdir pointers, .git/worktrees/*/gitdir siblings, HEAD, refs/remotes, packed-refs, lock files, and duplicated build/dependency directories via O_NOFOLLOW without running git or reading source files; shields unpushed branches, detached HEADs, and locked worktrees from cleanup commands, never emits destructive shell removal commands, and freedBytes is always 0."
 
     public let accountingContract: String
     public let staleThresholdDays: Int
@@ -98,11 +141,14 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
     public let staleCount: Int
     public let activeCount: Int
     public let protectedCount: Int
+    public let danglingMetadataCount: Int
     public let totalAllocatedBytes: Int64
     public let orphanedAllocatedBytes: Int64
     public let staleAllocatedBytes: Int64
     public let protectedAllocatedBytes: Int64
+    public let totalHeavyArtifactAllocatedBytes: Int64
     public let freedBytes: Int64
+    public let repositories: [WorktreeRepoSummary]
     public let items: [WorktreeAuditItem]
 
     public init(
@@ -113,10 +159,13 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
         staleCount: Int,
         activeCount: Int,
         protectedCount: Int = 0,
+        danglingMetadataCount: Int = 0,
         totalAllocatedBytes: Int64,
         orphanedAllocatedBytes: Int64,
         staleAllocatedBytes: Int64,
         protectedAllocatedBytes: Int64 = 0,
+        totalHeavyArtifactAllocatedBytes: Int64 = 0,
+        repositories: [WorktreeRepoSummary] = [],
         items: [WorktreeAuditItem]
     ) {
         self.accountingContract = accountingContract
@@ -126,11 +175,14 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
         self.staleCount = staleCount
         self.activeCount = activeCount
         self.protectedCount = protectedCount
+        self.danglingMetadataCount = max(0, danglingMetadataCount)
         self.totalAllocatedBytes = totalAllocatedBytes
         self.orphanedAllocatedBytes = orphanedAllocatedBytes
         self.staleAllocatedBytes = staleAllocatedBytes
         self.protectedAllocatedBytes = protectedAllocatedBytes
+        self.totalHeavyArtifactAllocatedBytes = totalHeavyArtifactAllocatedBytes
         self.freedBytes = 0
+        self.repositories = repositories
         self.items = items
     }
 
@@ -143,37 +195,51 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
         return commands.isEmpty ? nil : commands.joined(separator: "\n")
     }
 
+    public var heavyArtifactSharePercent: Int {
+        guard totalAllocatedBytes > 0, totalHeavyArtifactAllocatedBytes > 0 else { return 0 }
+        let pct = (Double(totalHeavyArtifactAllocatedBytes) / Double(totalAllocatedBytes)) * 100.0
+        return min(100, max(1, Int(pct.rounded())))
+    }
+
     public func anonymized() -> WorktreeAuditReport {
-        let masked = items.enumerated().map { index, item in
-            WorktreeAuditItem(
+        var repoMap: [String: String] = [:]
+        var nextRepoIndex = 1
+        let masked = items.enumerated().map { index, item -> WorktreeAuditItem in
+            let maskedRepo: String?
+            if let rawRepo = item.parentRepoName, !rawRepo.isEmpty {
+                if let existing = repoMap[rawRepo] {
+                    maskedRepo = existing
+                } else {
+                    let assigned = "repo-\(nextRepoIndex)"
+                    nextRepoIndex += 1
+                    repoMap[rawRepo] = assigned
+                    maskedRepo = assigned
+                }
+            } else {
+                maskedRepo = nil
+            }
+            return WorktreeAuditItem(
                 tool: item.tool,
                 name: "worktree-\(index + 1)",
                 path: "~/…/worktree-\(index + 1)",
                 branch: item.branch == nil ? nil : "branch-\(index + 1)",
-                parentRepoName: item.parentRepoName == nil ? nil : "repo-\(index + 1)",
+                parentRepoName: maskedRepo,
                 status: item.status,
                 pushSafety: item.pushSafety,
                 isLocked: item.isLocked,
                 allocatedBytes: item.allocatedBytes,
                 logicalBytes: item.logicalBytes,
+                heavyArtifactAllocatedBytes: item.heavyArtifactAllocatedBytes,
                 inactiveDays: item.inactiveDays,
                 heavyArtifactDirs: item.heavyArtifactDirs,
                 recommendedCommand: nil
             )
         }
-        return WorktreeAuditReport(
+        return WorktreeAuditReport.buildSummary(
             accountingContract: accountingContract,
+            items: masked,
             staleThresholdDays: staleThresholdDays,
-            totalWorktreeCount: totalWorktreeCount,
-            orphanedCount: orphanedCount,
-            staleCount: staleCount,
-            activeCount: activeCount,
-            protectedCount: protectedCount,
-            totalAllocatedBytes: totalAllocatedBytes,
-            orphanedAllocatedBytes: orphanedAllocatedBytes,
-            staleAllocatedBytes: staleAllocatedBytes,
-            protectedAllocatedBytes: protectedAllocatedBytes,
-            items: masked
+            danglingMetadataCount: danglingMetadataCount
         )
     }
 
@@ -194,6 +260,7 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
                 isLocked: false,
                 allocatedBytes: 3 * gib + 420 * mib,
                 logicalBytes: 3 * gib + 450 * mib,
+                heavyArtifactAllocatedBytes: 2 * gib + 960 * mib,
                 inactiveDays: 47,
                 heavyArtifactDirs: ["node_modules", ".next"],
                 recommendedCommand: #"git worktree prune --dry-run && ls -la "$HOME/.codex/worktrees/feat-billing-v2""#
@@ -209,6 +276,7 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
                 isLocked: false,
                 allocatedBytes: 2 * gib + 640 * mib,
                 logicalBytes: 2 * gib + 680 * mib,
+                heavyArtifactAllocatedBytes: 2 * gib + 210 * mib,
                 inactiveDays: 38,
                 heavyArtifactDirs: ["node_modules", ".venv"],
                 recommendedCommand: #"git worktree remove "$HOME/.claude/worktrees/refactor-auth-middleware""#
@@ -224,6 +292,7 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
                 isLocked: false,
                 allocatedBytes: 1 * gib + 890 * mib,
                 logicalBytes: 1 * gib + 920 * mib,
+                heavyArtifactAllocatedBytes: 1 * gib + 540 * mib,
                 inactiveDays: 34,
                 heavyArtifactDirs: [".build"],
                 recommendedCommand: nil
@@ -239,16 +308,26 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
                 isLocked: false,
                 allocatedBytes: 1 * gib + 120 * mib,
                 logicalBytes: 1 * gib + 140 * mib,
+                heavyArtifactAllocatedBytes: 910 * mib,
                 inactiveDays: 2,
                 heavyArtifactDirs: ["node_modules"],
                 recommendedCommand: nil
             )
         ]
 
-        return buildSummary(items: items, staleThresholdDays: defaultStaleThresholdDays)
+        return buildSummary(
+            items: items,
+            staleThresholdDays: defaultStaleThresholdDays,
+            danglingMetadataCount: 1
+        )
     }
 
-    static func buildSummary(items: [WorktreeAuditItem], staleThresholdDays: Int) -> WorktreeAuditReport {
+    static func buildSummary(
+        accountingContract: String = WorktreeAuditReport.defaultAccountingContract,
+        items: [WorktreeAuditItem],
+        staleThresholdDays: Int,
+        danglingMetadataCount: Int = 0
+    ) -> WorktreeAuditReport {
         var orphanedCount = 0
         var staleCount = 0
         var activeCount = 0
@@ -257,9 +336,23 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
         var orphanedAllocated: Int64 = 0
         var staleAllocated: Int64 = 0
         var protectedAllocated: Int64 = 0
+        var totalHeavyAllocated: Int64 = 0
+
+        struct RepoAccumulator {
+            var worktreeCount = 0
+            var orphanedCount = 0
+            var staleCount = 0
+            var activeCount = 0
+            var protectedCount = 0
+            var totalAllocatedBytes: Int64 = 0
+            var heavyArtifactAllocatedBytes: Int64 = 0
+            var toolSet: Set<WorktreeToolSource> = []
+        }
+        var repoBuckets: [String: RepoAccumulator] = [:]
 
         for item in items {
             totalAllocated = safeAdd(totalAllocated, item.allocatedBytes)
+            totalHeavyAllocated = safeAdd(totalHeavyAllocated, item.heavyArtifactAllocatedBytes)
             if item.isProtectedFromCleanup {
                 protectedCount += 1
                 protectedAllocated = safeAdd(protectedAllocated, item.allocatedBytes)
@@ -274,19 +367,62 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
             case .active:
                 activeCount += 1
             }
+
+            let repoKey = (item.parentRepoName?.isEmpty == false) ? item.parentRepoName! : "unlinked-worktrees"
+            var bucket = repoBuckets[repoKey] ?? RepoAccumulator()
+            bucket.worktreeCount += 1
+            if item.isProtectedFromCleanup {
+                bucket.protectedCount += 1
+            }
+            switch item.status {
+            case .orphaned: bucket.orphanedCount += 1
+            case .stale: bucket.staleCount += 1
+            case .active: bucket.activeCount += 1
+            }
+            bucket.totalAllocatedBytes = safeAdd(bucket.totalAllocatedBytes, item.allocatedBytes)
+            bucket.heavyArtifactAllocatedBytes = safeAdd(bucket.heavyArtifactAllocatedBytes, item.heavyArtifactAllocatedBytes)
+            bucket.toolSet.insert(item.tool)
+            repoBuckets[repoKey] = bucket
+        }
+
+        let repositories = repoBuckets.map { repoName, bucket -> WorktreeRepoSummary in
+            let orderedTools = WorktreeToolSource.allCases.filter { bucket.toolSet.contains($0) }
+            return WorktreeRepoSummary(
+                repoName: repoName,
+                worktreeCount: bucket.worktreeCount,
+                orphanedCount: bucket.orphanedCount,
+                staleCount: bucket.staleCount,
+                activeCount: bucket.activeCount,
+                protectedCount: bucket.protectedCount,
+                totalAllocatedBytes: bucket.totalAllocatedBytes,
+                heavyArtifactAllocatedBytes: bucket.heavyArtifactAllocatedBytes,
+                tools: orderedTools
+            )
+        }.sorted { lhs, rhs in
+            if lhs.totalAllocatedBytes != rhs.totalAllocatedBytes {
+                return lhs.totalAllocatedBytes > rhs.totalAllocatedBytes
+            }
+            if lhs.worktreeCount != rhs.worktreeCount {
+                return lhs.worktreeCount > rhs.worktreeCount
+            }
+            return lhs.repoName < rhs.repoName
         }
 
         return WorktreeAuditReport(
+            accountingContract: accountingContract,
             staleThresholdDays: staleThresholdDays,
             totalWorktreeCount: items.count,
             orphanedCount: orphanedCount,
             staleCount: staleCount,
             activeCount: activeCount,
             protectedCount: protectedCount,
+            danglingMetadataCount: danglingMetadataCount,
             totalAllocatedBytes: totalAllocated,
             orphanedAllocatedBytes: orphanedAllocated,
             staleAllocatedBytes: staleAllocated,
             protectedAllocatedBytes: protectedAllocated,
+            totalHeavyArtifactAllocatedBytes: totalHeavyAllocated,
+            repositories: repositories,
             items: items
         )
     }
@@ -299,8 +435,9 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
 
 /// Zero-dependency, 100% read-only POSIX auditor for AI coding-agent linked git worktrees.
 /// Never executes `git`, never follows symlinks (`O_NOFOLLOW` / `AT_SYMLINK_NOFOLLOW`),
-/// never reads source code or credential files, never emits `rm -rf`, shields unpushed branches,
-/// detached HEADs, and locked worktrees from cleanup commands, and never modifies disk state.
+/// never reads source code or credential files, never emits destructive removal commands,
+/// shields unpushed branches, detached HEADs, and locked worktrees from cleanup commands,
+/// attributes duplicated build/dependency bloat, and never modifies disk state.
 public struct WorktreeAuditor: Sendable {
     public struct SearchRoot: Sendable {
         public let tool: WorktreeToolSource
@@ -321,7 +458,9 @@ public struct WorktreeAuditor: Sendable {
     ]
 
     private static let heavyArtifactNames: Set<String> = [
-        "node_modules", ".build", "target", ".venv", "venv", ".next", "DerivedData", "Pods"
+        "node_modules", ".build", "build", "dist", "target",
+        ".venv", "venv", ".next", ".nuxt", ".turbo",
+        "DerivedData", "Pods", ".gradle"
     ]
     private static let maxPointerFileBytes = 4_096
     private static let maxHeadFileBytes = 256
@@ -335,37 +474,199 @@ public struct WorktreeAuditor: Sendable {
     public func audit(
         homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser,
         roots: [SearchRoot] = WorktreeAuditor.defaultRoots,
+        environment: [String: String]? = nil,
         staleThresholdDays: Int = WorktreeAuditReport.defaultStaleThresholdDays,
         now: Date = Date()
     ) -> WorktreeAuditReport {
         let homePath = normalizedPath(homeDirectory.path)
+        let currentHomePath = normalizedPath(FileManager.default.homeDirectoryForCurrentUser.path)
+        let effectiveEnvironment: [String: String]
+        if let environment {
+            effectiveEnvironment = environment
+        } else if homePath == currentHomePath {
+            effectiveEnvironment = ProcessInfo.processInfo.environment
+        } else {
+            effectiveEnvironment = [:]
+        }
+
+        let envResolver = EnvironmentPathResolver(environment: effectiveEnvironment, home: homeDirectory)
+        var candidateRoots: [(tool: WorktreeToolSource, path: String)] = roots.map {
+            ($0.tool, normalizedPath(homeDirectory.appendingPathComponent($0.relativePath, isDirectory: true).path))
+        }
+        if let customCodexURL = envResolver.codexWorktreesURL() {
+            candidateRoots.append((.codex, normalizedPath(customCodexURL.path)))
+        }
+
         let nowSeconds = Int64(now.timeIntervalSince1970)
         var items: [WorktreeAuditItem] = []
+        var seenRootPaths: Set<String> = []
         var seenWorktreePaths: Set<String> = []
+        var discoveredCommonGitDirs: [String] = []
+        var inspectedCommonGitDirs: Set<String> = []
         var remoteSHACache: [String: Set<String>] = [:]
         var packedRefsCache: [String: [String: String]] = [:]
+        var danglingMetadataCount = 0
 
-        for searchRoot in roots {
-            let rootURL = homeDirectory.appendingPathComponent(searchRoot.relativePath, isDirectory: true)
-            let rootPath = normalizedPath(rootURL.path)
-            guard isRealDirectory(at: rootPath) else { continue }
+        for candidate in candidateRoots {
+            guard seenRootPaths.insert(candidate.path).inserted,
+                  isRealDirectory(at: candidate.path) else { continue }
 
-            // Inspect up to 2 levels under each agent worktree container
-            // (handles both `<root>/<worktree>` and `<root>/<repo>/<worktree>` layouts).
+            // Inspect up to 3 levels under each agent worktree container
+            // (handles `<root>/<wt>`, `<root>/<repo>/<wt>`, and Codex `<root>/<thread>/<repo>` layouts).
             discoverWorktrees(
-                in: rootPath,
-                tool: searchRoot.tool,
+                in: candidate.path,
+                tool: candidate.tool,
                 homePath: homePath,
-                depthRemaining: 2,
+                customCodexRoot: envResolver.codexWorktreesURL().map { normalizedPath($0.path) },
+                depthRemaining: 3,
                 staleThresholdDays: staleThresholdDays,
                 nowSeconds: nowSeconds,
                 seenPaths: &seenWorktreePaths,
+                discoveredCommonGitDirs: &discoveredCommonGitDirs,
                 remoteSHACache: &remoteSHACache,
                 packedRefsCache: &packedRefsCache,
                 into: &items
             )
         }
 
+        // Reverse-discover any sibling linked worktrees (such as `<repo>/.claude/worktrees/<name>`
+        // or `<repo>/.worktrees/<name>`) registered inside `<repo>/.git/worktrees/*/gitdir`
+        // for every repository already referenced by an agent worktree.
+        let customCodexRoot = envResolver.codexWorktreesURL().map { normalizedPath($0.path) }
+        var queueIndex = 0
+        while queueIndex < discoveredCommonGitDirs.count {
+            let commonGitDir = discoveredCommonGitDirs[queueIndex]
+            queueIndex += 1
+            guard inspectedCommonGitDirs.insert(commonGitDir).inserted else { continue }
+            discoverRegisteredSiblings(
+                commonGitDir: commonGitDir,
+                homePath: homePath,
+                customCodexRoot: customCodexRoot,
+                staleThresholdDays: staleThresholdDays,
+                nowSeconds: nowSeconds,
+                seenPaths: &seenWorktreePaths,
+                discoveredCommonGitDirs: &discoveredCommonGitDirs,
+                remoteSHACache: &remoteSHACache,
+                packedRefsCache: &packedRefsCache,
+                danglingMetadataCount: &danglingMetadataCount,
+                into: &items
+            )
+        }
+
+        sortWorktreeItems(&items)
+        return WorktreeAuditReport.buildSummary(
+            items: items,
+            staleThresholdDays: staleThresholdDays,
+            danglingMetadataCount: danglingMetadataCount
+        )
+    }
+
+    /// Audits all linked git worktrees attached to a specific user-selected project repository
+    /// (both external worktrees registered in `<project>/.git/worktrees/*/gitdir` and repo-local
+    /// worktrees under `<project>/.claude/worktrees`, `<project>/.cursor/worktrees`, or `<project>/.worktrees`).
+    /// Strictly 100% read-only (`O_NOFOLLOW`, zero `git` subprocesses, `freedBytes == 0`).
+    public func auditRepository(
+        at projectDirectory: URL,
+        homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser,
+        staleThresholdDays: Int = WorktreeAuditReport.defaultStaleThresholdDays,
+        now: Date = Date()
+    ) -> WorktreeAuditReport {
+        let canonicalProjectURL = macOSDirectoryURL(projectDirectory)
+        let projectPath = normalizedPath(canonicalProjectURL.path)
+        let homePath = normalizedPath(homeDirectory.path)
+
+        guard isRealDirectory(at: projectPath) else {
+            return WorktreeAuditReport.buildSummary(items: [], staleThresholdDays: staleThresholdDays)
+        }
+
+        let nowSeconds = Int64(now.timeIntervalSince1970)
+        var items: [WorktreeAuditItem] = []
+        var seenWorktreePaths: Set<String> = []
+        var discoveredCommonGitDirs: [String] = []
+        var inspectedCommonGitDirs: Set<String> = []
+        var remoteSHACache: [String: Set<String>] = [:]
+        var packedRefsCache: [String: [String: String]] = [:]
+        var danglingMetadataCount = 0
+
+        let dotGitPath = projectPath + "/.git"
+        var dotGitStat = stat()
+        if lstat(dotGitPath, &dotGitStat) == 0 {
+            let kind = dotGitStat.st_mode & S_IFMT
+            if kind == S_IFDIR {
+                discoveredCommonGitDirs.append(dotGitPath)
+            } else if kind == S_IFREG {
+                // Selected folder is itself a linked worktree; inspect it and its sibling worktrees.
+                seenWorktreePaths.insert(projectPath)
+                let inferredTool = inferToolSource(forPath: projectPath, customCodexRoot: nil)
+                if let selfItem = inspectWorktreeDirectory(
+                    at: projectPath,
+                    name: canonicalProjectURL.lastPathComponent,
+                    tool: inferredTool,
+                    homePath: homePath,
+                    staleThresholdDays: staleThresholdDays,
+                    nowSeconds: nowSeconds,
+                    discoveredCommonGitDirs: &discoveredCommonGitDirs,
+                    remoteSHACache: &remoteSHACache,
+                    packedRefsCache: &packedRefsCache
+                ) {
+                    items.append(selfItem)
+                }
+            }
+        }
+
+        var queueIndex = 0
+        while queueIndex < discoveredCommonGitDirs.count {
+            let commonGitDir = discoveredCommonGitDirs[queueIndex]
+            queueIndex += 1
+            guard inspectedCommonGitDirs.insert(commonGitDir).inserted else { continue }
+            discoverRegisteredSiblings(
+                commonGitDir: commonGitDir,
+                homePath: homePath,
+                customCodexRoot: nil,
+                staleThresholdDays: staleThresholdDays,
+                nowSeconds: nowSeconds,
+                seenPaths: &seenWorktreePaths,
+                discoveredCommonGitDirs: &discoveredCommonGitDirs,
+                remoteSHACache: &remoteSHACache,
+                packedRefsCache: &packedRefsCache,
+                danglingMetadataCount: &danglingMetadataCount,
+                into: &items
+            )
+        }
+
+        // Also check repo-local agent worktree folders in case `.git/worktrees` was already pruned.
+        let repoLocalContainers: [(WorktreeToolSource, String)] = [
+            (.claudeCode, projectPath + "/.claude/worktrees"),
+            (.cursor, projectPath + "/.cursor/worktrees"),
+            (.codex, projectPath + "/.codex/worktrees"),
+            (.custom, projectPath + "/.worktrees")
+        ]
+        for (tool, containerPath) in repoLocalContainers where isRealDirectory(at: containerPath) {
+            discoverWorktrees(
+                in: containerPath,
+                tool: tool,
+                homePath: homePath,
+                customCodexRoot: nil,
+                depthRemaining: 2,
+                staleThresholdDays: staleThresholdDays,
+                nowSeconds: nowSeconds,
+                seenPaths: &seenWorktreePaths,
+                discoveredCommonGitDirs: &discoveredCommonGitDirs,
+                remoteSHACache: &remoteSHACache,
+                packedRefsCache: &packedRefsCache,
+                into: &items
+            )
+        }
+
+        sortWorktreeItems(&items)
+        return WorktreeAuditReport.buildSummary(
+            items: items,
+            staleThresholdDays: staleThresholdDays,
+            danglingMetadataCount: danglingMetadataCount
+        )
+    }
+
+    private func sortWorktreeItems(_ items: inout [WorktreeAuditItem]) {
         items.sort { lhs, rhs in
             let lhsRank = statusRank(lhs.status)
             let rhsRank = statusRank(rhs.status)
@@ -373,18 +674,18 @@ public struct WorktreeAuditor: Sendable {
             if lhs.allocatedBytes != rhs.allocatedBytes { return lhs.allocatedBytes > rhs.allocatedBytes }
             return lhs.path < rhs.path
         }
-
-        return WorktreeAuditReport.buildSummary(items: items, staleThresholdDays: staleThresholdDays)
     }
 
     private func discoverWorktrees(
         in directoryPath: String,
         tool: WorktreeToolSource,
         homePath: String,
+        customCodexRoot: String?,
         depthRemaining: Int,
         staleThresholdDays: Int,
         nowSeconds: Int64,
         seenPaths: inout Set<String>,
+        discoveredCommonGitDirs: inout [String],
         remoteSHACache: inout [String: Set<String>],
         packedRefsCache: inout [String: [String: String]],
         into items: inout [WorktreeAuditItem]
@@ -392,7 +693,7 @@ public struct WorktreeAuditor: Sendable {
         guard depthRemaining > 0 else { return }
         for childName in directSubdirectoryNames(in: directoryPath) {
             let childPath = directoryPath + "/" + childName
-            guard seenPaths.insert(childPath).inserted else { continue }
+            if seenPaths.contains(childPath) { continue }
 
             if let item = inspectWorktreeDirectory(
                 at: childPath,
@@ -401,25 +702,120 @@ public struct WorktreeAuditor: Sendable {
                 homePath: homePath,
                 staleThresholdDays: staleThresholdDays,
                 nowSeconds: nowSeconds,
+                discoveredCommonGitDirs: &discoveredCommonGitDirs,
                 remoteSHACache: &remoteSHACache,
                 packedRefsCache: &packedRefsCache
             ) {
+                seenPaths.insert(childPath)
                 items.append(item)
             } else if depthRemaining > 1 {
                 discoverWorktrees(
                     in: childPath,
                     tool: tool,
                     homePath: homePath,
+                    customCodexRoot: customCodexRoot,
                     depthRemaining: depthRemaining - 1,
                     staleThresholdDays: staleThresholdDays,
                     nowSeconds: nowSeconds,
                     seenPaths: &seenPaths,
+                    discoveredCommonGitDirs: &discoveredCommonGitDirs,
                     remoteSHACache: &remoteSHACache,
                     packedRefsCache: &packedRefsCache,
                     into: &items
                 )
             }
         }
+    }
+
+    private func discoverRegisteredSiblings(
+        commonGitDir: String,
+        homePath: String,
+        customCodexRoot: String?,
+        staleThresholdDays: Int,
+        nowSeconds: Int64,
+        seenPaths: inout Set<String>,
+        discoveredCommonGitDirs: inout [String],
+        remoteSHACache: inout [String: Set<String>],
+        packedRefsCache: inout [String: [String: String]],
+        danglingMetadataCount: inout Int,
+        into items: inout [WorktreeAuditItem]
+    ) {
+        let worktreesRegistryDir = commonGitDir + "/worktrees"
+        guard isRealDirectory(at: worktreesRegistryDir) else { return }
+
+        for entryName in directSubdirectoryNames(in: worktreesRegistryDir, includeHidden: false) {
+            let entryDir = worktreesRegistryDir + "/" + entryName
+            let gitdirFile = entryDir + "/gitdir"
+            guard let rawContent = readSmallRegularFile(at: gitdirFile, maxBytes: Self.maxPointerFileBytes) else {
+                continue
+            }
+            guard let dotGitTarget = parseRegisteredGitdirTarget(rawContent, baseDirectory: entryDir) else {
+                continue
+            }
+            let candidateWorktreePath: String
+            if dotGitTarget.hasSuffix("/.git") {
+                candidateWorktreePath = normalizedPath(String(dotGitTarget.dropLast("/.git".count)))
+            } else {
+                candidateWorktreePath = normalizedPath(dotGitTarget)
+            }
+
+            guard isRealDirectory(at: candidateWorktreePath) else {
+                // Worktree folder was deleted outside Git while `.git/worktrees/<entry>` remained.
+                danglingMetadataCount += 1
+                continue
+            }
+
+            guard seenPaths.insert(candidateWorktreePath).inserted else { continue }
+            let tool = inferToolSource(forPath: candidateWorktreePath, customCodexRoot: customCodexRoot)
+            let worktreeName = URL(fileURLWithPath: candidateWorktreePath).lastPathComponent
+            if let item = inspectWorktreeDirectory(
+                at: candidateWorktreePath,
+                name: worktreeName,
+                tool: tool,
+                homePath: homePath,
+                staleThresholdDays: staleThresholdDays,
+                nowSeconds: nowSeconds,
+                discoveredCommonGitDirs: &discoveredCommonGitDirs,
+                remoteSHACache: &remoteSHACache,
+                packedRefsCache: &packedRefsCache
+            ) {
+                items.append(item)
+            }
+        }
+    }
+
+    private func parseRegisteredGitdirTarget(_ content: String, baseDirectory: String) -> String? {
+        for line in content.split(whereSeparator: \.isNewline) {
+            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { continue }
+            let rawPath: String
+            if trimmed.lowercased().hasPrefix("gitdir:") {
+                rawPath = trimmed.dropFirst("gitdir:".count).trimmingCharacters(in: .whitespacesAndNewlines)
+            } else {
+                rawPath = trimmed
+            }
+            guard !rawPath.isEmpty else { continue }
+            if rawPath.hasPrefix("/") {
+                return normalizedPath(rawPath)
+            }
+            let combined = URL(fileURLWithPath: baseDirectory, isDirectory: true)
+                .appendingPathComponent(rawPath)
+                .standardized.path
+            return normalizedPath(combined)
+        }
+        return nil
+    }
+
+    private func inferToolSource(forPath path: String, customCodexRoot: String?) -> WorktreeToolSource {
+        if let customCodexRoot, (path == customCodexRoot || path.hasPrefix(customCodexRoot + "/")) {
+            return .codex
+        }
+        if path.contains("/.codex/worktrees/") { return .codex }
+        if path.contains("/.claude/worktrees/") { return .claudeCode }
+        if path.contains("/.cursor/worktrees/") { return .cursor }
+        if path.contains("/conductor/workspaces/") { return .conductor }
+        if path.contains("/.windsurf/worktrees/") { return .windsurf }
+        return .custom
     }
 
     private func inspectWorktreeDirectory(
@@ -429,6 +825,7 @@ public struct WorktreeAuditor: Sendable {
         homePath: String,
         staleThresholdDays: Int,
         nowSeconds: Int64,
+        discoveredCommonGitDirs: inout [String],
         remoteSHACache: inout [String: Set<String>],
         packedRefsCache: inout [String: [String: String]]
     ) -> WorktreeAuditItem? {
@@ -459,10 +856,14 @@ public struct WorktreeAuditor: Sendable {
         let isLocked = gitDirExists && isRegularFile(at: resolvedGitDir + "/locked")
         let headInfo = gitDirExists ? readHeadInfo(gitDirPath: resolvedGitDir) : nil
         let branch = headInfo?.displayBranch
-        let parentRepoName = inferParentRepoName(fromGitDir: resolvedGitDir)
+        let commonGitDir = gitDirExists ? resolveCommonGitDir(fromGitDir: resolvedGitDir) : nil
+        if let commonGitDir {
+            discoveredCommonGitDirs.append(commonGitDir)
+        }
+        let parentRepoName = inferParentRepoName(fromGitDir: resolvedGitDir, commonGitDir: commonGitDir)
 
         let pushSafety: WorktreePushSafety
-        if gitDirExists, let headInfo, let commonGitDir = resolveCommonGitDir(fromGitDir: resolvedGitDir) {
+        if gitDirExists, let headInfo, let commonGitDir {
             let packedRefs = loadPackedRefs(commonGitDir: commonGitDir, cache: &packedRefsCache)
             let remoteSHAs = loadRemoteSHAs(commonGitDir: commonGitDir, packedRefs: packedRefs, cache: &remoteSHACache)
             if let commitSHA = resolveCommitSHA(headInfo: headInfo, commonGitDir: commonGitDir, packedRefs: packedRefs) {
@@ -485,6 +886,7 @@ public struct WorktreeAuditor: Sendable {
         let stats = measureDirectory(
             at: worktreePath,
             depth: 0,
+            insideHeavyArtifact: false,
             seenInodes: &seenInodes,
             heavyArtifacts: &heavyArtifacts
         )
@@ -521,6 +923,7 @@ public struct WorktreeAuditor: Sendable {
             isLocked: isLocked,
             allocatedBytes: stats.allocatedBytes,
             logicalBytes: stats.logicalBytes,
+            heavyArtifactAllocatedBytes: stats.heavyArtifactAllocatedBytes,
             inactiveDays: inactiveDays,
             heavyArtifactDirs: heavyArtifacts.sorted(),
             recommendedCommand: command
@@ -736,7 +1139,18 @@ public struct WorktreeAuditor: Sendable {
         return nil
     }
 
-    private func inferParentRepoName(fromGitDir gitDirPath: String) -> String? {
+    private func inferParentRepoName(fromGitDir gitDirPath: String, commonGitDir: String?) -> String? {
+        if let commonGitDir {
+            let components = commonGitDir.split(separator: "/").map(String.init)
+            if let last = components.last {
+                if last == ".git", components.count >= 2 {
+                    return components[components.count - 2]
+                }
+                if last.hasSuffix(".git") {
+                    return String(last.dropLast(".git".count))
+                }
+            }
+        }
         // Standard linked worktree gitdir layout: /path/to/<repo>/.git/worktrees/<name>
         let components = gitDirPath.split(separator: "/").map(String.init)
         if let gitIndex = components.lastIndex(of: ".git"), gitIndex > 0 {
@@ -753,12 +1167,14 @@ public struct WorktreeAuditor: Sendable {
     private struct DirectoryMeasurement {
         var allocatedBytes: Int64 = 0
         var logicalBytes: Int64 = 0
+        var heavyArtifactAllocatedBytes: Int64 = 0
         var latestActivitySeconds: Int64 = 0
     }
 
     private func measureDirectory(
         at path: String,
         depth: Int,
+        insideHeavyArtifact: Bool,
         seenInodes: inout Set<WorktreeInode>,
         heavyArtifacts: inout Set<String>
     ) -> DirectoryMeasurement {
@@ -790,22 +1206,31 @@ public struct WorktreeAuditor: Sendable {
                 let allocated = overflow ? Int64.max : blocksBytes
                 total.allocatedBytes = WorktreeAuditReport.safeAdd(total.allocatedBytes, allocated)
                 total.logicalBytes = WorktreeAuditReport.safeAdd(total.logicalBytes, max(0, info.st_size))
+                if insideHeavyArtifact {
+                    total.heavyArtifactAllocatedBytes = WorktreeAuditReport.safeAdd(total.heavyArtifactAllocatedBytes, allocated)
+                }
                 let activity = max(Int64(info.st_mtimespec.tv_sec), Int64(info.st_atimespec.tv_sec))
                 if activity > total.latestActivitySeconds {
                     total.latestActivitySeconds = activity
                 }
             } else if kind == S_IFDIR {
-                if depth <= 2, Self.heavyArtifactNames.contains(name) {
+                let isNamedHeavy = Self.heavyArtifactNames.contains(name)
+                if !insideHeavyArtifact, depth <= 2, isNamedHeavy {
                     heavyArtifacts.insert(name)
                 }
                 let child = measureDirectory(
                     at: path + "/" + name,
                     depth: depth + 1,
+                    insideHeavyArtifact: insideHeavyArtifact || isNamedHeavy,
                     seenInodes: &seenInodes,
                     heavyArtifacts: &heavyArtifacts
                 )
                 total.allocatedBytes = WorktreeAuditReport.safeAdd(total.allocatedBytes, child.allocatedBytes)
                 total.logicalBytes = WorktreeAuditReport.safeAdd(total.logicalBytes, child.logicalBytes)
+                total.heavyArtifactAllocatedBytes = WorktreeAuditReport.safeAdd(
+                    total.heavyArtifactAllocatedBytes,
+                    child.heavyArtifactAllocatedBytes
+                )
                 if child.latestActivitySeconds > total.latestActivitySeconds {
                     total.latestActivitySeconds = child.latestActivitySeconds
                 }
@@ -814,7 +1239,7 @@ public struct WorktreeAuditor: Sendable {
         return total
     }
 
-    private func directSubdirectoryNames(in path: String) -> [String] {
+    private func directSubdirectoryNames(in path: String, includeHidden: Bool = false) -> [String] {
         let fd = Darwin.open(path, Self.directoryFlags)
         guard fd >= 0 else { return [] }
         guard let dir = fdopendir(fd) else {
@@ -829,7 +1254,8 @@ public struct WorktreeAuditor: Sendable {
             let name = withUnsafePointer(to: &entry.pointee.d_name) {
                 $0.withMemoryRebound(to: CChar.self, capacity: capacity) { String(validatingUTF8: $0) }
             }
-            guard let name, name != ".", name != "..", !name.hasPrefix(".") else { continue }
+            guard let name, name != ".", name != ".." else { continue }
+            if !includeHidden && name.hasPrefix(".") { continue }
             var info = stat()
             guard fstatat(fd, name, &info, AT_SYMLINK_NOFOLLOW) == 0,
                   (info.st_mode & S_IFMT) == S_IFDIR else { continue }

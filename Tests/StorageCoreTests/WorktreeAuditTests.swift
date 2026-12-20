@@ -72,6 +72,8 @@ final class WorktreeAuditTests: XCTestCase {
         XCTAssertGreaterThan(report.totalAllocatedBytes, 0)
         XCTAssertGreaterThan(report.orphanedAllocatedBytes, 0)
         XCTAssertGreaterThan(report.staleAllocatedBytes, 0)
+        XCTAssertGreaterThan(report.totalHeavyArtifactAllocatedBytes, 0)
+        XCTAssertEqual(report.repositories.count, 2)
 
         // Ordering: orphaned first, then stale, then active
         XCTAssertEqual(report.items.map(\.status), [.orphaned, .stale, .active])
@@ -82,6 +84,7 @@ final class WorktreeAuditTests: XCTestCase {
         XCTAssertNil(orphan.branch)
         XCTAssertEqual(orphan.pushSafety, .unknown)
         XCTAssertEqual(orphan.heavyArtifactDirs, [".venv"])
+        XCTAssertGreaterThan(orphan.heavyArtifactAllocatedBytes, 0)
         XCTAssertEqual(orphan.recommendedCommand, #"git worktree prune --dry-run && ls -la "$HOME/.codex/worktrees/orphan-wt""#)
 
         let stale = report.items[1]
@@ -92,6 +95,7 @@ final class WorktreeAuditTests: XCTestCase {
         XCTAssertFalse(stale.isLocked)
         XCTAssertGreaterThanOrEqual(stale.inactiveDays, 44)
         XCTAssertEqual(stale.heavyArtifactDirs, [".build"])
+        XCTAssertGreaterThan(stale.heavyArtifactAllocatedBytes, 0)
         XCTAssertEqual(stale.recommendedCommand, #"git worktree remove "$HOME/.cursor/worktrees/stale-wt""#)
 
         let active = report.items[2]
@@ -99,6 +103,7 @@ final class WorktreeAuditTests: XCTestCase {
         XCTAssertEqual(active.branch, "feat/live-ui")
         XCTAssertEqual(active.pushSafety, .unpushed)
         XCTAssertEqual(active.heavyArtifactDirs, ["node_modules"])
+        XCTAssertGreaterThan(active.heavyArtifactAllocatedBytes, 0)
         XCTAssertNil(active.recommendedCommand)
     }
 
@@ -203,6 +208,126 @@ final class WorktreeAuditTests: XCTestCase {
         XCTAssertFalse(command.contains("--force"))
     }
 
+    func testZeroSyscallHeavyArtifactBloatAndPerRepoParallelAggregation() throws {
+        let commonGitDir = root.appendingPathComponent("repos/monorepo-blackhole/.git", isDirectory: true)
+        let wt1Git = commonGitDir.appendingPathComponent("worktrees/wt-1", isDirectory: true)
+        let wt2Git = commonGitDir.appendingPathComponent("worktrees/wt-2", isDirectory: true)
+        try FileManager.default.createDirectory(at: wt1Git, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: wt2Git, withIntermediateDirectories: true)
+        try Data("ref: refs/heads/feat/one\n".utf8).write(to: wt1Git.appendingPathComponent("HEAD"))
+        try Data("ref: refs/heads/feat/two\n".utf8).write(to: wt2Git.appendingPathComponent("HEAD"))
+
+        let wt1 = home.appendingPathComponent(".codex/worktrees/wt-1", isDirectory: true)
+        try createWorktree(at: wt1, gitDir: wt1Git.path, payloadBytes: 32_768, heavyDir: "node_modules")
+        let sourceFile = wt1.appendingPathComponent("src/index.ts")
+        try FileManager.default.createDirectory(at: sourceFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(repeating: 0x22, count: 4_096).write(to: sourceFile)
+
+        let wt2 = home.appendingPathComponent("conductor/workspaces/monorepo-blackhole/wt-2", isDirectory: true)
+        try createWorktree(at: wt2, gitDir: wt2Git.path, payloadBytes: 24_576, heavyDir: "target")
+
+        let report = WorktreeAuditor().audit(homeDirectory: home)
+        XCTAssertEqual(report.totalWorktreeCount, 2)
+        XCTAssertEqual(report.repositories.count, 1)
+        let repoSummary = try XCTUnwrap(report.repositories.first)
+        XCTAssertEqual(repoSummary.repoName, "monorepo-blackhole")
+        XCTAssertEqual(repoSummary.worktreeCount, 2)
+        XCTAssertEqual(repoSummary.tools, [.codex, .conductor])
+        XCTAssertEqual(repoSummary.totalAllocatedBytes, report.totalAllocatedBytes)
+        XCTAssertEqual(repoSummary.heavyArtifactAllocatedBytes, report.totalHeavyArtifactAllocatedBytes)
+        XCTAssertGreaterThan(report.totalHeavyArtifactAllocatedBytes, 0)
+        XCTAssertLessThan(report.totalHeavyArtifactAllocatedBytes, report.totalAllocatedBytes)
+
+        let wt1Item = try XCTUnwrap(report.items.first(where: { $0.name == "wt-1" }))
+        XCTAssertGreaterThan(wt1Item.heavyArtifactAllocatedBytes, 0)
+        XCTAssertGreaterThan(wt1Item.checkoutAllocatedBytes, 0)
+        XCTAssertEqual(wt1Item.heavyArtifactAllocatedBytes + wt1Item.checkoutAllocatedBytes, wt1Item.allocatedBytes)
+    }
+
+    func testReverseDiscoversRepoLocalClaudeWorktreesDanglingGitdirEntriesAndCodexHome() throws {
+        let projectRoot = root.appendingPathComponent("workspace/saas-core", isDirectory: true)
+        let commonGitDir = projectRoot.appendingPathComponent(".git", isDirectory: true)
+        let codexEntryGitDir = commonGitDir.appendingPathComponent("worktrees/codex-thread", isDirectory: true)
+        let repoLocalClaudeGitDir = commonGitDir.appendingPathComponent("worktrees/claude-in-repo", isDirectory: true)
+        let deletedEntryGitDir = commonGitDir.appendingPathComponent("worktrees/deleted-wt", isDirectory: true)
+        try FileManager.default.createDirectory(at: codexEntryGitDir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: repoLocalClaudeGitDir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: deletedEntryGitDir, withIntermediateDirectories: true)
+
+        try Data("ref: refs/heads/codex/api\n".utf8).write(to: codexEntryGitDir.appendingPathComponent("HEAD"))
+        try Data("ref: refs/heads/worktree-ui\n".utf8).write(to: repoLocalClaudeGitDir.appendingPathComponent("HEAD"))
+
+        // 1. Custom CODEX_HOME with 2-level nested layout: $CODEX_HOME/worktrees/<thread>/<repo>
+        let customCodexHome = root.appendingPathComponent("custom-codex-home", isDirectory: true)
+        let codexWT = customCodexHome.appendingPathComponent("worktrees/thread-99/saas-core", isDirectory: true)
+        try createWorktree(at: codexWT, gitDir: codexEntryGitDir.path, payloadBytes: 8_192, heavyDir: "node_modules")
+        try Data("\(codexWT.path)/.git\n".utf8).write(to: codexEntryGitDir.appendingPathComponent("gitdir"))
+
+        // 2. Repo-local Claude Code worktree (<repo>/.claude/worktrees/<name>) NOT under ~/.claude/worktrees
+        let repoLocalClaudeWT = projectRoot.appendingPathComponent(".claude/worktrees/claude-in-repo", isDirectory: true)
+        try createWorktree(at: repoLocalClaudeWT, gitDir: repoLocalClaudeGitDir.path, payloadBytes: 16_384, heavyDir: ".next")
+        try Data("\(repoLocalClaudeWT.path)/.git\n".utf8).write(to: repoLocalClaudeGitDir.appendingPathComponent("gitdir"))
+
+        // 3. Dangling `.git/worktrees/deleted-wt/gitdir` pointing to a folder deleted outside Git
+        let missingWTPath = projectRoot.appendingPathComponent(".claude/worktrees/already-trashed/.git").path
+        try Data("\(missingWTPath)\n".utf8).write(to: deletedEntryGitDir.appendingPathComponent("gitdir"))
+
+        let report = WorktreeAuditor().audit(
+            homeDirectory: home,
+            environment: ["CODEX_HOME": customCodexHome.path]
+        )
+        XCTAssertEqual(report.freedBytes, 0)
+        XCTAssertEqual(report.totalWorktreeCount, 2)
+        XCTAssertEqual(report.danglingMetadataCount, 1)
+
+        let tools = Set(report.items.map(\.tool))
+        XCTAssertEqual(tools, [.codex, .claudeCode])
+        XCTAssertTrue(report.items.contains(where: { $0.name == "claude-in-repo" && $0.tool == .claudeCode }))
+        XCTAssertEqual(report.repositories.first?.repoName, "saas-core")
+        XCTAssertEqual(report.repositories.first?.worktreeCount, 2)
+    }
+
+    func testAuditRepositoryFindsExternalAndRepoLocalLinkedWorktreesForSelectedProject() throws {
+        let projectRoot = root.appendingPathComponent("projects/flagship-app", isDirectory: true)
+        let commonGitDir = projectRoot.appendingPathComponent(".git", isDirectory: true)
+        let extCursorGitDir = commonGitDir.appendingPathComponent("worktrees/ext-cursor", isDirectory: true)
+        let localClaudeGitDir = commonGitDir.appendingPathComponent("worktrees/local-claude", isDirectory: true)
+        try FileManager.default.createDirectory(at: extCursorGitDir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: localClaudeGitDir, withIntermediateDirectories: true)
+        try Data("ref: refs/heads/cursor/perf\n".utf8).write(to: extCursorGitDir.appendingPathComponent("HEAD"))
+        try Data("ref: refs/heads/claude/fix\n".utf8).write(to: localClaudeGitDir.appendingPathComponent("HEAD"))
+
+        let externalCursorWT = home.appendingPathComponent(".cursor/worktrees/flagship-app/ext-cursor", isDirectory: true)
+        try createWorktree(at: externalCursorWT, gitDir: extCursorGitDir.path, payloadBytes: 12_288, heavyDir: "DerivedData")
+        try Data("\(externalCursorWT.path)/.git\n".utf8).write(to: extCursorGitDir.appendingPathComponent("gitdir"))
+
+        let localClaudeWT = projectRoot.appendingPathComponent(".claude/worktrees/local-claude", isDirectory: true)
+        try createWorktree(at: localClaudeWT, gitDir: localClaudeGitDir.path, payloadBytes: 8_192, heavyDir: "node_modules")
+        try Data("\(localClaudeWT.path)/.git\n".utf8).write(to: localClaudeGitDir.appendingPathComponent("gitdir"))
+
+        // Orphaned repo-local `.worktrees/orphan-local` whose `.git/worktrees` entry was removed
+        let orphanLocalWT = projectRoot.appendingPathComponent(".worktrees/orphan-local", isDirectory: true)
+        try createWorktree(
+            at: orphanLocalWT,
+            gitDir: commonGitDir.appendingPathComponent("worktrees/gone-entry").path,
+            payloadBytes: 4_096,
+            heavyDir: ".venv"
+        )
+
+        let projectReport = WorktreeAuditor().auditRepository(at: projectRoot, homeDirectory: home)
+        XCTAssertEqual(projectReport.freedBytes, 0)
+        XCTAssertEqual(projectReport.totalWorktreeCount, 3)
+        XCTAssertEqual(projectReport.orphanedCount, 1)
+        XCTAssertEqual(Set(projectReport.items.map(\.name)), ["ext-cursor", "local-claude", "orphan-local"])
+        XCTAssertGreaterThan(projectReport.totalHeavyArtifactAllocatedBytes, 0)
+
+        // Symlinked project root must be rejected safely with 0 items
+        let symlinkProject = root.appendingPathComponent("project-symlink")
+        try FileManager.default.createSymbolicLink(at: symlinkProject, withDestinationURL: projectRoot)
+        let rejected = WorktreeAuditor().auditRepository(at: symlinkProject, homeDirectory: home)
+        XCTAssertEqual(rejected.totalWorktreeCount, 0)
+    }
+
     func testSymlinkedWorktreeAndNestedRepoLayoutAreHandledSafely() throws {
         let outside = root.appendingPathComponent("outside-secret", isDirectory: true)
         try FileManager.default.createDirectory(at: outside, withIntermediateDirectories: true)
@@ -235,7 +360,12 @@ final class WorktreeAuditTests: XCTestCase {
         XCTAssertEqual(demo.orphanedCount, 1)
         XCTAssertEqual(demo.staleCount, 2)
         XCTAssertEqual(demo.protectedCount, 1)
+        XCTAssertEqual(demo.danglingMetadataCount, 1)
         XCTAssertGreaterThan(demo.protectedAllocatedBytes, 0)
+        XCTAssertGreaterThan(demo.totalHeavyArtifactAllocatedBytes, 0)
+        XCTAssertEqual(demo.repositories.count, 3)
+        XCTAssertEqual(demo.repositories.first?.repoName, "demo-web-app")
+        XCTAssertEqual(demo.repositories.first?.worktreeCount, 2)
         XCTAssertEqual(demo.activeCount, 1)
         XCTAssertTrue(demo.items.contains(where: { $0.recommendedCommand != nil }))
         XCTAssertTrue(demo.items.allSatisfy { !($0.recommendedCommand?.contains("rm -rf") ?? false) })
@@ -243,7 +373,11 @@ final class WorktreeAuditTests: XCTestCase {
         let anon = demo.anonymized()
         XCTAssertEqual(anon.freedBytes, 0)
         XCTAssertEqual(anon.totalAllocatedBytes, demo.totalAllocatedBytes)
+        XCTAssertEqual(anon.totalHeavyArtifactAllocatedBytes, demo.totalHeavyArtifactAllocatedBytes)
         XCTAssertEqual(anon.protectedCount, demo.protectedCount)
+        XCTAssertEqual(anon.repositories.count, 3)
+        XCTAssertEqual(anon.repositories.first?.repoName, "repo-1")
+        XCTAssertEqual(anon.repositories.first?.worktreeCount, 2)
         XCTAssertTrue(anon.items.allSatisfy { $0.path.hasPrefix("~/…/worktree-") && $0.recommendedCommand == nil })
     }
 
@@ -264,6 +398,8 @@ final class WorktreeAuditTests: XCTestCase {
         XCTAssertEqual(wt.totalWorktreeCount, 4)
         XCTAssertEqual(wt.orphanedCount, 1)
         XCTAssertEqual(wt.protectedCount, 1)
+        XCTAssertEqual(wt.repositories.count, 3)
+        XCTAssertGreaterThan(wt.totalHeavyArtifactAllocatedBytes, 0)
 
         let anonRun = HeadlessReportFormatter.execute(
             arguments: ["ai-storage-map", "--demo", "--worktrees", "--anonymize", "--json"],
@@ -274,7 +410,9 @@ final class WorktreeAuditTests: XCTestCase {
             HeadlessDiagnosticPayload.self,
             from: try XCTUnwrap(anonRun.stdout.data(using: .utf8))
         )
-        XCTAssertTrue(try XCTUnwrap(anonPayload.worktreeAudit).items.allSatisfy { $0.recommendedCommand == nil })
+        let anonWT = try XCTUnwrap(anonPayload.worktreeAudit)
+        XCTAssertTrue(anonWT.items.allSatisfy { $0.recommendedCommand == nil })
+        XCTAssertTrue(anonWT.repositories.allSatisfy { $0.repoName.hasPrefix("repo-") })
 
         let mdRun = HeadlessReportFormatter.execute(
             arguments: ["ai-storage-map", "--demo", "--worktrees", "--markdown"],
@@ -282,6 +420,8 @@ final class WorktreeAuditTests: XCTestCase {
         )
         XCTAssertEqual(mdRun.exitCode, 0)
         XCTAssertTrue(mdRun.stdout.contains("## AI Agent Git Worktree Audit (Read-Only)"))
+        XCTAssertTrue(mdRun.stdout.contains("Duplicated Build / Deps Bloat"))
+        XCTAssertTrue(mdRun.stdout.contains("### Parallel Worktrees by Repository"))
         XCTAssertTrue(mdRun.stdout.contains("Protected (Unpushed / Detached / Locked)"))
         XCTAssertTrue(mdRun.stdout.contains("git worktree remove"))
         XCTAssertFalse(mdRun.stdout.contains("rm -rf"))
@@ -292,6 +432,7 @@ final class WorktreeAuditTests: XCTestCase {
         )
         XCTAssertEqual(textRun.exitCode, 0)
         XCTAssertTrue(textRun.stdout.contains("AI Agent Worktrees (Read-Only, 0 B freed)"))
+        XCTAssertTrue(textRun.stdout.contains("Build/Deps Bloat:"))
         XCTAssertTrue(textRun.stdout.contains("Protected (Unpushed/Locked): 1"))
     }
 

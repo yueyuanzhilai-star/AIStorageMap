@@ -3,6 +3,11 @@ import StorageCore
 import SwiftUI
 
 struct WorktreeAuditCard: View {
+    private enum GroupingMode: String, CaseIterable {
+        case byWorktree
+        case byRepository
+    }
+
     let report: ScanReport
     let isDemoMode: Bool
     let compact: Bool
@@ -10,6 +15,8 @@ struct WorktreeAuditCard: View {
     @State private var audit: WorktreeAuditReport?
     @State private var isLoading = false
     @State private var showWorktrees = false
+    @State private var showAllItems = false
+    @State private var groupingMode: GroupingMode = .byWorktree
     @State private var copiedTargetID: String?
 
     private var taskKey: String {
@@ -88,6 +95,19 @@ struct WorktreeAuditCard: View {
                 }
             }
 
+            if audit.danglingMetadataCount > 0 {
+                HStack(spacing: 6) {
+                    Image(systemName: "tray.full")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(StorageTheme.warning)
+                        .accessibilityHidden(true)
+                    Text(L10n.text("%lld deleted worktree records can be cleaned with git worktree prune.", Int64(audit.danglingMetadataCount)))
+                        .font(.caption)
+                        .foregroundStyle(StorageTheme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
             if audit.actionableItems.isEmpty && audit.protectedCount == 0 {
                 HStack(spacing: 6) {
                     Image(systemName: "checkmark.circle.fill")
@@ -131,6 +151,12 @@ struct WorktreeAuditCard: View {
                 tint: audit.staleCount > 0 ? StorageTheme.warning : StorageTheme.accent
             )
             metricCell(
+                title: L10n.text("Build & Deps Bloat"),
+                primary: storageSize(audit.totalHeavyArtifactAllocatedBytes),
+                secondary: L10n.text("%lld%% of total", Int64(audit.heavyArtifactSharePercent)),
+                tint: audit.totalHeavyArtifactAllocatedBytes > 0 ? StorageTheme.warning : StorageTheme.muted
+            )
+            metricCell(
                 title: L10n.text("Active Worktrees"),
                 primary: "\(audit.activeCount)",
                 secondary: storageSize(activeBytes),
@@ -139,7 +165,7 @@ struct WorktreeAuditCard: View {
         }
 
         if compact {
-            VStack(spacing: 8) { cells }
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) { cells }
         } else {
             HStack(spacing: 10) { cells }
         }
@@ -169,28 +195,62 @@ struct WorktreeAuditCard: View {
     }
 
     private func worktreeDisclosure(_ audit: WorktreeAuditReport) -> some View {
-        let visible = Array(audit.items.prefix(10))
+        let visibleItems = showAllItems ? audit.items : Array(audit.items.prefix(10))
         let hasActionable = !audit.actionableItems.isEmpty
         return DisclosureGroup(isExpanded: $showWorktrees) {
-            VStack(spacing: 0) {
-                ForEach(Array(visible.enumerated()), id: \.element.id) { index, item in
-                    worktreeRow(item, index: index)
+            VStack(alignment: .leading, spacing: 8) {
+                if !audit.repositories.isEmpty {
+                    HStack(spacing: 6) {
+                        groupingModeButton(.byWorktree, title: L10n.text("By Worktree"))
+                        groupingModeButton(.byRepository, title: L10n.text("By Repository"))
+                        Spacer(minLength: 4)
+                        if groupingMode == .byWorktree, audit.items.count > 10 {
+                            Button {
+                                showAllItems.toggle()
+                            } label: {
+                                Text(showAllItems ? L10n.text("Show Less") : L10n.text("Show All"))
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(StorageTheme.accent)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.top, 6)
+                }
 
-                    if index < visible.count - 1 {
-                        Rectangle()
-                            .fill(StorageTheme.border.opacity(0.55))
-                            .frame(height: 1)
-                            .padding(.horizontal, 8)
-                            .accessibilityHidden(true)
+                VStack(spacing: 0) {
+                    if groupingMode == .byRepository {
+                        ForEach(Array(audit.repositories.enumerated()), id: \.element.id) { index, repo in
+                            repositoryRow(repo, index: index)
+
+                            if index < audit.repositories.count - 1 {
+                                Rectangle()
+                                    .fill(StorageTheme.border.opacity(0.55))
+                                    .frame(height: 1)
+                                    .padding(.horizontal, 8)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                    } else {
+                        ForEach(Array(visibleItems.enumerated()), id: \.element.id) { index, item in
+                            worktreeRow(item, index: index)
+
+                            if index < visibleItems.count - 1 {
+                                Rectangle()
+                                    .fill(StorageTheme.border.opacity(0.55))
+                                    .frame(height: 1)
+                                    .padding(.horizontal, 8)
+                                    .accessibilityHidden(true)
+                            }
+                        }
                     }
                 }
-            }
-            .padding(.top, 6)
-            .background(StorageTheme.raised.opacity(0.65), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(StorageTheme.border.opacity(0.75), lineWidth: 0.85)
-                    .allowsHitTesting(false)
+                .background(StorageTheme.raised.opacity(0.65), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(StorageTheme.border.opacity(0.75), lineWidth: 0.85)
+                        .allowsHitTesting(false)
+                }
             }
         } label: {
             Text(L10n.text("Detected Worktrees (%lld)", Int64(audit.items.count)))
@@ -198,6 +258,78 @@ struct WorktreeAuditCard: View {
                 .foregroundStyle(hasActionable ? StorageTheme.warning : StorageTheme.accent)
         }
         .tint(hasActionable ? StorageTheme.warning : StorageTheme.accent)
+    }
+
+    private func groupingModeButton(_ mode: GroupingMode, title: String) -> some View {
+        let selected = groupingMode == mode
+        return Button {
+            groupingMode = mode
+        } label: {
+            Text(title)
+                .font(.caption2.weight(selected ? .semibold : .medium))
+                .foregroundStyle(selected ? StorageTheme.onAccent : StorageTheme.ink)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 3.5)
+                .background(
+                    selected ? StorageTheme.accent : StorageTheme.panel.opacity(0.85),
+                    in: Capsule()
+                )
+                .overlay {
+                    if !selected {
+                        Capsule()
+                            .strokeBorder(StorageTheme.border.opacity(0.8), lineWidth: 0.8)
+                    }
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("overview-wt-mode-\(mode.rawValue)")
+    }
+
+    private func repositoryRow(_ repo: WorktreeRepoSummary, index: Int) -> some View {
+        let toolsLabel = repo.tools.map(\.displayName).joined(separator: ", ")
+        return HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Image(systemName: "point.3.connected.trianglepath.dotted")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(StorageTheme.accent)
+                        .accessibilityHidden(true)
+                    Text(verbatim: repo.repoName)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(StorageTheme.ink)
+                        .lineLimit(1)
+                    Text(L10n.text("%lld worktrees", Int64(repo.worktreeCount)))
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundStyle(StorageTheme.accent)
+                        .padding(.horizontal, 5.5)
+                        .padding(.vertical, 1.5)
+                        .background(StorageTheme.accentWash, in: Capsule())
+                    if repo.heavyArtifactAllocatedBytes > 0 {
+                        Text(L10n.text("%@ build/deps", storageSize(repo.heavyArtifactAllocatedBytes)))
+                            .font(.system(size: 9.5, weight: .medium))
+                            .foregroundStyle(StorageTheme.warning)
+                            .padding(.horizontal, 5.5)
+                            .padding(.vertical, 1.5)
+                            .background(StorageTheme.warning.opacity(0.13), in: Capsule())
+                    }
+                }
+
+                Text(verbatim: toolsLabel)
+                    .font(.caption2)
+                    .foregroundStyle(StorageTheme.muted)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Text(storageSize(repo.totalAllocatedBytes))
+                .font(.caption.monospacedDigit().weight(.semibold))
+                .foregroundStyle(StorageTheme.ink)
+                .fixedSize()
+        }
+        .padding(.vertical, 6.5)
+        .padding(.horizontal, 8)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("overview-wt-repo-\(index)")
     }
 
     private func worktreeRow(_ item: WorktreeAuditItem, index: Int) -> some View {
@@ -231,6 +363,15 @@ struct WorktreeAuditCard: View {
                         .foregroundStyle(StorageTheme.ink)
                         .lineLimit(1)
                     if !compact {
+                        if let repoName = item.parentRepoName, !repoName.isEmpty {
+                            Text("·")
+                                .font(.caption2)
+                                .foregroundStyle(StorageTheme.muted.opacity(0.7))
+                            Text(verbatim: repoName)
+                                .font(.caption2)
+                                .foregroundStyle(StorageTheme.muted)
+                                .lineLimit(1)
+                        }
                         Text("·")
                             .font(.caption2)
                             .foregroundStyle(StorageTheme.muted.opacity(0.7))
@@ -247,7 +388,7 @@ struct WorktreeAuditCard: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
 
-                if !item.heavyArtifactDirs.isEmpty || item.branch != nil {
+                if !item.heavyArtifactDirs.isEmpty || item.branch != nil || item.heavyArtifactAllocatedBytes > 0 {
                     HStack(spacing: 5) {
                         if let branch = item.branch {
                             Text(verbatim: branch)
@@ -255,6 +396,14 @@ struct WorktreeAuditCard: View {
                                 .foregroundStyle(StorageTheme.muted)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
+                        }
+                        if item.heavyArtifactAllocatedBytes > 0 {
+                            Text(L10n.text("%@ build/deps", storageSize(item.heavyArtifactAllocatedBytes)))
+                                .font(.system(size: 9.5, weight: .semibold))
+                                .foregroundStyle(StorageTheme.warning)
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 1)
+                                .background(StorageTheme.warning.opacity(0.12), in: Capsule())
                         }
                         ForEach(item.heavyArtifactDirs.prefix(3), id: \.self) { dir in
                             Text(verbatim: dir)
@@ -273,6 +422,21 @@ struct WorktreeAuditCard: View {
                 .font(.caption.monospacedDigit().weight(.semibold))
                 .foregroundStyle(item.status == .active || item.isProtectedFromCleanup ? StorageTheme.ink : StorageTheme.warning)
                 .fixedSize()
+
+            if !isDemoMode, !item.path.hasPrefix("~/…/") {
+                Button {
+                    let expanded = (item.path as NSString).expandingTildeInPath
+                    NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: expanded)])
+                } label: {
+                    Image(systemName: "folder")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(StorageTheme.accent)
+                }
+                .buttonStyle(.plain)
+                .help(L10n.text("Show in Finder"))
+                .accessibilityLabel(L10n.text("Show in Finder"))
+                .accessibilityIdentifier("overview-wt-reveal-\(index)")
+            }
 
             if let command = item.recommendedCommand {
                 Button {

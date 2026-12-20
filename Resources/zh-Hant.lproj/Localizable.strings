@@ -734,3 +734,13 @@
 "Unpushed" = "未推送";
 "Detached HEAD" = "游離 HEAD";
 "%lld worktrees protected (unpushed, detached HEAD, or locked) — omitted from cleanup commands." = "已自動保護 %lld 個 Worktree（存在未推送分支、游離 HEAD 或已鎖定）— 已從建議清理命令中排除。";
+"Build & Deps Bloat" = "依賴與建置膨脹";
+"%lld%% of total" = "佔總量 %lld%%";
+"By Worktree" = "依工作樹";
+"By Repository" = "依程式碼儲存庫";
+"%@ build/deps" = "%@ 依賴/建置";
+"%lld deleted worktree records can be cleaned with git worktree prune." = "發現 %lld 筆已刪除目錄的殘留記錄，可透過 git worktree prune 清理。";
+"Project Linked Git Worktrees" = "專案關聯連結 Git Worktree";
+"Check linked git worktrees attached to this repository (including external Codex, Claude Code, Cursor, Conductor, and Windsurf worktrees)." = "唯讀核查掛載於此儲存庫的平行連結 Git Worktree（含外部 Codex、Claude Code、Cursor、Conductor 與 Windsurf 工作樹目錄）。";
+"Check Linked Worktrees" = "核查關聯 Worktree";
+"No linked git worktrees found for this repository." = "未發現關聯至此儲存庫的連結 Git Worktree。";

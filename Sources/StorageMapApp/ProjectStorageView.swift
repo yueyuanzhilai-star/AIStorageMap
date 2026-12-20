@@ -1,3 +1,4 @@
+import AppKit
 import StorageCore
 import SwiftUI
 import UniformTypeIdentifiers
@@ -6,6 +7,7 @@ import UniformTypeIdentifiers
 struct ProjectStorageView: View {
     @StateObject private var model = ProjectStorageModel()
     @State private var choosing = false
+    @State private var copiedWorktreeCommandID: String?
 
     var body: some View {
         ScrollView {
@@ -46,7 +48,7 @@ struct ProjectStorageView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
-            if model.report != nil && !model.isScanning && !model.isScanningSessions {
+            if model.report != nil && !model.isScanning && !model.isScanningSessions && !model.isScanningWorktrees {
                 chooseButton
             }
         }
@@ -107,6 +109,7 @@ struct ProjectStorageView: View {
             }
             if report.status != .notScanned {
                 sessionStorage
+                linkedWorktreeStorage
             }
         }
         .accessibilityIdentifier("project-storage-result")
@@ -161,6 +164,214 @@ struct ProjectStorageView: View {
         .padding(16)
         .storagePanel()
         .accessibilityIdentifier("project-session-storage")
+    }
+
+    private var linkedWorktreeStorage: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: 8) {
+                Text(L10n.text("Project Linked Git Worktrees"))
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 6)
+                Text(L10n.text("0 B freed · Read-only"))
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(StorageTheme.accent)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(StorageTheme.accentWash, in: Capsule())
+            }
+            Text(L10n.text("Check linked git worktrees attached to this repository (including external Codex, Claude Code, Cursor, Conductor, and Windsurf worktrees)."))
+                .font(.callout)
+                .foregroundStyle(StorageTheme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if model.isScanningWorktrees {
+                HStack(spacing: 10) {
+                    ProgressView().controlSize(.small)
+                    Text(L10n.text("Auditing AI agent git worktrees…"))
+                        .font(.callout)
+                        .foregroundStyle(StorageTheme.muted)
+                }
+            } else if let wtReport = model.worktreeReport {
+                if wtReport.items.isEmpty && wtReport.danglingMetadataCount == 0 {
+                    Text(L10n.text("No linked git worktrees found for this repository."))
+                        .font(.callout)
+                        .foregroundStyle(StorageTheme.muted)
+                } else {
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(L10n.text("%lld worktrees", Int64(wtReport.totalWorktreeCount)))
+                            .font(.callout.weight(.semibold))
+                        if wtReport.totalHeavyArtifactAllocatedBytes > 0 {
+                            Text(L10n.text("%@ build/deps", storageSize(wtReport.totalHeavyArtifactAllocatedBytes)))
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(StorageTheme.warning)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 2)
+                                .background(StorageTheme.warning.opacity(0.13), in: Capsule())
+                        }
+                        Spacer(minLength: 0)
+                        Text(storageSize(wtReport.totalAllocatedBytes))
+                            .font(.title3.weight(.semibold).monospacedDigit())
+                    }
+
+                    if wtReport.protectedCount > 0 {
+                        Label(
+                            L10n.text("%lld worktrees protected (unpushed, detached HEAD, or locked) — omitted from cleanup commands.", Int64(wtReport.protectedCount)),
+                            systemImage: "lock.shield.fill"
+                        )
+                        .font(.caption)
+                        .foregroundStyle(StorageTheme.accent)
+                    }
+
+                    if wtReport.danglingMetadataCount > 0 {
+                        Label(
+                            L10n.text("%lld deleted worktree records can be cleaned with git worktree prune.", Int64(wtReport.danglingMetadataCount)),
+                            systemImage: "tray.full"
+                        )
+                        .font(.caption)
+                        .foregroundStyle(StorageTheme.warning)
+                    }
+
+                    if !wtReport.items.isEmpty {
+                        VStack(spacing: 0) {
+                            ForEach(Array(wtReport.items.enumerated()), id: \.element.id) { index, item in
+                                projectWorktreeRow(item, index: index)
+                                if index < wtReport.items.count - 1 {
+                                    Divider().overlay(StorageTheme.border)
+                                }
+                            }
+                        }
+                        .padding(.horizontal, 10)
+                        .background(StorageTheme.raised, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    }
+                }
+                Button(L10n.text("Check Linked Worktrees"), action: model.startWorktreeScan)
+                    .buttonStyle(StorageButtonStyle(.secondary, compact: true))
+                    .accessibilityIdentifier("start-project-worktree-scan")
+            } else {
+                Button(L10n.text("Check Linked Worktrees"), action: model.startWorktreeScan)
+                    .buttonStyle(StorageButtonStyle(.secondary, compact: true))
+                    .accessibilityIdentifier("start-project-worktree-scan")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .storagePanel()
+        .accessibilityIdentifier("project-linked-worktrees")
+    }
+
+    private func projectWorktreeRow(_ item: WorktreeAuditItem, index: Int) -> some View {
+        let statusTint: Color = item.status == .active ? StorageTheme.success : StorageTheme.warning
+        return HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 5) {
+                    Text(worktreeStatusLabel(item.status))
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundStyle(statusTint)
+                        .padding(.horizontal, 5.5)
+                        .padding(.vertical, 1.5)
+                        .background(statusTint.opacity(0.14), in: Capsule())
+                    if let shield = worktreeProtectionLabel(item) {
+                        Label(shield, systemImage: "lock.shield.fill")
+                            .font(.system(size: 9.5, weight: .semibold))
+                            .foregroundStyle(StorageTheme.accent)
+                            .padding(.horizontal, 5.5)
+                            .padding(.vertical, 1.5)
+                            .background(StorageTheme.accentWash, in: Capsule())
+                    }
+                    Text(verbatim: item.tool.displayName)
+                        .font(.caption.weight(.semibold))
+                    Text("·")
+                        .font(.caption2)
+                        .foregroundStyle(StorageTheme.muted)
+                    Text(verbatim: item.name)
+                        .font(.caption)
+                        .lineLimit(1)
+                }
+                Text(verbatim: item.path)
+                    .font(.system(.caption2, design: .monospaced))
+                    .foregroundStyle(StorageTheme.muted)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                if item.branch != nil || item.heavyArtifactAllocatedBytes > 0 {
+                    HStack(spacing: 6) {
+                        if let branch = item.branch {
+                            Text(verbatim: branch)
+                                .font(.system(.caption2, design: .monospaced))
+                                .foregroundStyle(StorageTheme.muted)
+                                .lineLimit(1)
+                        }
+                        if item.heavyArtifactAllocatedBytes > 0 {
+                            Text(L10n.text("%@ build/deps", storageSize(item.heavyArtifactAllocatedBytes)))
+                                .font(.system(size: 9.5, weight: .semibold))
+                                .foregroundStyle(StorageTheme.warning)
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Text(storageSize(item.allocatedBytes))
+                .font(.caption.monospacedDigit().weight(.semibold))
+                .fixedSize()
+
+            Button {
+                let expanded = (item.path as NSString).expandingTildeInPath
+                NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: expanded)])
+            } label: {
+                Image(systemName: "folder")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(StorageTheme.accent)
+            }
+            .buttonStyle(.plain)
+            .help(L10n.text("Show in Finder"))
+            .accessibilityLabel(L10n.text("Show in Finder"))
+
+            if let command = item.recommendedCommand {
+                Button {
+                    copyWorktreeCommand(command, id: item.id)
+                } label: {
+                    Label(
+                        copiedWorktreeCommandID == item.id ? L10n.text("Copied") : L10n.text("Copy"),
+                        systemImage: copiedWorktreeCommandID == item.id ? "checkmark" : "doc.on.doc"
+                    )
+                }
+                .buttonStyle(StorageButtonStyle(.quiet, compact: true))
+                .help(command)
+            }
+        }
+        .padding(.vertical, 8)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("project-worktree-item-\(index)")
+    }
+
+    private func worktreeStatusLabel(_ status: WorktreeStatus) -> String {
+        switch status {
+        case .orphaned: L10n.text("Orphaned")
+        case .stale: L10n.text("Stale")
+        case .active: L10n.text("Active")
+        }
+    }
+
+    private func worktreeProtectionLabel(_ item: WorktreeAuditItem) -> String? {
+        if item.isLocked { return L10n.text("Locked") }
+        switch item.pushSafety {
+        case .unpushed: return L10n.text("Unpushed")
+        case .detachedHead: return L10n.text("Detached HEAD")
+        case .pushed, .unknown: return nil
+        }
+    }
+
+    private func copyWorktreeCommand(_ command: String, id: String) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(command, forType: .string)
+        copiedWorktreeCommandID = id
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+            if copiedWorktreeCommandID == id {
+                copiedWorktreeCommandID = nil
+            }
+        }
     }
 
     @ViewBuilder
@@ -338,12 +549,16 @@ private final class ProjectStorageModel: ObservableObject {
     @Published private(set) var sessionProgress: ProjectStorageProgress?
     @Published private(set) var stoppingSessions = false
     @Published private(set) var isScanningSessions = false
+    @Published private(set) var worktreeReport: WorktreeAuditReport?
+    @Published private(set) var isScanningWorktrees = false
 
     private var worker: Task<ProjectStorageReport, Never>?
     private var scanID: UUID?
     private var selectedDirectory: URL?
     private var sessionWorker: Task<[SessionResult], Never>?
     private var sessionScanID: UUID?
+    private var worktreeWorker: Task<WorktreeAuditReport, Never>?
+    private var worktreeScanID: UUID?
 
     func handleSelection(_ result: Result<[URL], Error>) {
         switch result {
@@ -428,6 +643,28 @@ private final class ProjectStorageModel: ObservableObject {
         }
     }
 
+    func startWorktreeScan() {
+        guard let directory = selectedDirectory, let report, report.status != .notScanned,
+              !isScanning, !isScanningWorktrees else { return }
+        let id = UUID()
+        worktreeScanID = id
+        isScanningWorktrees = true
+        let task = Task.detached(priority: .userInitiated) {
+            let holdsScope = directory.startAccessingSecurityScopedResource()
+            defer { if holdsScope { directory.stopAccessingSecurityScopedResource() } }
+            return WorktreeAuditor().auditRepository(at: directory)
+        }
+        worktreeWorker = task
+        Task { [weak self] in
+            let result = await task.value
+            guard let self, self.worktreeScanID == id else { return }
+            self.worktreeWorker = nil
+            self.worktreeScanID = nil
+            self.isScanningWorktrees = false
+            self.worktreeReport = result
+        }
+    }
+
     private func setSessionSource(_ source: SessionIndexSource, id: UUID) {
         guard sessionScanID == id, !stoppingSessions else { return }
         sessionSource = source
@@ -458,5 +695,10 @@ private final class ProjectStorageModel: ObservableObject {
         sessionProgress = nil
         sessionSource = nil
         sessionReports = []
+        worktreeWorker?.cancel()
+        worktreeWorker = nil
+        worktreeScanID = nil
+        isScanningWorktrees = false
+        worktreeReport = nil
     }
 }

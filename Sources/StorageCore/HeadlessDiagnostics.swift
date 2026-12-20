@@ -332,7 +332,7 @@ public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
 }
 
 public enum HeadlessReportFormatter {
-    public static let toolVersion = "0.50.0"
+    public static let toolVersion = "0.51.0"
     public static let accountingContract =
         "Read-only metadata scan. previewableEstimateAllocatedBytes is an unfreed preview estimate and never represents freed disk space."
 
@@ -827,7 +827,7 @@ public enum HeadlessReportFormatter {
         }
         if let wt = worktreeAudit {
             lines.append(
-                "AI Agent Worktrees (Read-Only, 0 B freed) | Total: \(wt.totalWorktreeCount) (\(humanBytes(wt.totalAllocatedBytes))) | Orphaned: \(wt.orphanedCount) (\(humanBytes(wt.orphanedAllocatedBytes))) | Stale (\(wt.staleThresholdDays)d+): \(wt.staleCount) (\(humanBytes(wt.staleAllocatedBytes))) | Protected (Unpushed/Locked): \(wt.protectedCount) (\(humanBytes(wt.protectedAllocatedBytes))) | Active: \(wt.activeCount)"
+                "AI Agent Worktrees (Read-Only, 0 B freed) | Total: \(wt.totalWorktreeCount) (\(humanBytes(wt.totalAllocatedBytes))) across \(wt.repositories.count) repos | Build/Deps Bloat: \(humanBytes(wt.totalHeavyArtifactAllocatedBytes)) (\(wt.heavyArtifactSharePercent)%) | Orphaned: \(wt.orphanedCount) (\(humanBytes(wt.orphanedAllocatedBytes))) | Stale (\(wt.staleThresholdDays)d+): \(wt.staleCount) (\(humanBytes(wt.staleAllocatedBytes))) | Protected (Unpushed/Locked): \(wt.protectedCount) (\(humanBytes(wt.protectedAllocatedBytes))) | Active: \(wt.activeCount)"
             )
         }
         if options.budgetPolicy.isEnabled {
@@ -1123,23 +1123,43 @@ public enum HeadlessReportFormatter {
             lines.append("")
             lines.append("| Metric | Value |")
             lines.append("| --- | --- |")
-            lines.append("| Linked Worktrees Found | \(wt.totalWorktreeCount) (\(humanBytes(wt.totalAllocatedBytes))) |")
+            lines.append("| Linked Worktrees Found | \(wt.totalWorktreeCount) (\(humanBytes(wt.totalAllocatedBytes))) across \(wt.repositories.count) repos |")
+            lines.append("| Duplicated Build / Deps Bloat | \(humanBytes(wt.totalHeavyArtifactAllocatedBytes)) (\(wt.heavyArtifactSharePercent)%) |")
             lines.append("| Orphaned (Broken `.git` Pointer) | \(wt.orphanedCount) (\(humanBytes(wt.orphanedAllocatedBytes))) |")
             lines.append("| Stale (\(wt.staleThresholdDays)d+ Inactive) | \(wt.staleCount) (\(humanBytes(wt.staleAllocatedBytes))) |")
             lines.append("| Protected (Unpushed / Detached / Locked) | \(wt.protectedCount) (\(humanBytes(wt.protectedAllocatedBytes))) |")
             lines.append("| Active (< \(wt.staleThresholdDays)d) | \(wt.activeCount) |")
+            if wt.danglingMetadataCount > 0 {
+                lines.append("| Prunable Deleted Worktree Records | \(wt.danglingMetadataCount) |")
+            }
             lines.append("| Freed Disk Space | 0 B (read-only worktree audit) |")
+            if !wt.repositories.isEmpty {
+                lines.append("")
+                lines.append("### Parallel Worktrees by Repository")
+                lines.append("")
+                lines.append("| Repository | Linked Worktrees | Tools | Allocated on Disk | Build / Deps Bloat |")
+                lines.append("| --- | --- | --- | --- | --- |")
+                for repo in wt.repositories {
+                    let tools = escapeCell(repo.tools.map(\.displayName).joined(separator: ", "))
+                    lines.append(
+                        "| `\(escapeCell(repo.repoName))` | \(repo.worktreeCount) | \(tools) | \(humanBytes(repo.totalAllocatedBytes)) | \(humanBytes(repo.heavyArtifactAllocatedBytes)) |"
+                    )
+                }
+            }
             if !wt.items.isEmpty {
                 lines.append("")
-                lines.append("| Tool | Worktree | Branch | Status | Safety | Inactive | Allocated on Disk | Heavy Artifacts | Path | Suggested Manual Command |")
-                lines.append("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+                lines.append("### Individual Linked Worktrees")
+                lines.append("")
+                lines.append("| Tool | Worktree | Branch | Status | Safety | Inactive | Allocated on Disk | Build / Deps Bloat | Heavy Artifacts | Path | Suggested Manual Command |")
+                lines.append("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
                 for item in wt.items {
                     let branch = item.branch.map { "`\(escapeCell($0))`" } ?? "—"
                     let safety = item.isLocked ? "locked" : item.pushSafety.rawValue
+                    let bloat = item.heavyArtifactAllocatedBytes > 0 ? humanBytes(item.heavyArtifactAllocatedBytes) : "—"
                     let artifacts = item.heavyArtifactDirs.isEmpty ? "—" : item.heavyArtifactDirs.map { "`\(escapeCell($0))`" }.joined(separator: ", ")
                     let cmd = item.recommendedCommand.map { "`\(escapeCell($0))`" } ?? "—"
                     lines.append(
-                        "| \(escapeCell(item.tool.displayName)) | `\(escapeCell(item.name))` | \(branch) | `\(item.status.rawValue)` | `\(safety)` | \(item.inactiveDays)d | \(humanBytes(item.allocatedBytes)) | \(artifacts) | `\(escapeCell(item.path))` | \(cmd) |"
+                        "| \(escapeCell(item.tool.displayName)) | `\(escapeCell(item.name))` | \(branch) | `\(item.status.rawValue)` | `\(safety)` | \(item.inactiveDays)d | \(humanBytes(item.allocatedBytes)) | \(bloat) | \(artifacts) | `\(escapeCell(item.path))` | \(cmd) |"
                     )
                 }
             }

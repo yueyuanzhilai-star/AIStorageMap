@@ -734,3 +734,13 @@
 "Unpushed" = "未プッシュ";
 "Detached HEAD" = "デタッチ HEAD";
 "%lld worktrees protected (unpushed, detached HEAD, or locked) — omitted from cleanup commands." = "%lld 件のワークツリーを保護中（未プッシュ・デタッチ HEAD・ロック済み）— クリーンアップコマンドから除外しました。";
+"Build & Deps Bloat" = "ビルド・依存関係の肥大化";
+"%lld%% of total" = "全体の %lld%%";
+"By Worktree" = "ワークツリー別";
+"By Repository" = "リポジトリ別";
+"%@ build/deps" = "%@ ビルド/依存";
+"%lld deleted worktree records can be cleaned with git worktree prune." = "削除済みディレクトリの残存記録が %lld 件あります（git worktree prune で整理可能）。";
+"Project Linked Git Worktrees" = "プロジェクト関連リンク Git Worktree";
+"Check linked git worktrees attached to this repository (including external Codex, Claude Code, Cursor, Conductor, and Windsurf worktrees)." = "このリポジトリに紐づくリンク済み Git ワークツリー（外部の Codex、Claude Code、Cursor、Conductor、Windsurf を含む）を読み取り専用で確認します。";
+"Check Linked Worktrees" = "リンク済み Worktree を確認";
+"No linked git worktrees found for this repository." = "このリポジトリに紐づくリンク済み Git ワークツリーは見つかりませんでした。";

@@ -94,6 +94,10 @@ public struct EnvironmentPathResolver: Sendable {
         resolveExistingDirectory(environment["XDG_CACHE_HOME"], subdirectory: "opencode")
     }
 
+    public func codexWorktreesURL() -> URL? {
+        resolveExistingDirectory(environment["CODEX_HOME"], subdirectory: "worktrees")
+    }
+
     public func resolveExistingDirectory(_ rawValue: String?, subdirectory: String? = nil) -> URL? {
         guard let rawValue else { return nil }
         let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -734,3 +734,13 @@
 "Unpushed" = "미푸시";
 "Detached HEAD" = "분리된 HEAD";
 "%lld worktrees protected (unpushed, detached HEAD, or locked) — omitted from cleanup commands." = "%lld개의 워크트리가 보호되었습니다(미푸시, 분리된 HEAD 또는 잠김) — 정리 명령에서 제외됩니다.";
+"Build & Deps Bloat" = "빌드·의존성 중복 용량";
+"%lld%% of total" = "전체의 %lld%%";
+"By Worktree" = "워크트리별";
+"By Repository" = "저장소별";
+"%@ build/deps" = "%@ 빌드/의존성";
+"%lld deleted worktree records can be cleaned with git worktree prune." = "삭제된 디렉터리의 잔여 기록 %lld개를 git worktree prune으로 정리할 수 있습니다.";
+"Project Linked Git Worktrees" = "프로젝트 연결 Git 워크트리";
+"Check linked git worktrees attached to this repository (including external Codex, Claude Code, Cursor, Conductor, and Windsurf worktrees)." = "이 저장소에 연결된 Git 워크트리(외부 Codex, Claude Code, Cursor, Conductor, Windsurf 포함)를 읽기 전용으로 확인합니다.";
+"Check Linked Worktrees" = "연결된 워크트리 확인";
+"No linked git worktrees found for this repository." = "이 저장소에 연결된 Git 워크트리가 없습니다.";

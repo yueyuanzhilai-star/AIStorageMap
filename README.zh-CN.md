@@ -61,7 +61,7 @@
 - **三模式交互式存储地图、方格空间热力图与稀疏盘块对比**：主界面顶部并排展示**「受保护数据」**与**「可预览清理估值」**（明确标注「仅为预览估值 · 尚未释放空间」），支持一键切换**「按应用 / 按类别 / 空间热力图」**视图——其中**空间热力图**采用零依赖 Bruls–Huizing–van Wijk 方格树图算法，支持**全部应用 → 应用目录/类别**双层下钻、键盘 `Esc` 返回与完整 VoiceOver 无障碍播报；同时直观展示**「实际磁盘块与逻辑大小对比」**及**硬链接去重统计**（同时兼容 macOS APFS 稀疏虚拟机镜像与 Windows NTFS 稀疏/压缩文件，避免访达/资源管理器逻辑大小误判）。
 - **内置脱敏演示模式（`--demo`）**：支持通过命令行 `--demo` 或在欢迎页、顶部栏、侧栏一键加载确定性的 10 款主流 AI 工具合成占用样本（约 `68.6 GB`，路径统一脱敏展示为 `~/...`），零磁盘读写、不写入本机历史趋势，并将清理体验安全引导至「清理演练」，方便功能自测与公开录屏截图。
 - **清理演练（Cleanup Practice）**：在系统临时目录生成专用合成缓存样本，零风险体验「预览 → 确认暂存/清理 → 内容校验恢复」全流程。
-- **项目级占用分析**：选择任意本地开发目录，汇总构建产物、依赖、`.git` 体积，并自动按目录身份（兼容 macOS Data 卷路径）核对关联的 Codex 与 Gemini CLI 会话占用。
+- **项目级占用与关联并行 Git Worktree 透视**：选择任意本地开发目录，除了汇总构建产物、依赖、`.git` 体积与关联的 Codex / Gemini CLI 会话占用外，还支持一键只读核查挂载在该仓库 `.git/worktrees/*` 下的全部并行链接 Worktree（含仓库内 `.claude/worktrees` 与仓库外 `~/.codex/worktrees` / `~/.cursor/worktrees` / `~/conductor/workspaces` 等），直接拆出重复依赖/构建膨胀字节与未推送保护盾牌。
 - **外置硬盘归档与导出包转移**：支持将会话组或最多 32 个 `ZIP` / 未压缩 POSIX `ustar` `TAR` 导出包备份至外置 APFS、HFS+ 或 exFAT 磁盘（exFAT 采用单文件 `.asmarchive` 格式并逐项回读校验），校验通过后方可暂存或释放本机原件。
 - **本机趋势、快照对比（`--diff`）与菜单栏监控**：每日最多保存一份覆盖全部 30 类 AI/MCP 工具的不含路径匿名摘要（上限 365 天），支持在界面「存储趋势」或命令行 `--diff` 中对比任意两份快照，一眼定位最大增长工具、新增/移除工具与日均增幅，并可选开启菜单栏剩余空间显示与显著增长通知提醒。
 - **隐私分级报告**：支持导出「标准报告」（省略原始路径）与「匿名报告」（同时隐去应用名称、版本与具体特征提示）。
@@ -72,8 +72,8 @@
 - **零额外系统调用跨工具疑似重复文件雷达（`--duplicates`）**：复用扫描期 `fstatat` 元数据，自动识别跨工具精确字节大小一致的不同 inode 文件（例如 LM Studio、Ollama、Hugging Face 重复存放的多 GB 模型权重），自动排除 POSIX 硬链接、绝不读取或哈希文件内容，且 `freedBytes` 恒为 `0`。
 - **官方 AI 环境变量自定义目录自动发现（`OLLAMA_MODELS`、`HF_HOME`/`HF_HUB_CACHE`、`LLAMA_CACHE`、`TORCH_HOME`、`UV_CACHE_DIR`、`PLAYWRIGHT_BROWSERS_PATH`、`XDG_*`）**：双端（macOS 含 `--model-layers` 与桌面模型层审计面板 + Windows）自动追踪外置 SSD 或自定义目录下的模型与缓存，同时严格拒绝符号链接、宽泛系统根目录及 `$HF_HOME/token` 凭据文件。
 - **只读 Time Machine 备份膨胀与排除属性审计（`--tm-audit` & 总览页桌面卡片）**：基于零依赖 Darwin POSIX `getxattr(..., XATTR_NOFOLLOW)` 检查 `com.apple.metadata:com_apple_backup_excludeItem` 及其父目录继承状态，同时覆盖 macOS 液态玻璃总览页**「时间机器备份审计」**卡片（支持单条与一键**复制全部 tmutil 命令**）及终端 `--tm-audit`，自动识别暴露在时间机器备份中的多 GB 可重下模型权重、缓存、日志与虚拟机运行镜像（`>= 10 MiB`），同时严格保留用户会话与应用状态不被建议排除（`freedBytes` 恒为 `0`，绝不自动执行 `tmutil`）。
-- **只读 AI Agent Git Worktree 专项审计（`--worktrees` & 总览页桌面卡片）**：零依赖 Darwin POSIX（`lstat` / `openat(O_NOFOLLOW)` / `fstatat`）原生扫描 **Codex**（`~/.codex/worktrees`）、**Claude Code**（`~/.claude/worktrees`）、**Cursor**（`~/.cursor/worktrees`）、**Conductor**（`~/conductor/workspaces`）与 **Windsurf**（`~/.windsurf/worktrees`）留下的并行链接 Git Worktree，同时覆盖 macOS 液态玻璃总览页**「AI Agent Git Worktree 审计」**卡片（带「已锁定 / 未推送 / 游离 HEAD」保护盾牌标签、保护提示横幅与单条/一键复制按钮）及终端 `--worktrees`。绝不调用 `git` 子进程、绝不跟随符号链接、绝不读取源码或凭据，纯 POSIX 核对 `refs/heads`、`refs/remotes`、`packed-refs` 与 `locked` 文件以自动保护未推送分支、游离 HEAD 与已锁定工作树不被纳入清理建议，彻底杜绝 `rm -rf` 与 `--force`，且 `freedBytes` 恒为 `0`（`--anonymize` 下自动脱敏）。
-- **9 种语言原生本地化**：内置简体中文、繁体中文、英语、日语、韩语、德语、法语、西班牙语与巴西葡萄牙语（每种语言 `719` 条完整校验文案）。
+- **只读 AI Agent Git Worktree 专项审计（`--worktrees`、总览页卡片与项目级透视）**：零依赖 Darwin POSIX（`lstat` / `openat(O_NOFOLLOW)` / `fstatat`）原生覆盖 **Codex**（`~/.codex/worktrees` 与 `$CODEX_HOME/worktrees`）、**Claude Code**（`~/.claude/worktrees` 及通过 `.git/worktrees/*/gitdir` 反向发现的仓库内 `<repo>/.claude/worktrees`）、**Cursor**（`~/.cursor/worktrees`）、**Conductor**（`~/conductor/workspaces`）与 **Windsurf**（`~/.windsurf/worktrees`）。零额外系统调用精确统计每个工作树内重复 `node_modules` / `.build` / `target` / `.venv` 的**依赖与构建膨胀字节**，支持**按代码仓库 / 按工作树**双视图透视多分支并行黑洞与一键访达定位，自动保护未推送分支、游离 HEAD 与已锁定工作树，彻底杜绝 `rm -rf` 与 `--force`（`freedBytes` 恒为 `0`）。
+- **9 种语言原生本地化**：内置简体中文、繁体中文、英语、日语、韩语、德语、法语、西班牙语与巴西葡萄牙语（每种语言 `729` 条完整校验文案）。
 
 ## 从源码构建与验证（macOS）
 
@@ -90,7 +90,7 @@ open "dist/AI Storage Map.app" --args --demo
 > 说明：本地构建脚本默认使用临时自签名（`codesign --sign -`），无需付费 Apple Developer ID 证书即可直接编译运行。
 
 ```bash
-# 运行全部 311 项隔离样本单元测试
+# 运行全部 314 项隔离样本单元测试
 swift test
 
 # 终端无头输出结构化 JSON 或 Markdown 拆账报告（纯只读，支持 Coding Agent 直接调用，详见 llms.txt）
@@ -108,7 +108,7 @@ swift test
 # 或通过 SwiftPM 直接运行只读扫描（超预算时仍输出完整报告并返回退出码 3）
 swift run storage-map-check --demo --max-gb 50 --diff --model-layers --largest-files --duplicates --tm-audit --worktrees --json
 
-# 校验源码及应用包内 9 种语言 × 719 条文案的一致性与占位符格式
+# 校验源码及应用包内 9 种语言 × 729 条文案的一致性与占位符格式
 python3 scripts/check-localizations.py "dist/AI Storage Map.app"
 
 # 运行模拟 Developer ID 签名与 Apple 公证全分支测试

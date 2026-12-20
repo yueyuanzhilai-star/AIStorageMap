@@ -61,7 +61,7 @@ Modern AI workflows silently accumulate tens of gigabytes across Electron/Chromi
 - **Three-Mode Interactive Composition Map, Squarified Space Treemap & Sparse Disk Accounting**: Switch between **By App**, **By Category**, and the interactive **Space Map** (Bruls–Huizing–van Wijk squarified treemap with two-level **All Apps → App Locations** drill-down, keyboard `Escape` back navigation, and full VoiceOver accessibility). Hover tiles or segments for live percentage inspection, filter with one-click category pills, compare **Protected Data** against **Previewable Estimate** (`Preview estimate · not freed yet`), and inspect **Disk Blocks vs. Logical Size** (highlighting unallocated sparse VM disk savings such as Claude Cowork `rootfs.img` and deduplicated hard-link counts on both macOS APFS and Windows NTFS).
 - **Built-In Sanitized Demo Mode (`--demo`)**: Launch with `--demo` or click **Load Demo Data** from the welcome screen, header, or sidebar to render a deterministic 10-app (~`68.6 GB`) synthetic showcase under `~/...` with zero local disk reads/writes, zero trend pollution, and automatic routing of cleanup previews to **Cleanup Practice**—purpose-built for UI self-checks and public screenshots/screencasts.
 - **Cleanup Practice Lab**: Generates isolated synthetic cache fixtures in a temporary directory so you can test preview, staging, and restoration without touching any real app directory.
-- **Project-Level AI Footprint**: Select a project folder to inspect build artifacts, dependencies, `.git` weight, and associated Codex / Gemini CLI session disk usage (resolving macOS Data-volume firmlinks by directory identity).
+- **Project-Level AI Footprint & Linked Git Worktrees**: Select a project folder to inspect build artifacts, dependencies, `.git` weight, associated Codex / Gemini CLI session disk usage, and all parallel linked git worktrees attached to `<project>/.git/worktrees/*` (both repo-local `.claude/worktrees` / `.worktrees` and external Codex / Cursor / Conductor / Windsurf worktrees, with duplicated build/deps bloat and push-safety shields).
 - **External Drive Archive & Export Transfer**: Copy verified session groups or batch-transfer up to 32 `ZIP` / uncompressed POSIX `ustar` `TAR` exports to external APFS, HFS+, or exFAT volumes (using single-file `.asmarchive` packages on exFAT) with digest verification before staging or releasing local originals.
 - **Local Storage Trends, Snapshot Diff (`--diff`) & Menu Bar Monitor**: Stores at most one path-free daily summary locally across all 30 AI/MCP tools (up to 365 days), compares any two saved snapshots to rank biggest growers, added/removed tools, and daily growth rate (in both SwiftUI **Storage Trends** and headless CLI `--diff`), and offers optional menu bar free-space display with opt-in growth alerts.
 - **Privacy-Graded Reports**: Export **Standard** (omits raw file paths) or **Anonymized** (also omits app names, versions, and app-specific hints) local text reports.
@@ -72,8 +72,8 @@ Modern AI workflows silently accumulate tens of gigabytes across Electron/Chromi
 - **Zero-Syscall Cross-Tool Duplicate Candidate Radar (`--duplicates`)**: Spots multi-GB exact-size duplicate candidates across distinct inodes (e.g., the same GGUF model stored separately in LM Studio, Ollama, and Hugging Face Cache) during the existing `fstatat` scan pass while skipping POSIX hard links, never reading/hashing file contents, and keeping `freedBytes: 0`.
 - **Official AI Environment Variable Overrides (`OLLAMA_MODELS`, `HF_HOME`, `LLAMA_CACHE`, `TORCH_HOME`, `UV_CACHE_DIR`, `PLAYWRIGHT_BROWSERS_PATH`, `XDG_*`)**: Automatically discovers custom or external-SSD model and cache directories across both macOS (including `--model-layers` & desktop Model Layers Inspector) and Windows while rejecting symlinks, broad OS roots, and `$HF_HOME/token` credentials.
 - **Read-Only Time Machine Backup Bloat & Exclusion Audit (`--tm-audit` & Overview Desktop Card)**: Inspects Darwin POSIX `com.apple.metadata:com_apple_backup_excludeItem` xattrs (`getxattr` with `XATTR_NOFOLLOW`, walking ancestors safely) across re-downloadable AI models, caches, logs, and VM runtime images (`>= 10 MiB`) in both the macOS Liquid Glass **Time Machine Backup Audit** Overview card (with per-row and batch **Copy All tmutil Commands** buttons) and headless CLI `--tm-audit`, keeping user sessions and app state backed up (`freedBytes: 0`, never auto-runs `tmutil`).
-- **Read-Only AI Agent Git Worktree Audit (`--worktrees` & Overview Desktop Card)**: Pure zero-dependency Darwin POSIX (`lstat` / `openat(O_NOFOLLOW)` / `fstatat`) auditor for linked git worktrees created by **Codex** (`~/.codex/worktrees`), **Claude Code** (`~/.claude/worktrees`), **Cursor** (`~/.cursor/worktrees`), **Conductor** (`~/conductor/workspaces`), and **Windsurf** (`~/.windsurf/worktrees`), surfaced in both the macOS Liquid Glass **AI Agent Git Worktree Audit** Overview card (with `Locked` / `Unpushed` / `Detached HEAD` shield badges, protection banner, and per-row/batch **Copy** buttons) and headless CLI `--worktrees`. Never invokes `git`, never follows symlinks, never reads source/credential files, inspects `refs/heads`, `refs/remotes`, `packed-refs`, and `locked` files to protect unpushed branches, detached HEADs, and locked worktrees from cleanup commands, never emits `rm -rf` or `--force`, and reports `freedBytes: 0` (redacted under `--anonymize`).
-- **9 Built-In Languages**: English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French, Spanish, and Brazilian Portuguese (`719` verified strings per locale).
+- **Read-Only AI Agent Git Worktree Audit (`--worktrees`, Overview Card & Project Inspector)**: Pure zero-dependency Darwin POSIX (`lstat` / `openat(O_NOFOLLOW)` / `fstatat`) auditor for linked git worktrees across **Codex** (`~/.codex/worktrees` & `$CODEX_HOME/worktrees`), **Claude Code** (`~/.claude/worktrees` & repo-local `<repo>/.claude/worktrees` via `.git/worktrees/*/gitdir` sibling discovery), **Cursor** (`~/.cursor/worktrees`), **Conductor** (`~/conductor/workspaces`), and **Windsurf** (`~/.windsurf/worktrees`). Quantifies zero-syscall duplicated **Build & Deps Bloat** (`node_modules`, `.build`, `target`, `.venv`, `DerivedData`, `Pods`), aggregates parallel fan-out **By Repository**, shields unpushed branches, detached HEADs, and locked worktrees, never invokes `git` or emits `rm -rf` / `--force`, and reports `freedBytes: 0`.
+- **9 Built-In Languages**: English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French, Spanish, and Brazilian Portuguese (`729` verified strings per locale).
 
 ## Quick Start (macOS)
 
@@ -94,7 +94,7 @@ open "dist/AI Storage Map.app" --args --demo
 Both `storage-map-check` and the bundled `AIStorageMap` binary support zero-dependency headless reporting (`--json`, `--markdown`, `--model-layers`, `--diff`, `--largest-files`, `--duplicates`, `--tm-audit`, `--worktrees`, `--max-gb`, `--max-previewable-gb`, `--anonymize`, `--include-paths`, `--app`, `--top`) for terminal pipelines and local coding agents (see [`llms.txt`](llms.txt)):
 
 ```bash
-# Run all 311 isolated unit tests
+# Run all 314 isolated unit tests
 swift test
 
 # Emit structured JSON or GitHub-ready Markdown reports (100% read-only, freedBytes = 0)
@@ -112,7 +112,7 @@ swift test
 # Or invoke via SwiftPM (exits 3 when budget is exceeded, still emits full report)
 swift run storage-map-check --demo --max-gb 50 --diff --model-layers --largest-files --duplicates --tm-audit --worktrees --json
 
-# Validate all 719 localized strings across 9 languages (source + built .app)
+# Validate all 729 localized strings across 9 languages (source + built .app)
 python3 scripts/check-localizations.py "dist/AI Storage Map.app"
 
 # Run simulated Developer ID signing & notarization workflow tests
@@ -143,7 +143,7 @@ See [windows/README.md](windows/README.md) for isolated NTFS test suites.
 - `Sources/StorageMapApp/` — Native SwiftUI/AppKit macOS desktop interface
 - `Sources/StorageMapCheck/` — Read-only CLI summary executable
 - `Resources/` — `Info.plist`, vector-generated `AppIcon.icns`, and 9 `.lproj` localization tables
-- `Tests/StorageCoreTests/` — 311 isolated unit tests
+- `Tests/StorageCoreTests/` — 314 isolated unit tests
 - `llms.txt` — Read-only headless CLI reference for Claude Code, Codex, Cursor, and Gemini CLI agents
 - `windows/` — Native C# / WinForms client and isolated NTFS transaction tests
 - `scripts/` — Build, localization audit, synthetic storage benchmark, notarized packaging, and clean open-source snapshot export scripts

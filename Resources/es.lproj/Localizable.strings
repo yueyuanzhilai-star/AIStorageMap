@@ -734,3 +734,13 @@
 "Unpushed" = "Sin push";
 "Detached HEAD" = "HEAD desacoplado";
 "%lld worktrees protected (unpushed, detached HEAD, or locked) — omitted from cleanup commands." = "%lld worktrees protegidos (sin push, HEAD desacoplado o bloqueados) — excluidos de los comandos de limpieza.";
+"Build & Deps Bloat" = "Exceso de compilación y deps";
+"%lld%% of total" = "%lld%% del total";
+"By Worktree" = "Por worktree";
+"By Repository" = "Por repositorio";
+"%@ build/deps" = "%@ build/deps";
+"%lld deleted worktree records can be cleaned with git worktree prune." = "%lld registros de worktrees eliminados pueden limpiarse con git worktree prune.";
+"Project Linked Git Worktrees" = "Worktrees de Git vinculados al proyecto";
+"Check linked git worktrees attached to this repository (including external Codex, Claude Code, Cursor, Conductor, and Windsurf worktrees)." = "Comprueba en modo solo lectura los worktrees de Git vinculados a este repositorio (incluidos los externos de Codex, Claude Code, Cursor, Conductor y Windsurf).";
+"Check Linked Worktrees" = "Comprobar worktrees vinculados";
+"No linked git worktrees found for this repository." = "No se encontraron worktrees de Git vinculados a este repositorio.";
