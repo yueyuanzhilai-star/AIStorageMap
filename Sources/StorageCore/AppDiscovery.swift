@@ -85,7 +85,10 @@ public struct AppDiscovery: Sendable {
             gpt4All(under: home),
             pinokio(under: home),
             kaggleHubCache(under: home, env: env),
-            superwhisper(under: home)
+            superwhisper(under: home),
+            vllmCache(under: home, env: env),
+            mstyStudio(under: home),
+            diffusionBee(under: home)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -128,6 +131,9 @@ public struct AppDiscovery: Sendable {
         case "pinokio": return "Pinokio"
         case "kagglehub-cache": return "KaggleHub Cache"
         case "superwhisper": return "Superwhisper"
+        case "vllm-cache": return "vLLM Cache"
+        case "msty-studio": return "Msty Studio"
+        case "diffusionbee": return "DiffusionBee"
         default: return appID
         }
     }
@@ -621,6 +627,49 @@ public struct AppDiscovery: Sendable {
             Location("Library/Caches/com.superduper.superwhisper", .cache, .systemCache)
         ]
         return localData(id: "superwhisper", name: "Superwhisper", markers: locations, locations: locations, under: home)
+    }
+
+    private func vllmCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Local vLLM compiled kernel, torch.compile, and Triton cache (~/.cache/vllm and $VLLM_CACHE_ROOT).
+        let locations = [
+            Location(".cache/vllm", .cache, .componentCache)
+        ]
+        let extra = env.vllmCacheURL().map {
+            [ScanRoot(url: $0, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR))]
+        } ?? []
+        return localData(id: "vllm-cache", name: "vLLM Cache", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func mstyStudio(under home: URL) -> ScanTarget? {
+        // Scope strictly to Msty Studio / legacy Msty rebuildable Electron caches and logs;
+        // exclude Local Storage, IndexedDB, Preferences, app databases, and API keys.
+        let support = "Library/Application Support/MstyStudio"
+        let legacySupport = "Library/Application Support/Msty"
+        let locations = [
+            Location(support + "/Cache", .cache, .webResponseCache),
+            Location(support + "/Code Cache", .cache, .componentCache),
+            Location(support + "/GPUCache", .cache, .componentCache),
+            Location(support + "/DawnGraphiteCache", .cache, .componentCache),
+            Location(support + "/DawnWebGPUCache", .cache, .componentCache),
+            Location(support + "/blob_storage", .cache, .componentCache),
+            Location("Library/Logs/MstyStudio", .logs, .diagnosticLog),
+            Location(legacySupport + "/Cache", .cache, .webResponseCache),
+            Location(legacySupport + "/Code Cache", .cache, .componentCache),
+            Location(legacySupport + "/GPUCache", .cache, .componentCache)
+        ]
+        return localData(id: "msty-studio", name: "Msty Studio", markers: locations, locations: locations, under: home)
+    }
+
+    private func diffusionBee(under home: URL) -> ScanTarget? {
+        // Scope strictly to DiffusionBee downloaded checkpoints, imported models, and legacy downloads;
+        // strictly exclude ~/.diffusionbee/images (user-generated output images) and settings.
+        let locations = [
+            Location(".diffusionbee/downloaded_assets", .models, .localModels),
+            Location(".diffusionbee/imported_models", .models, .localModels),
+            Location(".diffusionbee/downloads", .models, .localModels)
+        ]
+        return localData(id: "diffusionbee", name: "DiffusionBee", markers: locations, locations: locations, under: home)
     }
 
     private func extraEnvironmentRoots(for ruleID: String, resolver: EnvironmentPathResolver) -> [ScanRoot] {

@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.63.0 (Build 66)
+
+- **vLLM Cache (`$VLLM_CACHE_ROOT`), Msty Studio & DiffusionBee Coverage (macOS 48 → 51 Tools, Windows 36 → 38 Tools, 21 → 22 Official Env Overrides)**: Crossed the 50+ local AI tool milestone by benchmarking `vllm/docs/usage/security.md`, `tw93/Mole` (`mole.fit/tested-apps/msty-studio`), and DiffusionBee storage layouts across macOS and Windows with strict user-data and credential isolation (`freedBytes: 0`):
+  - **vLLM Cache (`vllm-cache`)**: Tracks `~/.cache/vllm` (compiled kernels, `torch.compile`, Triton caches) on macOS and Windows plus official `VLLM_CACHE_ROOT` environment variable override (`EnvironmentPathResolver.vllmCacheURL()` with strict `lstat` `S_IFDIR` symlink rejection on macOS and fixed-drive `OpenReparsePoint` on Windows).
+  - **Msty Studio (`msty-studio`)**: Tracks rebuildable Electron caches (`Cache`, `Code Cache`, `GPUCache`, `DawnGraphiteCache`, `DawnWebGPUCache`, `blob_storage`) and logs under `~/Library/Application Support/MstyStudio` (and legacy `Msty`) on macOS and `%APPDATA%\MstyStudio` (and legacy `Msty`) on Windows, strictly excluding `Local Storage`, `IndexedDB`, `Preferences`, local databases, and API keys.
+  - **DiffusionBee (`diffusionbee`, macOS)**: Tracks `~/.diffusionbee/downloaded_assets`, `~/.diffusionbee/imported_models`, and `~/.diffusionbee/downloads` while strictly excluding `~/.diffusionbee/images` (user-generated output images) and settings.
+- **Verification**: Expanded isolated Swift unit test suite to **362 tests** (+4 in `Tests/StorageCoreTests/VllmMstyDiffusionBeeTests.swift`) and added Windows fixture assertions for `vLLM Cache` (`VLLM_CACHE_ROOT`) and `Msty Studio`.
+
 ## 0.62.0 (Build 65)
 
 - **CI Root-Cause Fix (`Tests/StorageCoreTests/CloudDatalessTests.swift`)**: Replaced hardcoded `"0.56.0"` assertion in `testHeadlessDiagnosticsCloudOnlyReporting` with `HeadlessReportFormatter.toolVersion`, restoring green GitHub Actions `macos-verify` runs without version-bump drift.

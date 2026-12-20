@@ -356,6 +356,24 @@ try {
     $rKaggle = $pkReport.Apps | Where-Object Name -eq 'KaggleHub Cache'
     Assert-Equal $rKaggle.Bytes 3072 'KaggleHub Cache should combine .cache\kagglehub and KAGGLEHUB_CACHE while excluding .kaggle\kaggle.json.'
 
+        # Round 32: vLLM Cache ($VLLM_CACHE_ROOT) & Msty Studio (strictly excludes Local Storage / config.json)
+    $vllmMstyProfile = Join-Path $fixture 'vllm-msty-profile'
+    $vllmCustom = Join-Path $fixture 'custom-vllm-cache'
+    Add-FixtureFile (Join-Path $vllmMstyProfile '.cache\vllm\torch_compile_cache\kernel.bin') 2048
+    Add-FixtureFile (Join-Path $vllmCustom 'triton\cache.cubin') 1024
+    Add-FixtureFile (Join-Path $vllmMstyProfile 'AppData\Roaming\MstyStudio\GPUCache\shader.bin') 512
+    Add-FixtureFile (Join-Path $vllmMstyProfile 'AppData\Roaming\MstyStudio\logs\main.log') 256
+    Add-FixtureFile (Join-Path $vllmMstyProfile 'AppData\Roaming\MstyStudio\Local Storage\leveldb\000001.ldb') 9999
+    Add-FixtureFile (Join-Path $vllmMstyProfile 'AppData\Roaming\MstyStudio\config.json') 8888
+    $vmEnv = [Collections.Generic.Dictionary[string, string]]::new()
+    $vmEnv['VLLM_CACHE_ROOT'] = $vllmCustom
+    $vmReport = [StorageMap.Windows.Scanner]::Scan($vllmMstyProfile, $cancellation, $vmEnv)
+    Assert-Equal $vmReport.Apps.Count 2 'vLLM Cache and Msty Studio should be discovered on Windows.'
+    $rVllm = $vmReport.Apps | Where-Object Name -eq 'vLLM Cache'
+    Assert-Equal $rVllm.Bytes 3072 'vLLM Cache should combine .cache\vllm and VLLM_CACHE_ROOT.'
+    $rMsty = $vmReport.Apps | Where-Object Name -eq 'Msty Studio'
+    Assert-Equal $rMsty.Bytes 768 'Msty Studio should measure GPUCache and logs while excluding Local Storage and config.json.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

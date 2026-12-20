@@ -296,6 +296,23 @@ namespace StorageMap.Windows
             // Local KaggleHub model and dataset cache (never touches .kaggle\kaggle.json API credentials).
             new Rule("KaggleHub Cache", new[] {
                 @".cache\kagglehub"
+            }, new string[0], new string[0]),
+            // Local vLLM compiled kernel, torch.compile, and Triton cache ($VLLM_CACHE_ROOT supported).
+            new Rule("vLLM Cache", new[] {
+                @".cache\vllm"
+            }, new string[0], new string[0]),
+            // Scope to Msty Studio / legacy Msty rebuildable Electron caches and logs; exclude Local Storage, IndexedDB, and API keys.
+            new Rule("Msty Studio", new[] {
+                @"AppData\Roaming\MstyStudio\Cache",
+                @"AppData\Roaming\MstyStudio\Code Cache\js",
+                @"AppData\Roaming\MstyStudio\GPUCache",
+                @"AppData\Roaming\MstyStudio\DawnGraphiteCache",
+                @"AppData\Roaming\MstyStudio\DawnWebGPUCache",
+                @"AppData\Roaming\MstyStudio\blob_storage",
+                @"AppData\Roaming\MstyStudio\logs",
+                @"AppData\Roaming\Msty\Cache",
+                @"AppData\Roaming\Msty\Code Cache\js",
+                @"AppData\Roaming\Msty\GPUCache"
             }, new string[0], new string[0])
         };
 
@@ -490,6 +507,10 @@ namespace StorageMap.Windows
             else if (string.Equals(appName, "KaggleHub Cache", StringComparison.Ordinal))
             {
                 AddResolvedEnvPath(results, GetEnvValue("KAGGLEHUB_CACHE", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "vLLM Cache", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("VLLM_CACHE_ROOT", overrides), null, profileFullPath);
             }
             return results;
         }

@@ -2115,6 +2115,9 @@ struct AppStorageGlyph: View {
         case "pinokio": "pin.square.fill"
         case "kagglehub-cache": "square.grid.3x3.topleft.filled"
         case "superwhisper": "waveform.circle.fill"
+        case "vllm-cache": "cpu.fill"
+        case "msty-studio": "bubble.left.and.text.bubble.right.fill"
+        case "diffusionbee": "wand.and.stars.inverse"
         default: "app"
         }
     }

@@ -117,6 +117,12 @@ enum StorageTheme {
             adaptive(0x0284C7, 0x38BDF8)
         case "superwhisper":
             adaptive(0x7C3AED, 0xA78BFA)
+        case "vllm-cache":
+            adaptive(0xDC2626, 0xF87171)
+        case "msty-studio":
+            adaptive(0x4F46E5, 0x818CF8)
+        case "diffusionbee":
+            adaptive(0xD97706, 0xFBBF24)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }
