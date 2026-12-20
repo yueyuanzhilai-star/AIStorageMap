@@ -2103,6 +2103,9 @@ struct AppStorageGlyph: View {
         case "warp": "terminal.fill"
         case "claude-mem": "brain.head.profile"
         case "embedding-cache": "cylinder.split.1x2"
+        case "omlx": "cpu.fill"
+        case "openclaw": "network"
+        case "modelscope-cache": "shippingbox.fill"
         default: "app"
         }
     }

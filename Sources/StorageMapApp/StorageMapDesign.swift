@@ -93,6 +93,12 @@ enum StorageTheme {
             adaptive(0x9A3412, 0xFDBA74)
         case "embedding-cache":
             adaptive(0x0F766E, 0x5EEAD4)
+        case "omlx":
+            adaptive(0x0284C7, 0x7DD3FC)
+        case "openclaw":
+            adaptive(0xB45309, 0xFCD34D)
+        case "modelscope-cache":
+            adaptive(0x4F46E5, 0xA5B4FC)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

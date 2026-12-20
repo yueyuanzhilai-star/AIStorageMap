@@ -73,7 +73,10 @@ public struct AppDiscovery: Sendable {
             ampAgent(under: home),
             qwenCodeAgent(under: home, env: env),
             claudeMem(under: home),
-            embeddingCache(under: home, env: env)
+            embeddingCache(under: home, env: env),
+            omlxServer(under: home),
+            openClawAgent(under: home, env: env),
+            modelScopeCache(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -104,6 +107,9 @@ public struct AppDiscovery: Sendable {
         case "qwen-code": return "Qwen Code"
         case "claude-mem": return "Claude-Mem"
         case "embedding-cache": return "FastEmbed / Chroma Cache"
+        case "omlx": return "oMLX"
+        case "openclaw": return "OpenClaw"
+        case "modelscope-cache": return "ModelScope Cache"
         default: return appID
         }
     }
@@ -421,6 +427,51 @@ public struct AppDiscovery: Sendable {
             [ScanRoot(url: $0, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR))]
         } ?? []
         return localData(id: "embedding-cache", name: "FastEmbed / Chroma Cache", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func omlxServer(under home: URL) -> ScanTarget? {
+        // Strictly scope to oMLX SSD KV-cache and logs so ~/.omlx/settings.json is never touched.
+        let locations = [
+            Location(".omlx/cache", .cache, .componentCache),
+            Location(".omlx/logs", .logs, .diagnosticLog)
+        ]
+        return localData(id: "omlx", name: "oMLX", markers: locations, locations: locations, under: home)
+    }
+
+    private func openClawAgent(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Strictly scope to sessions, logs, tmp, and cache so ~/.openclaw/openclaw.json and secrets are never touched.
+        let locations = [
+            Location(".openclaw/sessions", .sessions, .workHistory),
+            Location(".openclaw/logs", .logs, .diagnosticLog),
+            Location(".openclaw/tmp", .cache, .temporary),
+            Location(".openclaw/cache", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        let envSpecs: [(String, StorageCategory, StorageRole)] = [
+            ("sessions", .sessions, .workHistory),
+            ("logs", .logs, .diagnosticLog),
+            ("tmp", .cache, .temporary),
+            ("cache", .cache, .componentCache)
+        ]
+        for (subdir, category, role) in envSpecs {
+            if let url = env.openClawStateSubdirectoryURL(subdir) {
+                extra.append(ScanRoot(url: url, category: category, role: role, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+            }
+        }
+        return localData(id: "openclaw", name: "OpenClaw", markers: locations, locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func modelScopeCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Local ModelScope hub and dataset caches (zero credentials).
+        let locations = [
+            Location(".cache/modelscope/hub", .models, .localModels),
+            Location(".cache/modelscope/datasets", .models, .localModels)
+        ]
+        let extra = env.modelScopeCacheURL().map {
+            [ScanRoot(url: $0, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR))]
+        } ?? []
+        return localData(id: "modelscope-cache", name: "ModelScope Cache", markers: locations,
                          locations: locations, extraRoots: extra, under: home)
     }
 
@@ -831,9 +882,18 @@ public struct AppDiscovery: Sendable {
             name: L10n.text("LM Studio"),
             bundleID: "ai.elementlabs.lmstudio",
             bundleNames: ["LM Studio.app"],
-            dataMarkers: [".lmstudio/models", ".lmstudio/conversations"],
+            dataMarkers: [
+                ".lmstudio/models",
+                ".cache/lm-studio/models",
+                ".lmstudio/conversations",
+                ".lmstudio/extensions/backends",
+                ".cache/lm-studio/extensions/backends"
+            ],
             locations: [
                 Location(".lmstudio/models", .models, .localModels),
+                Location(".cache/lm-studio/models", .models, .localModels),
+                Location(".lmstudio/extensions/backends", .environment, .runtime),
+                Location(".cache/lm-studio/extensions/backends", .environment, .runtime),
                 Location(".lmstudio/conversations", .sessions, .workHistory),
                 Location(".lmstudio/config-presets", .appData, .appState)
             ]

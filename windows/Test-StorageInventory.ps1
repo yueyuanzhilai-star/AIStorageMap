@@ -261,6 +261,33 @@ try {
     $bloatEmbed = $bloatReport.Apps | Where-Object Name -eq 'FastEmbed / Chroma Cache'
     Assert-Equal $bloatEmbed.Bytes 1280 'FastEmbed/Chroma should combine default cache and FASTEMBED_CACHE_PATH.'
 
+    $gatewayProfile = Join-Path $fixture 'gateway-and-legacy-profile'
+    $openClawCustom = Join-Path $fixture 'openclaw-custom-state'
+    $modelScopeCustom = Join-Path $fixture 'modelscope-custom-cache'
+    [void] [IO.Directory]::CreateDirectory($gatewayProfile)
+    Add-FixtureFile (Join-Path $gatewayProfile '.openclaw\logs\openclaw-2026-12-20.log') 1024
+    Add-FixtureFile (Join-Path $gatewayProfile '.openclaw\openclaw.json') 9999
+    Add-FixtureFile (Join-Path $openClawCustom 'sessions\gw-1.jsonl') 512
+    Add-FixtureFile (Join-Path $openClawCustom 'openclaw.json') 8888
+    Add-FixtureFile (Join-Path $gatewayProfile '.cache\modelscope\hub\qwen\model.safetensors') 2048
+    Add-FixtureFile (Join-Path $modelScopeCustom 'hub\deepseek\weights.bin') 1024
+    Add-FixtureFile (Join-Path $gatewayProfile '.cache\lm-studio\models\org\legacy.gguf') 4096
+    Add-FixtureFile (Join-Path $gatewayProfile '.lmstudio\extensions\backends\vendor\cuda\lib.dll') 2048
+    Add-FixtureFile (Join-Path $gatewayProfile 'AppData\Local\Comfy-Desktop\ComfyUI-Shared\models\flux.safetensors') 3072
+    $gatewayEnv = [Collections.Generic.Dictionary[string, string]]::new()
+    $gatewayEnv['OPENCLAW_STATE_DIR'] = $openClawCustom
+    $gatewayEnv['MODELSCOPE_CACHE'] = $modelScopeCustom
+    $gatewayReport = [StorageMap.Windows.Scanner]::Scan($gatewayProfile, $cancellation, $gatewayEnv)
+    Assert-Equal $gatewayReport.Apps.Count 4 'OpenClaw, ModelScope Cache, LM Studio legacy/backends, and ComfyUI-Shared should be discovered on Windows.'
+    $gwOpenClaw = $gatewayReport.Apps | Where-Object Name -eq 'OpenClaw'
+    Assert-Equal $gwOpenClaw.Bytes 1536 'OpenClaw should combine default logs and OPENCLAW_STATE_DIR sessions while excluding openclaw.json.'
+    $gwModelScope = $gatewayReport.Apps | Where-Object Name -eq 'ModelScope Cache'
+    Assert-Equal $gwModelScope.Bytes 3072 'ModelScope Cache should combine default hub and MODELSCOPE_CACHE.'
+    $gwLMStudio = $gatewayReport.Apps | Where-Object Name -eq 'LM Studio'
+    Assert-Equal $gwLMStudio.Bytes 6144 'LM Studio should measure legacy .cache\lm-studio\models and orphaned extensions\backends.'
+    $gwComfy = $gatewayReport.Apps | Where-Object Name -eq 'ComfyUI'
+    Assert-Equal $gwComfy.Bytes 3072 'ComfyUI should measure AppData\Local\Comfy-Desktop\ComfyUI-Shared.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

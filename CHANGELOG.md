@@ -2,6 +2,15 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.59.0 (Build 62)
+
+- **Apple Silicon SSD KV-Cache, OpenClaw Gateway, ModelScope & LM Studio Legacy/Backend Coverage (macOS 36 → 39 Tools, Windows 28 → 30 Tools) + 19 Official Env-Var Overrides**: Benchmarked high-impact 2026 local inference & agent gateway storage blind spots (`jundot/omlx#4230` 234.38 GB Apple Silicon SSD KV-cache growth, OpenClaw Gateway rolling JSONL logs & `OPENCLAW_STATE_DIR`, ModelScope `MODELSCOPE_CACHE`, `lmstudio-ai/lmstudio-bug-tracker#558` orphaned backend runtimes, LM Studio legacy `.cache/lm-studio/models`, and Windows ComfyUI Desktop `ComfyUI-Shared`) across both macOS and Windows with strict credential isolation (`freedBytes: 0`):
+  - **oMLX (`omlx`, Apple Silicon LLM Server)**: Strictly scopes to `~/.omlx/cache` (**Needs Verification** `.cache` — where cold safetensors KV-cache can grow past 200 GB) and `~/.omlx/logs` (**Needs Verification** `.logs`), strictly excluding `~/.omlx/settings.json`.
+  - **OpenClaw (`openclaw`, Personal AI Gateway)**: Tracks `~/.openclaw/sessions` (**Keep** `.sessions`), `logs` (`.logs`), `tmp` (`.cache`), and `cache` (`.cache`) plus `OPENCLAW_STATE_DIR` override on both macOS and Windows (strictly scoped to `sessions`, `logs`, `tmp`, `cache` so `openclaw.json` and secrets are never touched).
+  - **ModelScope Cache (`modelscope-cache`)**: Tracks `~/.cache/modelscope/hub` and `~/.cache/modelscope/datasets` plus `MODELSCOPE_CACHE` environment variable override (with strict `lstat` `S_IFDIR` symlink rejection, zero credentials) on both macOS and Windows.
+  - **LM Studio Legacy Models & Orphaned Backend Runtimes + ComfyUI Desktop Windows Shared Path**: Expands LM Studio on macOS and Windows to cover legacy `.cache/lm-studio/models` (`.models`) plus `.lmstudio/extensions/backends` and `.cache/lm-studio/extensions/backends` (`.environment` / `.runtime`), and expands Windows ComfyUI to include `AppData\Local\Comfy-Desktop\ComfyUI-Shared`.
+- **39-Tool History, Adaptive UI Tokens & Isolated Tests**: Expanded `StorageHistory.supportedIDs` to all 39 built-in macOS tools, added adaptive light/dark tints (`StorageMapDesign.swift`) and SF Symbols (`StorageScreens.swift`), added `Tests/StorageCoreTests/SiliconAndGatewayEcosystemTests.swift` (4 isolated tests → `346` total isolated tests; `754` verified strings × 9 locales), and added Windows fixture assertions to `windows/Test-StorageInventory.ps1`.
+
 ## 0.58.0 (Build 61)
 
 - **2026 Runaway AI Log, SQLite Fallback Backup & Local Embedding/Memory Bloat Closure (macOS 34 → 36 Tools, Windows 26 → 28 Tools) + `FASTEMBED_CACHE_PATH` Override**: Benchmarked high-impact 2026 real-world AI storage bloat incidents (`anthropics/claude-code#18869` 472 GB MCP log loop & `#105957`, Cursor Forum `#162623` & `#169204` 12–23 GB `state.vscdb.backup`, `thedotmack/claude-mem#3012` 157 GB ChromaDB growth, and `qdrant/fastembed` ONNX cache docs) across both macOS and Windows with strict credential isolation (`freedBytes: 0`):

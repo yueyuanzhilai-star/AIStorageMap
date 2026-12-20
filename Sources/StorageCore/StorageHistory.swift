@@ -214,7 +214,7 @@ public struct StorageHistorySnapshot: Equatable, Sendable {
 
 /// Keeps one complete measurement per local calendar day in the app's own history folder.
 public actor StorageHistory {
-    // Persist only stable identifiers from all 36 built-in macOS discovery rules.
+    // Persist only stable identifiers from all 39 built-in macOS discovery rules.
     public static let supportedIDs: Set<String> = [
         "openai-codex", "openai-chatgpt-classic", "claude-desktop", "claude-code", "gemini-desktop", "gemini-cli", "gemini-web-chrome",
         "cursor", "windsurf", "antigravity", "antigravity-ide", "opencode", "ollama", "lm-studio",
@@ -222,6 +222,7 @@ public actor StorageHistory {
         "goose", "playwright-mcp", "uv-cache", "aider", "openhands",
         "llama-cpp", "comfyui", "jan", "kilo-code", "pytorch-cache",
         "kiro-ide", "amp", "qwen-code", "warp", "claude-mem", "embedding-cache",
+        "omlx", "openclaw", "modelscope-cache",
     ]
     private static let retentionDays = 365
     private let calendar: Calendar

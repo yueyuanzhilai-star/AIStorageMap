@@ -188,8 +188,11 @@ namespace StorageMap.Windows
                 @".cache\huggingface\xet", @".cache\huggingface\assets"
             }, new string[0], new string[0]),
             new Rule("Ollama", new[] { @".ollama\models", @".ollama\logs" }, new string[0], new string[0]),
-            new Rule("LM Studio", new[] { @".lmstudio\models", @".lmstudio\conversations", @".lmstudio\config-presets" },
-                new string[0], new string[0]),
+            new Rule("LM Studio", new[] {
+                @".lmstudio\models", @".cache\lm-studio\models",
+                @".lmstudio\extensions\backends", @".cache\lm-studio\extensions\backends",
+                @".lmstudio\conversations", @".lmstudio\config-presets"
+            }, new string[0], new string[0]),
             new Rule("Goose", new[] { @"AppData\Roaming\Block\goose\data", @"AppData\Roaming\Goose", @".local\share\goose" },
                 new[] { "sessions" }, new string[0]),
             new Rule("Playwright / Browser MCP", new[] { @"AppData\Local\ms-playwright" }, new string[0], new string[0]),
@@ -201,6 +204,7 @@ namespace StorageMap.Windows
             new Rule("llama.cpp", new[] { @"AppData\Local\llama.cpp", @".cache\llama.cpp" }, new string[0], new string[0]),
             new Rule("ComfyUI", new[] {
                 @"Documents\ComfyUI\models", @"Documents\ComfyUI\output",
+                @"AppData\Local\Comfy-Desktop\ComfyUI-Shared",
                 @"AppData\Roaming\ComfyUI\logs", @"AppData\Roaming\ComfyUI\Cache",
                 @"AppData\Roaming\ComfyUI\GPUCache", @"AppData\Local\ComfyUI"
             }, new string[0], new string[0]),
@@ -238,6 +242,13 @@ namespace StorageMap.Windows
             new Rule("FastEmbed / Chroma Cache", new[] {
                 @".cache\fastembed", @"AppData\Local\fastembed",
                 @".cache\chroma", @"AppData\Local\chroma"
+            }, new string[0], new string[0]),
+            // Strictly exclude raw .openclaw root so openclaw.json and secrets are never touched.
+            new Rule("OpenClaw", new[] {
+                @".openclaw\sessions", @".openclaw\logs", @".openclaw\tmp", @".openclaw\cache"
+            }, new string[0], new string[0]),
+            new Rule("ModelScope Cache", new[] {
+                @".cache\modelscope\hub", @".cache\modelscope\datasets"
             }, new string[0], new string[0])
         };
 
@@ -407,6 +418,21 @@ namespace StorageMap.Windows
             else if (string.Equals(appName, "FastEmbed / Chroma Cache", StringComparison.Ordinal))
             {
                 AddResolvedEnvPath(results, GetEnvValue("FASTEMBED_CACHE_PATH", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "OpenClaw", StringComparison.Ordinal))
+            {
+                string openClawState = GetEnvValue("OPENCLAW_STATE_DIR", overrides);
+                if (openClawState != null)
+                {
+                    AddResolvedEnvPath(results, openClawState, "sessions", profileFullPath);
+                    AddResolvedEnvPath(results, openClawState, "logs", profileFullPath);
+                    AddResolvedEnvPath(results, openClawState, "tmp", profileFullPath);
+                    AddResolvedEnvPath(results, openClawState, "cache", profileFullPath);
+                }
+            }
+            else if (string.Equals(appName, "ModelScope Cache", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("MODELSCOPE_CACHE", overrides), null, profileFullPath);
             }
             return results;
         }
