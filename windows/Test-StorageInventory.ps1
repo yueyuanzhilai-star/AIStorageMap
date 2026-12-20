@@ -624,6 +624,34 @@ try {
     $rCuda = $r40Report.Apps | Where-Object Name -eq 'CUDA / PyTorch Extensions Cache'
     Assert-Equal $rCuda.Bytes 4096 'CUDA / PyTorch Extensions Cache should combine NVIDIA ComputeCache and torch_extensions with CUDA_CACHE_PATH and TORCH_EXTENSIONS_DIR.'
 
+    # Round 41: SGLang Cache ($SGLANG_DG_CACHE_DIR, $XDG_CACHE_HOME\sglang), DSPy Cache ($DSPY_CACHEDIR) & Detectron2 / fvcore Cache ($FVCORE_CACHE)
+    $r41Profile = Join-Path $fixture 'sglang-dspy-fvcore-profile'
+    $sglangDgCustom = Join-Path $fixture 'custom-sglang-dg'
+    $xdgSglangCustom = Join-Path $fixture 'custom-xdg-sglang'
+    $dspyCustom = Join-Path $fixture 'custom-dspy-cache'
+    $fvcoreCustom = Join-Path $fixture 'custom-fvcore-cache'
+    Add-FixtureFile (Join-Path $r41Profile '.cache\sglang\jit_kernel.cubin') 1024
+    Add-FixtureFile (Join-Path $sglangDgCustom 'deepgemm_fp8.dll') 1024
+    Add-FixtureFile (Join-Path $xdgSglangCustom 'sglang\triton_cache.bin') 1024
+    Add-FixtureFile (Join-Path $r41Profile '.dspy_cache\cache.db') 1024
+    Add-FixtureFile (Join-Path $dspyCustom 'fanout.db') 1024
+    Add-FixtureFile (Join-Path $r41Profile '.torch\iopath_cache\model_final.pkl') 1024
+    Add-FixtureFile (Join-Path $r41Profile '.torch\fvcore_cache\mask_rcnn.pkl') 512
+    Add-FixtureFile (Join-Path $fvcoreCustom 'retinanet.pkl') 512
+    $r41Env = [Collections.Generic.Dictionary[string, string]]::new()
+    $r41Env['SGLANG_DG_CACHE_DIR'] = $sglangDgCustom
+    $r41Env['XDG_CACHE_HOME'] = $xdgSglangCustom
+    $r41Env['DSPY_CACHEDIR'] = $dspyCustom
+    $r41Env['FVCORE_CACHE'] = $fvcoreCustom
+    $r41Report = [StorageMap.Windows.Scanner]::Scan($r41Profile, $cancellation, $r41Env)
+    Assert-Equal $r41Report.Apps.Count 3 'SGLang Cache, DSPy Cache, and Detectron2 / fvcore Cache should be discovered on Windows.'
+    $rSglang = $r41Report.Apps | Where-Object Name -eq 'SGLang Cache'
+    Assert-Equal $rSglang.Bytes 3072 'SGLang Cache should combine default cache with SGLANG_DG_CACHE_DIR and XDG_CACHE_HOME\sglang.'
+    $rDspy = $r41Report.Apps | Where-Object Name -eq 'DSPy Cache'
+    Assert-Equal $rDspy.Bytes 2048 'DSPy Cache should combine default cache with DSPY_CACHEDIR.'
+    $rFvcore = $r41Report.Apps | Where-Object Name -eq 'Detectron2 / fvcore Cache'
+    Assert-Equal $rFvcore.Bytes 2048 'Detectron2 / fvcore Cache should combine .torch\iopath_cache, .torch\fvcore_cache, and FVCORE_CACHE.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.72.0 (Build 75)
+
+- **SGLang (`$SGLANG_DG_CACHE_DIR` / `$XDG_CACHE_HOME/sglang`), DSPy (`$DSPY_CACHEDIR`) & Detectron2 / fvcore (`$FVCORE_CACHE`) Coverage (macOS 75 → 78 Tools, Windows 60 → 63 Tools, 56 → 59 Official Env Overrides)**: Benchmarked official `sgl-project/sglang` unified JIT/DeepGEMM cache layout, `stanfordnlp/dspy` local diskcache directory, and Meta `facebookresearch/detectron2` & `iopath`/`fvcore` model weight cache paths across macOS and Windows with 100% read-only symlink-safe traversal (`freedBytes: 0`):
+  - **SGLang Cache (`sglang-cache`, macOS + Windows)**: Tracks `~/.cache/sglang` plus `SGLANG_DG_CACHE_DIR` and `XDG_CACHE_HOME/sglang` overrides with strict `lstat` `S_IFDIR` symlink rejection.
+  - **DSPy Cache (`dspy-cache`, macOS + Windows)**: Tracks `~/.dspy_cache` plus `DSPY_CACHEDIR` override with strict symlink rejection (metadata-only, zero content reads).
+  - **Detectron2 / fvcore Cache (`fvcore-detectron2`, macOS + Windows)**: Tracks `~/.torch/iopath_cache` and `~/.torch/fvcore_cache` plus `FVCORE_CACHE` override (disjoint from `pytorch-cache`'s `~/.cache/torch` to guarantee zero double-counting).
+- **Verification**: Expanded isolated Swift unit test suite to **398 tests** (+4 in `Tests/StorageCoreTests/SglangDspyFvcoreTests.swift`), updated `StorageHistory.supportedIDs` assertions to **78**, and added Windows fixture assertions for all 3 new rules and 3 env overrides (+1 XDG override).
+
 ## 0.71.0 (Build 74)
 
 - **75 macOS Tools & 60 Windows Tools Dual Milestone — Docling (`$DOCLING_ARTIFACTS_PATH` / `$XDG_CACHE_HOME/docling/models`), Rembg / DeepFace (`$REMBG_HOME` / `$U2NET_HOME` / `$DEEPFACE_HOME` / `$XDG_DATA_HOME/rembg`) & CUDA / PyTorch Extensions Cache (`$CUDA_CACHE_PATH` / `$TORCH_EXTENSIONS_DIR`) Coverage (macOS 72 → 75 Tools, Windows 57 → 60 Tools, 50 → 56 Official Env Overrides)**: Benchmarked official IBM / LF AI & Data `docling-project/docling` local artifact paths, `danielgatis/rembg` & `serengil/deepface` vision weight caches, NVIDIA CUDA JIT ComputeCache environment variables, and PyTorch `torch.utils.cpp_extension` build caches across macOS and Windows with 100% read-only symlink-safe traversal (`freedBytes: 0`):

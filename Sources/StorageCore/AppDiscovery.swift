@@ -112,7 +112,10 @@ public struct AppDiscovery: Sendable {
             flairAllenNLPModels(under: home, env: env),
             doclingModels(under: home, env: env),
             rembgDeepFaceModels(under: home, env: env),
-            cudaTorchExtensionsCache(under: home, env: env)
+            cudaTorchExtensionsCache(under: home, env: env),
+            sglangCache(under: home, env: env),
+            dspyCache(under: home, env: env),
+            fvcoreDetectron2Cache(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -182,6 +185,9 @@ public struct AppDiscovery: Sendable {
         case "docling-models": return "Docling Models"
         case "rembg-deepface-models": return "Rembg / DeepFace Models"
         case "cuda-torch-extensions": return "CUDA / PyTorch Extensions Cache"
+        case "sglang-cache": return "SGLang Cache"
+        case "dspy-cache": return "DSPy Cache"
+        case "fvcore-detectron2": return "Detectron2 / fvcore Cache"
         default: return appID
         }
     }
@@ -1116,6 +1122,50 @@ public struct AppDiscovery: Sendable {
             extra.append(ScanRoot(url: torchExt, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
         }
         return localData(id: "cuda-torch-extensions", name: "CUDA / PyTorch Extensions Cache", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func sglangCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // SGLang unified JIT / DeepGEMM kernel cache (~/.cache/sglang, $SGLANG_DG_CACHE_DIR, $XDG_CACHE_HOME/sglang).
+        let locations = [
+            Location(".cache/sglang", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        if let dgCache = env.sglangDGCacheURL() {
+            extra.append(ScanRoot(url: dgCache, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let xdg = env.sglangXdgCacheURL() {
+            extra.append(ScanRoot(url: xdg, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "sglang-cache", name: "SGLang Cache", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func dspyCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Stanford DSPy local diskcache (~/.dspy_cache, $DSPY_CACHEDIR; metadata-only, zero content reads).
+        let locations = [
+            Location(".dspy_cache", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        if let dspyDir = env.dspyCacheURL() {
+            extra.append(ScanRoot(url: dspyDir, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "dspy-cache", name: "DSPy Cache", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func fvcoreDetectron2Cache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Detectron2 / fvcore / iopath model weight caches (~/.torch/iopath_cache, ~/.torch/fvcore_cache, $FVCORE_CACHE).
+        // Disjoint from pytorch-cache (~/.cache/torch) so weights are never double-counted.
+        let locations = [
+            Location(".torch/iopath_cache", .models, .localModels),
+            Location(".torch/fvcore_cache", .models, .localModels)
+        ]
+        var extra: [ScanRoot] = []
+        if let fvcore = env.fvcoreCacheURL() {
+            extra.append(ScanRoot(url: fvcore, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "fvcore-detectron2", name: "Detectron2 / fvcore Cache", markers: locations,
                          locations: locations, extraRoots: extra, under: home)
     }
 

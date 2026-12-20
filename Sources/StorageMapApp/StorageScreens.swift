@@ -2142,6 +2142,9 @@ struct AppStorageGlyph: View {
         case "docling-models": "doc.viewfinder.fill"
         case "rembg-deepface-models": "person.crop.rectangle.stack"
         case "cuda-torch-extensions": "memorychip.fill"
+        case "sglang-cache": "bolt.horizontal.circle.fill"
+        case "dspy-cache": "sparkles.rectangle.stack"
+        case "fvcore-detectron2": "viewfinder.rectangular"
         default: "app"
         }
     }

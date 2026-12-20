@@ -426,6 +426,19 @@ namespace StorageMap.Windows
                 @"AppData\Roaming\NVIDIA\ComputeCache",
                 @".nv\ComputeCache",
                 @".cache\torch_extensions"
+            }, new string[0], new string[0]),
+            // SGLang unified JIT / DeepGEMM cache ($SGLANG_DG_CACHE_DIR, $XDG_CACHE_HOME\sglang).
+            new Rule("SGLang Cache", new[] {
+                @".cache\sglang"
+            }, new string[0], new string[0]),
+            // Stanford DSPy local diskcache ($DSPY_CACHEDIR; metadata-only, zero content reads).
+            new Rule("DSPy Cache", new[] {
+                ".dspy_cache"
+            }, new string[0], new string[0]),
+            // Detectron2 / fvcore / iopath model weight caches ($FVCORE_CACHE).
+            new Rule("Detectron2 / fvcore Cache", new[] {
+                @".torch\iopath_cache",
+                @".torch\fvcore_cache"
             }, new string[0], new string[0])
         };
 
@@ -750,6 +763,19 @@ namespace StorageMap.Windows
             {
                 AddResolvedEnvPath(results, GetEnvValue("CUDA_CACHE_PATH", overrides), null, profileFullPath);
                 AddResolvedEnvPath(results, GetEnvValue("TORCH_EXTENSIONS_DIR", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "SGLang Cache", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("SGLANG_DG_CACHE_DIR", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("XDG_CACHE_HOME", overrides), "sglang", profileFullPath);
+            }
+            else if (string.Equals(appName, "DSPy Cache", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("DSPY_CACHEDIR", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "Detectron2 / fvcore Cache", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("FVCORE_CACHE", overrides), null, profileFullPath);
             }
             return results;
         }
