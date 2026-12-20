@@ -767,3 +767,8 @@
 "Read-only audit — copy inspection commands or a Markdown summary for your coding agent. AI Storage Map never deletes runtimes." = "Auditoria somente leitura — copie comandos de inspeção ou um resumo Markdown para seu agente de código. O AI Storage Map nunca exclui runtimes.";
 "Copy Inspect Commands" = "Copiar comandos";
 "Copy Markdown for Agent" = "Copiar Markdown (Agent)";
+
+/* Cloud-Only Dataless & APFS Purgeable Capacity */
+"+%1$@ APFS purgeable (%2$@ Finder available)" = "+%1$@ purgável APFS (%2$@ disponível no Finder)";
+"Cloud-Only Files Skipped" = "Arquivos apenas na nuvem ignorados";
+"%1$lld files · %2$@ in cloud (0 B local)" = "%1$lld arquivos · %2$@ na nuvem (0 B local)";

@@ -117,6 +117,10 @@ public struct LocationUsage: Codable, Identifiable, Sendable {
     public let deduplicatedHardLinkBytes: Int64?
     /// Read-only `mtime` age stratification across allocated disk blocks in this location.
     public let ageBreakdown: StorageAgeBreakdown?
+    /// Cloud-only / dataless placeholders (`SF_DATALESS`) skipped without triggering downloads.
+    public let cloudOnlyFileCount: Int?
+    /// Logical size of skipped cloud-only placeholders (occupying 0 B locally).
+    public let cloudOnlyLogicalBytes: Int64?
 
     public var id: String { path }
 
@@ -145,6 +149,14 @@ public struct LocationUsage: Codable, Identifiable, Sendable {
         deduplicatedHardLinkBytes ?? 0
     }
 
+    public var effectiveCloudOnlyFileCount: Int {
+        cloudOnlyFileCount ?? 0
+    }
+
+    public var effectiveCloudOnlyLogicalBytes: Int64 {
+        cloudOnlyLogicalBytes ?? 0
+    }
+
     init(
         path: String, category: StorageCategory, role: StorageRole, bytes: Int64,
         allocatedBytes: Int64, status: ScanCoverage, issues: [ScanIssue],
@@ -154,7 +166,9 @@ public struct LocationUsage: Codable, Identifiable, Sendable {
         isDesktopLeftoverRoot: Bool? = nil,
         deduplicatedHardLinkCount: Int? = nil,
         deduplicatedHardLinkBytes: Int64? = nil,
-        ageBreakdown: StorageAgeBreakdown? = nil
+        ageBreakdown: StorageAgeBreakdown? = nil,
+        cloudOnlyFileCount: Int? = nil,
+        cloudOnlyLogicalBytes: Int64? = nil
     ) {
         self.path = path
         self.category = category
@@ -172,6 +186,8 @@ public struct LocationUsage: Codable, Identifiable, Sendable {
         self.deduplicatedHardLinkCount = deduplicatedHardLinkCount
         self.deduplicatedHardLinkBytes = deduplicatedHardLinkBytes
         self.ageBreakdown = ageBreakdown
+        self.cloudOnlyFileCount = cloudOnlyFileCount
+        self.cloudOnlyLogicalBytes = cloudOnlyLogicalBytes
     }
 }
 
@@ -202,6 +218,10 @@ public struct AppUsage: Codable, Sendable {
     public let ageBreakdown: StorageAgeBreakdown?
     /// Read-only Top-K largest individual regular files observed during scanning (zero extra syscalls).
     public let largestFiles: [LargestFileEntry]?
+    /// Cloud-only / dataless placeholders (`SF_DATALESS`) skipped across this app's roots.
+    public let cloudOnlyFileCount: Int?
+    /// Logical size of skipped cloud-only placeholders (occupying 0 B locally).
+    public let cloudOnlyLogicalBytes: Int64?
 
     public init(
         id: String,
@@ -221,7 +241,9 @@ public struct AppUsage: Codable, Sendable {
         deduplicatedHardLinkCount: Int? = nil,
         deduplicatedHardLinkBytes: Int64? = nil,
         ageBreakdown: StorageAgeBreakdown? = nil,
-        largestFiles: [LargestFileEntry]? = nil
+        largestFiles: [LargestFileEntry]? = nil,
+        cloudOnlyFileCount: Int? = nil,
+        cloudOnlyLogicalBytes: Int64? = nil
     ) {
         self.id = id
         self.name = name
@@ -241,6 +263,8 @@ public struct AppUsage: Codable, Sendable {
         self.deduplicatedHardLinkBytes = deduplicatedHardLinkBytes
         self.ageBreakdown = ageBreakdown
         self.largestFiles = largestFiles
+        self.cloudOnlyFileCount = cloudOnlyFileCount
+        self.cloudOnlyLogicalBytes = cloudOnlyLogicalBytes
     }
 
     public var effectiveLargestFiles: [LargestFileEntry] {
@@ -287,6 +311,14 @@ public struct AppUsage: Codable, Sendable {
 
     public var effectiveDeduplicatedHardLinkBytes: Int64 {
         deduplicatedHardLinkBytes ?? 0
+    }
+
+    public var effectiveCloudOnlyFileCount: Int {
+        cloudOnlyFileCount ?? 0
+    }
+
+    public var effectiveCloudOnlyLogicalBytes: Int64 {
+        cloudOnlyLogicalBytes ?? 0
     }
 
     public var desktopLeftoverLocations: [LocationUsage] {
@@ -355,6 +387,14 @@ public struct ScanReport: Codable, Sendable {
         apps.reduce(0) { saturatedSum($0, $1.effectiveDeduplicatedHardLinkBytes) }
     }
 
+    public var totalCloudOnlyFileCount: Int {
+        apps.reduce(0) { $0 + $1.effectiveCloudOnlyFileCount }
+    }
+
+    public var totalCloudOnlyLogicalBytes: Int64 {
+        apps.reduce(0) { saturatedSum($0, $1.effectiveCloudOnlyLogicalBytes) }
+    }
+
     public var totalAgeBreakdown: StorageAgeBreakdown {
         apps.reduce(.empty) { $0 + $1.effectiveAgeBreakdown }
     }
@@ -394,6 +434,11 @@ public struct ScanProgress: Sendable {
 
 public struct StorageScanner: Sendable {
     public init() {}
+
+    /// Zero-syscall check for macOS iCloud / FileProvider dataless placeholders (`SF_DATALESS`).
+    public static func isCloudOnlyDataless(flags: UInt32) -> Bool {
+        (flags & UInt32(SF_DATALESS)) != 0
+    }
 
     /// Call on a background executor. Only directory entries and file metadata are read.
     public func scan(
@@ -546,6 +591,8 @@ private struct LocationMeasurement {
     var skippedSymbolicLinkIdentities: Set<FileIdentity> = []
     var deduplicatedHardLinkCount = 0
     var deduplicatedHardLinkBytes: Int64 = 0
+    var cloudOnlyFileCount = 0
+    var cloudOnlyLogicalBytes: Int64 = 0
     var ageBreakdown = StorageAgeBreakdown.empty
     var largestFiles = LargestFilesCollector()
     var containsCompiledCacheEntries: Bool?
@@ -596,7 +643,9 @@ private struct LocationMeasurement {
             isDesktopLeftoverRoot: root.isDesktopLeftoverRoot,
             deduplicatedHardLinkCount: deduplicatedHardLinkCount > 0 ? deduplicatedHardLinkCount : nil,
             deduplicatedHardLinkBytes: deduplicatedHardLinkBytes > 0 ? deduplicatedHardLinkBytes : nil,
-            ageBreakdown: ageBreakdown.isEmpty ? nil : ageBreakdown
+            ageBreakdown: ageBreakdown.isEmpty ? nil : ageBreakdown,
+            cloudOnlyFileCount: cloudOnlyFileCount > 0 ? cloudOnlyFileCount : nil,
+            cloudOnlyLogicalBytes: cloudOnlyLogicalBytes > 0 ? cloudOnlyLogicalBytes : nil
         )
     }
 }
@@ -608,6 +657,8 @@ private struct AppMeasurement {
     var hasSharedStorage = false
     var deduplicatedHardLinkCount = 0
     var deduplicatedHardLinkBytes: Int64 = 0
+    var cloudOnlyFileCount = 0
+    var cloudOnlyLogicalBytes: Int64 = 0
     var ageBreakdown = StorageAgeBreakdown.empty
     var largestFiles = LargestFilesCollector()
     private var skippedSymbolicLinkIdentities: Set<FileIdentity> = []
@@ -621,6 +672,8 @@ private struct AppMeasurement {
         hasSharedStorage = hasSharedStorage || measurement.hasSharedStorage
         deduplicatedHardLinkCount += measurement.deduplicatedHardLinkCount
         deduplicatedHardLinkBytes = saturatedSum(deduplicatedHardLinkBytes, measurement.deduplicatedHardLinkBytes)
+        cloudOnlyFileCount += measurement.cloudOnlyFileCount
+        cloudOnlyLogicalBytes = saturatedSum(cloudOnlyLogicalBytes, measurement.cloudOnlyLogicalBytes)
         ageBreakdown = ageBreakdown + measurement.ageBreakdown
         largestFiles.merge(measurement.largestFiles)
         skippedSymbolicLinkIdentities.formUnion(measurement.skippedSymbolicLinkIdentities)
@@ -651,7 +704,9 @@ private struct AppMeasurement {
             deduplicatedHardLinkCount: deduplicatedHardLinkCount > 0 ? deduplicatedHardLinkCount : nil,
             deduplicatedHardLinkBytes: deduplicatedHardLinkBytes > 0 ? deduplicatedHardLinkBytes : nil,
             ageBreakdown: ageBreakdown.isEmpty ? nil : ageBreakdown,
-            largestFiles: largestFiles.isEmpty ? nil : largestFiles.sortedEntries
+            largestFiles: largestFiles.isEmpty ? nil : largestFiles.sortedEntries,
+            cloudOnlyFileCount: cloudOnlyFileCount > 0 ? cloudOnlyFileCount : nil,
+            cloudOnlyLogicalBytes: cloudOnlyLogicalBytes > 0 ? cloudOnlyLogicalBytes : nil
         )
     }
 }
@@ -750,6 +805,11 @@ private struct ScanContext {
         switch kind {
         case mode_t(S_IFREG):
             guard claim(identity, info: info, owner: owner, usage: &usage) else { return true }
+            if StorageScanner.isCloudOnlyDataless(flags: info.st_flags) {
+                usage.cloudOnlyFileCount += 1
+                usage.cloudOnlyLogicalBytes = saturatedSum(usage.cloudOnlyLogicalBytes, max(0, info.st_size))
+                return true
+            }
             usage.add(info, path: path, nowSeconds: nowSeconds)
             let (blockBytes, overflow) = max(0, info.st_blocks).multipliedReportingOverflow(by: 512)
             let allocated = overflow ? Int64.max : blockBytes

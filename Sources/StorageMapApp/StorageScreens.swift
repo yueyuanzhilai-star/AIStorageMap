@@ -615,13 +615,15 @@ struct StorageOverviewView: View {
                     candidates: candidates,
                     compact: compact
                 )
-                if report.hasSignificantSparseSavings || report.totalDeduplicatedHardLinkCount > 0 {
+                if report.hasSignificantSparseSavings || report.totalDeduplicatedHardLinkCount > 0 || report.totalCloudOnlyFileCount > 0 {
                     SparseDiskAccountingStrip(
                         allocatedBytes: report.totalAllocatedBytes,
                         logicalBytes: report.totalBytes,
                         sparseSavingsBytes: report.totalSparseSavingsBytes,
                         deduplicatedHardLinkCount: report.totalDeduplicatedHardLinkCount,
                         deduplicatedHardLinkBytes: report.totalDeduplicatedHardLinkBytes,
+                        cloudOnlyFileCount: report.totalCloudOnlyFileCount,
+                        cloudOnlyLogicalBytes: report.totalCloudOnlyLogicalBytes,
                         compact: compact
                     )
                 }
@@ -1465,7 +1467,7 @@ struct AppStorageDetailView: View {
                     DemoModeBanner(onScanRealMac: onScanRealMac, onExitDemo: onExitDemo)
                 }
                 safetyNotice
-                if app.status != .notScanned, (app.hasSignificantSparseSavings || app.effectiveDeduplicatedHardLinkCount > 0) {
+                if app.status != .notScanned, (app.hasSignificantSparseSavings || app.effectiveDeduplicatedHardLinkCount > 0 || app.effectiveCloudOnlyFileCount > 0) {
                     DiskBlockAccountingCard(app: app)
                 }
                 if app.status != .notScanned, !app.effectiveAgeBreakdown.isEmpty {
@@ -1822,7 +1824,7 @@ struct AppStorageDetailView: View {
             VStack(alignment: .leading, spacing: 10) {
                 reviewFact(L10n.text("Next Step"), item.nextStep)
 
-                if location.status != .notScanned, (location.hasSignificantSparseSavings || location.effectiveDeduplicatedHardLinkCount > 0) {
+                if location.status != .notScanned, (location.hasSignificantSparseSavings || location.effectiveDeduplicatedHardLinkCount > 0 || location.effectiveCloudOnlyFileCount > 0) {
                     SparseLocationComparisonBar(location: location)
                 }
 
@@ -2472,6 +2474,8 @@ private struct SparseDiskAccountingStrip: View {
     let sparseSavingsBytes: Int64
     let deduplicatedHardLinkCount: Int
     let deduplicatedHardLinkBytes: Int64
+    let cloudOnlyFileCount: Int
+    let cloudOnlyLogicalBytes: Int64
     let compact: Bool
 
     var body: some View {
@@ -2528,6 +2532,22 @@ private struct SparseDiskAccountingStrip: View {
                         .foregroundStyle(StorageTheme.ink)
                     Spacer(minLength: 4)
                     Text(L10n.text("%1$lld files · %2$@ avoided double-count", Int64(deduplicatedHardLinkCount), storageSize(deduplicatedHardLinkBytes)))
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(StorageTheme.muted)
+                }
+            }
+
+            if cloudOnlyFileCount > 0 {
+                HStack(spacing: 6) {
+                    Image(systemName: "icloud.slash")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(StorageTheme.accent)
+                        .accessibilityHidden(true)
+                    Text(L10n.text("Cloud-Only Files Skipped"))
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(StorageTheme.ink)
+                    Spacer(minLength: 4)
+                    Text(L10n.text("%1$lld files · %2$@ in cloud (0 B local)", Int64(cloudOnlyFileCount), storageSize(cloudOnlyLogicalBytes)))
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(StorageTheme.muted)
                 }
@@ -2593,6 +2613,23 @@ private struct DiskBlockAccountingCard: View {
                 }
                 .padding(.top, app.hasSignificantSparseSavings ? 2 : 0)
             }
+
+            if app.effectiveCloudOnlyFileCount > 0 {
+                HStack(spacing: 6) {
+                    Image(systemName: "icloud.slash")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(StorageTheme.accent)
+                        .accessibilityHidden(true)
+                    Text(L10n.text("Cloud-Only Files Skipped"))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(StorageTheme.ink)
+                    Spacer(minLength: 4)
+                    Text(L10n.text("%1$lld files · %2$@ in cloud (0 B local)", Int64(app.effectiveCloudOnlyFileCount), storageSize(app.effectiveCloudOnlyLogicalBytes)))
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(StorageTheme.muted)
+                }
+                .padding(.top, (app.hasSignificantSparseSavings || app.effectiveDeduplicatedHardLinkCount > 0) ? 2 : 0)
+            }
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -2649,6 +2686,21 @@ private struct SparseLocationComparisonBar: View {
                         .foregroundStyle(StorageTheme.ink)
                     Spacer(minLength: 4)
                     Text(L10n.text("%1$lld files · %2$@ avoided double-count", Int64(location.effectiveDeduplicatedHardLinkCount), storageSize(location.effectiveDeduplicatedHardLinkBytes)))
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(StorageTheme.muted)
+                }
+            }
+            if location.effectiveCloudOnlyFileCount > 0 {
+                HStack(spacing: 6) {
+                    Image(systemName: "icloud.slash")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(StorageTheme.accent)
+                        .accessibilityHidden(true)
+                    Text(L10n.text("Cloud-Only Files Skipped"))
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(StorageTheme.ink)
+                    Spacer(minLength: 4)
+                    Text(L10n.text("%1$lld files · %2$@ in cloud (0 B local)", Int64(location.effectiveCloudOnlyFileCount), storageSize(location.effectiveCloudOnlyLogicalBytes)))
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(StorageTheme.muted)
                 }

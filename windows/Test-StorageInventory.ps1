@@ -198,6 +198,21 @@ try {
     $rtClaude = $runtimeReport.Apps | Where-Object Name -eq 'Claude Code'
     Assert-Equal $rtClaude.Bytes 1024 'Claude Code old CLI versions directory should be measured on Windows.'
 
+    $cloudProfile = Join-Path $fixture 'cloud-placeholder-profile'
+    [void] [IO.Directory]::CreateDirectory($cloudProfile)
+    $cloudModel = Join-Path $cloudProfile 'Documents\ComfyUI\models\checkpoints\cloud-flux.safetensors'
+    Add-FixtureFile $cloudModel 4096
+    [IO.File]::SetAttributes($cloudModel, ([IO.File]::GetAttributes($cloudModel) -bor [IO.FileAttributes]::Offline))
+    $cloudReport = [StorageMap.Windows.Scanner]::Scan($cloudProfile, $cancellation)
+    Assert-Equal $cloudReport.Apps.Count 1 'ComfyUI cloud-only placeholder folder should be discovered cleanly.'
+    $cloudComfy = $cloudReport.Apps[0]
+    Assert-Equal $cloudComfy.Bytes 0 'Cloud-only placeholder must not inflate local logical bytes.'
+    Assert-Equal $cloudComfy.AllocatedBytes 0 'Cloud-only placeholder must occupy 0 B locally.'
+    Assert-Equal $cloudComfy.SparseSavingsBytes 0 'Cloud-only placeholder must not falsely inflate sparse savings.'
+    Assert-Equal $cloudComfy.CloudOnlyFileCount 1 'Cloud-only placeholder count should be reported explicitly.'
+    Assert-Equal $cloudComfy.CloudOnlyLogicalBytes 4096 'Cloud-only logical bytes should be captured from directory metadata without hydration.'
+    Assert-Equal $cloudComfy.Coverage 'Complete' 'Skipped cloud-only placeholders must not degrade scan coverage to Partial.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

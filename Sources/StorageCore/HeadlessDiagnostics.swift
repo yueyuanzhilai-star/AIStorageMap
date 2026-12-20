@@ -248,6 +248,8 @@ public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
         public let sparseSavingsBytes: Int64
         public let deduplicatedHardLinkCount: Int
         public let deduplicatedHardLinkBytes: Int64
+        public let cloudOnlyFileCount: Int
+        public let cloudOnlyLogicalBytes: Int64
         public let staleAllocatedBytes: Int64
         public let ageSignal: String
         public let ageBreakdown: StorageAgeBreakdown?
@@ -286,6 +288,8 @@ public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
         public let allocatedBytes: Int64
         public let logicalBytes: Int64
         public let sparseSavingsBytes: Int64
+        public let cloudOnlyFileCount: Int
+        public let cloudOnlyLogicalBytes: Int64
         public let staleAllocatedBytes: Int64
         public let ageBreakdown: StorageAgeBreakdown?
         public let protectedAllocatedBytes: Int64
@@ -338,7 +342,7 @@ public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
 }
 
 public enum HeadlessReportFormatter {
-    public static let toolVersion = "0.55.0"
+    public static let toolVersion = "0.56.0"
     public static let accountingContract =
         "Read-only metadata scan. previewableEstimateAllocatedBytes is an unfreed preview estimate and never represents freed disk space."
 
@@ -592,6 +596,8 @@ public enum HeadlessReportFormatter {
                     allocatedBytes: app.allocatedBytes,
                     logicalBytes: app.bytes,
                     sparseSavingsBytes: sparseDelta,
+                    cloudOnlyFileCount: app.effectiveCloudOnlyFileCount,
+                    cloudOnlyLogicalBytes: app.effectiveCloudOnlyLogicalBytes,
                     staleAllocatedBytes: app.staleAllocatedBytes,
                     ageBreakdown: app.effectiveAgeBreakdown.isEmpty ? nil : app.effectiveAgeBreakdown,
                     protectedAllocatedBytes: appProtected,
@@ -703,6 +709,8 @@ public enum HeadlessReportFormatter {
                 sparseSavingsBytes: totalSparse,
                 deduplicatedHardLinkCount: report.totalDeduplicatedHardLinkCount,
                 deduplicatedHardLinkBytes: report.totalDeduplicatedHardLinkBytes,
+                cloudOnlyFileCount: report.totalCloudOnlyFileCount,
+                cloudOnlyLogicalBytes: report.totalCloudOnlyLogicalBytes,
                 staleAllocatedBytes: report.totalStaleAllocatedBytes,
                 ageSignal: StorageAgeBreakdown.ageSignalDescription,
                 ageBreakdown: report.totalAgeBreakdown.isEmpty ? nil : report.totalAgeBreakdown,
@@ -812,6 +820,11 @@ public enum HeadlessReportFormatter {
             "Totals: %1$lld B on disk (estimate) / %2$lld B of file data | %3$.3f s",
             report.totalAllocatedBytes, report.totalBytes, report.elapsed
         ))
+        if report.totalCloudOnlyFileCount > 0 {
+            lines.append(
+                "Cloud-Only / Dataless Skipped (0 B local, zero downloads) | Files: \(report.totalCloudOnlyFileCount) | Cloud Logical Size: \(humanBytes(report.totalCloudOnlyLogicalBytes))"
+            )
+        }
         if let layers = modelLayers {
             lines.append(
                 "Model Layers (Read-Only, 0 B freed) | Ollama: \(layers.ollama.manifestCount) manifests, \(layers.ollama.orphanedBlobCount) orphaned (\(humanBytes(layers.ollama.orphanedAllocatedBytes))), \(layers.ollama.sharedBlobCount) shared (\(humanBytes(layers.ollama.sharedAllocatedBytes))) | Hugging Face: \(layers.huggingFace.repoCount) repos, \(layers.huggingFace.detachedSnapshotCount) detached snapshots (\(humanBytes(layers.huggingFace.detachedOnlyAllocatedBytes))), \(layers.huggingFace.orphanedBlobCount) orphaned blobs (\(humanBytes(layers.huggingFace.orphanedAllocatedBytes)))"
@@ -910,6 +923,11 @@ public enum HeadlessReportFormatter {
             "| Freed Disk Space | 0 B (read-only scan) |",
             "| Scan Duration | \(String(format: "%.3f s", payload.summary.elapsedSeconds)) |"
         ]
+        if payload.summary.cloudOnlyFileCount > 0 {
+            lines.append(
+                "| Cloud-Only / Dataless Skipped (0 B Local) | \(payload.summary.cloudOnlyFileCount) files (\(humanBytes(payload.summary.cloudOnlyLogicalBytes)) in cloud) |"
+            )
+        }
 
         if let budget = payload.budget {
             lines.append("")

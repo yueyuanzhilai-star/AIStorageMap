@@ -10,13 +10,40 @@ enum DiskMonitorPreference {
 struct DiskCapacity: Equatable {
     let total: Int64
     let available: Int64
+    let availableForImportantUsage: Int64
+
+    init(total: Int64, available: Int64, availableForImportantUsage: Int64? = nil) {
+        self.total = total
+        self.available = available
+        let important = availableForImportantUsage ?? available
+        self.availableForImportantUsage = min(total, max(available, important))
+    }
+
+    /// APFS purgeable space (local snapshots & evictable caches) that Finder counts as available.
+    var purgeable: Int64 {
+        max(0, availableForImportantUsage - available)
+    }
+
+    /// Show the APFS purgeable breakdown when purgeable space is at least 100 MiB.
+    var hasSignificantPurgeable: Bool {
+        purgeable >= 104_857_600
+    }
 
     static func read() -> DiskCapacity? {
         let home = FileManager.default.homeDirectoryForCurrentUser
-        guard let values = try? home.resourceValues(forKeys: [.volumeTotalCapacityKey, .volumeAvailableCapacityKey]),
+        let keys: Set<URLResourceKey> = [
+            .volumeTotalCapacityKey,
+            .volumeAvailableCapacityKey,
+            .volumeAvailableCapacityForImportantUsageKey
+        ]
+        guard let values = try? home.resourceValues(forKeys: keys),
               let total = values.volumeTotalCapacity, let available = values.volumeAvailableCapacity,
               total > 0, available >= 0, available <= total else { return nil }
-        return DiskCapacity(total: Int64(total), available: Int64(available))
+        return DiskCapacity(
+            total: Int64(total),
+            available: Int64(available),
+            availableForImportantUsage: values.volumeAvailableCapacityForImportantUsage
+        )
     }
 }
 
@@ -138,6 +165,12 @@ struct DiskMonitorMenu: View {
                     .font(.subheadline)
                 ProgressView(value: Double(capacity.total - capacity.available), total: Double(capacity.total))
                     .accessibilityLabel(L10n.text("Disk Usage"))
+                if capacity.hasSignificantPurgeable {
+                    Text(L10n.text("+%1$@ APFS purgeable (%2$@ Finder available)", storageSize(capacity.purgeable), storageSize(capacity.availableForImportantUsage)))
+                        .font(.caption)
+                        .foregroundStyle(StorageTheme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             } else {
                 Text(L10n.text("Disk capacity is unavailable."))
                     .font(.subheadline)

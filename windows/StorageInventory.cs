@@ -19,6 +19,8 @@ namespace StorageMap.Windows
         public long AllocatedBytes { get; internal set; }
         public long SparseSavingsBytes { get { return Bytes > AllocatedBytes ? Bytes - AllocatedBytes : 0; } }
         public int DeduplicatedHardLinkCount { get; internal set; }
+        public int CloudOnlyFileCount { get; internal set; }
+        public long CloudOnlyLogicalBytes { get; internal set; }
         public int SkippedEntries { get; internal set; }
 
         internal LocationUsage(string path, Area area)
@@ -74,6 +76,28 @@ namespace StorageMap.Windows
                 int total = 0;
                 foreach (LocationUsage location in Locations)
                     total = location.DeduplicatedHardLinkCount > int.MaxValue - total ? int.MaxValue : total + location.DeduplicatedHardLinkCount;
+                return total;
+            }
+        }
+
+        public int CloudOnlyFileCount
+        {
+            get
+            {
+                int total = 0;
+                foreach (LocationUsage location in Locations)
+                    total = location.CloudOnlyFileCount > int.MaxValue - total ? int.MaxValue : total + location.CloudOnlyFileCount;
+                return total;
+            }
+        }
+
+        public long CloudOnlyLogicalBytes
+        {
+            get
+            {
+                long total = 0;
+                foreach (LocationUsage location in Locations)
+                    total = Scanner.AddBytes(total, location.CloudOnlyLogicalBytes);
                 return total;
             }
         }
@@ -497,6 +521,14 @@ namespace StorageMap.Windows
                     cancellation.ThrowIfCancellationRequested();
                     if (entry.Name == "." || entry.Name == ".." ||
                         (excludeHistory != null && excludeHistory.IsHistory(entry.Name))) continue;
+                    if (IsCloudOnlyPlaceholder(entry.Attributes))
+                    {
+                        if (location.CloudOnlyFileCount < int.MaxValue) location.CloudOnlyFileCount++;
+                        ulong cloudSize = ((ulong)entry.SizeHigh << 32) | entry.SizeLow;
+                        long cloudBytes = cloudSize > long.MaxValue ? long.MaxValue : (long)cloudSize;
+                        location.CloudOnlyLogicalBytes = AddBytes(location.CloudOnlyLogicalBytes, cloudBytes);
+                        continue;
+                    }
                     if (IsBlocked(entry.Attributes))
                     {
                         MarkSkipped(location);
@@ -547,6 +579,12 @@ namespace StorageMap.Windows
 
             handle.Dispose();
             return null;
+        }
+
+        private static bool IsCloudOnlyPlaceholder(uint attributes)
+        {
+            return (attributes & Native.Directory) == 0 &&
+                (attributes & (Native.Offline | Native.RecallOnOpen | Native.RecallOnDataAccess)) != 0;
         }
 
         private static bool IsBlocked(uint attributes)

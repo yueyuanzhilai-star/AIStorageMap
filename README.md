@@ -75,7 +75,8 @@ Modern AI workflows silently accumulate tens of gigabytes across Electron/Chromi
 - **Read-Only AI Agent Git Worktree Audit (`--worktrees`, Overview Card & Project Inspector)**: Pure zero-dependency Darwin POSIX (`lstat` / `openat(O_NOFOLLOW)` / `fstatat` / `libproc`) auditor for linked git worktrees across **Codex** (`~/.codex/worktrees` & `$CODEX_HOME/worktrees`), **Claude Code** (`~/.claude/worktrees` & repo-local `<repo>/.claude/worktrees` via `.git/worktrees/*/gitdir` sibling discovery), **Cursor** (`~/.cursor/worktrees`), **Conductor** (`~/conductor/workspaces`), and **Windsurf** (`~/.windsurf/worktrees`). Quantifies zero-syscall duplicated **Build & Deps Bloat** (`node_modules`, `.build`, `target`, `.venv`, `DerivedData`, `Pods`), aggregates parallel fan-out **By Repository**, parses Git `DIRC` v2/v3/v4 index metadata without touching `.git/index` mtime, guards non-regenerable local `.env`/`.pem`/`.key` files without reading contents, detects live processes via Darwin `proc_pidinfo`, and shields in-use, uncommitted, local-secret, unpushed, detached HEAD, locked, and recently active orphaned worktrees—never invoking `git`/`lsof` or emitting `rm -rf` / `--force` (`freedBytes: 0`).
 - **Read-Only AI Runtime Staging, Old CLI Auto-Updater Versions & Crashpad Bloat Audit (`--runtime-versions` + Overview Card & macOS/Windows Parity)**: Pure zero-dependency Darwin POSIX + `libproc` (`proc_pidpath`) auditor surfaced in both the Liquid Glass Overview card (with one-click **Copy Markdown for Agent**) and headless CLI for `~/.local/share/claude/versions/*`, `~/.claude/remote/ccd-cli/*`, `~/.codex/computer-use/.refresh-*` (`$CODEX_HOME`), and `~/.cache/codex-runtimes/*`—shielding active symlinks, live processes, latest versions, and `< 24h` staging directories while flagging stale versions and staging leftovers with non-destructive `ls -ldh` inspection commands (never emitting `rm -rf`, `freedBytes: 0`). Also tracks Codex `Crashpad` & Windows `%LOCALAPPDATA%\OpenAI\Codex\runtimes`, plus `CODEX_HOME` and `CLAUDE_CONFIG_DIR` overrides.
 - **Built-In Read-Only MCP Server (`--mcp` / `--mcp-server`)**: Zero-dependency stdio JSON-RPC 2.0 Model Context Protocol server exposing 5 strictly read-only tools (`scan_ai_storage`, `audit_model_layers`, `audit_git_worktrees`, `audit_runtime_versions`, `audit_time_machine`; all annotated `readOnlyHint: true`, `destructiveHint: false`, `freedBytes: 0`) for Claude Desktop, Claude Code, Codex, Cursor, Windsurf, and Antigravity (see [`llms.txt`](llms.txt)).
-- **9 Built-In Languages**: English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French, Spanish, and Brazilian Portuguese (`751` verified strings per locale).
+- **Zero-Syscall Cloud-Only / Dataless File Protection & Honest APFS Purgeable Breakdown**: Detects macOS `SF_DATALESS` (iCloud/FileProvider) and Windows OneDrive `Offline`/`RecallOnOpen`/`RecallOnDataAccess` placeholders directly from directory/stat metadata without ever opening or hydrating cloud files (`0 B` local, never inflating `sparseSavingsBytes`), and surfaces APFS purgeable vs. Finder available space in the macOS menu bar monitor.
+- **9 Built-In Languages**: English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French, Spanish, and Brazilian Portuguese (`754` verified strings per locale).
 
 ## Quick Start (macOS)
 
@@ -96,7 +97,7 @@ open "dist/AI Storage Map.app" --args --demo
 Both `storage-map-check` and the bundled `AIStorageMap` binary support zero-dependency headless reporting (`--json`, `--markdown`, `--model-layers`, `--diff`, `--largest-files`, `--duplicates`, `--tm-audit`, `--worktrees`, `--runtime-versions`, `--max-gb`, `--max-previewable-gb`, `--anonymize`, `--include-paths`, `--app`, `--top`) for terminal pipelines and local coding agents (see [`llms.txt`](llms.txt)):
 
 ```bash
-# Run all 328 isolated unit tests
+# Run all 333 isolated unit tests
 swift test
 
 # Start the built-in 100% read-only MCP stdio server for coding agents (see llms.txt for mcpServers config)
@@ -118,7 +119,7 @@ swift test
 # Or invoke via SwiftPM (exits 3 when budget is exceeded, still emits full report)
 swift run storage-map-check --demo --max-gb 50 --diff --model-layers --largest-files --duplicates --tm-audit --worktrees --runtime-versions --json
 
-# Validate all 751 localized strings across 9 languages (source + built .app)
+# Validate all 754 localized strings across 9 languages (source + built .app)
 python3 scripts/check-localizations.py "dist/AI Storage Map.app"
 
 # Run simulated Developer ID signing & notarization workflow tests
@@ -149,7 +150,7 @@ See [windows/README.md](windows/README.md) for isolated NTFS test suites.
 - `Sources/StorageMapApp/` — Native SwiftUI/AppKit macOS desktop interface
 - `Sources/StorageMapCheck/` — Read-only CLI summary executable
 - `Resources/` — `Info.plist`, vector-generated `AppIcon.icns`, and 9 `.lproj` localization tables
-- `Tests/StorageCoreTests/` — 328 isolated unit tests
+- `Tests/StorageCoreTests/` — 333 isolated unit tests
 - `llms.txt` — Read-only headless CLI reference for Claude Code, Codex, Cursor, and Gemini CLI agents
 - `windows/` — Native C# / WinForms client and isolated NTFS transaction tests
 - `scripts/` — Build, localization audit, synthetic storage benchmark, notarized packaging, and clean open-source snapshot export scripts
