@@ -88,7 +88,7 @@ struct WorktreeAuditCard: View {
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(StorageTheme.accent)
                         .accessibilityHidden(true)
-                    Text(L10n.text("%lld worktrees protected (unpushed, detached HEAD, or locked) — omitted from cleanup commands.", Int64(audit.protectedCount)))
+                    Text(L10n.text("%lld worktrees protected (in use, uncommitted, local .env, unpushed, or locked) — omitted from cleanup commands.", Int64(audit.protectedCount)))
                         .font(.caption)
                         .foregroundStyle(StorageTheme.muted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -459,8 +459,20 @@ struct WorktreeAuditCard: View {
     }
 
     private func protectionBadgeText(for item: WorktreeAuditItem) -> String? {
+        if item.isInUseByProcess {
+            return L10n.text("In Use")
+        }
+        if item.workingTreeSafety == .uncommittedChanges {
+            return L10n.text("Uncommitted")
+        }
+        if item.hasLocalSecrets {
+            return L10n.text("Local .env")
+        }
         if item.isLocked {
             return L10n.text("Locked")
+        }
+        if item.isRecentlyActiveOrphan {
+            return L10n.text("Recent Orphan")
         }
         switch item.pushSafety {
         case .unpushed:

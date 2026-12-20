@@ -52,17 +52,18 @@ final class WorktreeAuditTests: XCTestCase {
         let oldDate = Date(timeIntervalSinceNow: -45 * 86_400)
         try backdateTree(at: staleWT, to: oldDate)
 
-        // 3. Orphaned Codex worktree (gitdir does not exist)
+        // 3. Stale Orphaned Codex worktree (gitdir does not exist, 45 days inactive)
         let missingGitDir = root.appendingPathComponent("repos/deleted-repo/.git/worktrees/orphan-wt").path
         let orphanWT = home.appendingPathComponent(".codex/worktrees/orphan-wt", isDirectory: true)
         try createWorktree(at: orphanWT, gitDir: missingGitDir, payloadBytes: 12_288, heavyDir: ".venv")
+        try backdateTree(at: orphanWT, to: oldDate)
 
         // 4. Plain non-worktree directory (must be ignored)
         let plainDir = home.appendingPathComponent(".codex/worktrees/not-a-worktree", isDirectory: true)
         try FileManager.default.createDirectory(at: plainDir, withIntermediateDirectories: true)
         try Data(repeating: 0x33, count: 4_096).write(to: plainDir.appendingPathComponent("readme.txt"))
 
-        let report = WorktreeAuditor().audit(homeDirectory: home)
+        let report = WorktreeAuditor().audit(homeDirectory: home, activeProcessWorkingDirectories: [])
         XCTAssertEqual(report.freedBytes, 0)
         XCTAssertEqual(report.totalWorktreeCount, 3)
         XCTAssertEqual(report.orphanedCount, 1)
@@ -83,6 +84,7 @@ final class WorktreeAuditTests: XCTestCase {
         XCTAssertEqual(orphan.parentRepoName, "deleted-repo")
         XCTAssertNil(orphan.branch)
         XCTAssertEqual(orphan.pushSafety, .unknown)
+        XCTAssertFalse(orphan.isRecentlyActiveOrphan)
         XCTAssertEqual(orphan.heavyArtifactDirs, [".venv"])
         XCTAssertGreaterThan(orphan.heavyArtifactAllocatedBytes, 0)
         XCTAssertEqual(orphan.recommendedCommand, #"git worktree prune --dry-run && ls -la "$HOME/.codex/worktrees/orphan-wt""#)
@@ -161,7 +163,7 @@ final class WorktreeAuditTests: XCTestCase {
             try backdateTree(at: wtDir, to: oldDate)
         }
 
-        let report = WorktreeAuditor().audit(homeDirectory: home)
+        let report = WorktreeAuditor().audit(homeDirectory: home, activeProcessWorkingDirectories: [])
         XCTAssertEqual(report.freedBytes, 0)
         XCTAssertEqual(report.totalWorktreeCount, 4)
         XCTAssertEqual(report.staleCount, 4)
@@ -194,12 +196,229 @@ final class WorktreeAuditTests: XCTestCase {
         XCTAssertFalse(packed.recommendedCommand?.contains("--force") == true)
     }
 
+    func testDetectsDirtyWorkingTreeViaGitIndexAndProtectsLocalSecretFiles() throws {
+        let commonGitDir = root.appendingPathComponent("repos/dirty-guard-repo/.git", isDirectory: true)
+        let worktreesGitDir = commonGitDir.appendingPathComponent("worktrees", isDirectory: true)
+        try FileManager.default.createDirectory(at: commonGitDir.appendingPathComponent("refs/heads/feat", isDirectory: true), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: commonGitDir.appendingPathComponent("refs/remotes/origin/feat", isDirectory: true), withIntermediateDirectories: true)
+
+        let pushedSHA = "3333333333333333333333333333333333333333"
+        let oldDate = Date(timeIntervalSinceNow: -40 * 86_400)
+
+        // 1. Clean pushed worktree with `.env.example` (template only -> NOT a secret) -> MUST be actionable
+        let cleanGitDir = worktreesGitDir.appendingPathComponent("wt-clean", isDirectory: true)
+        try FileManager.default.createDirectory(at: cleanGitDir, withIntermediateDirectories: true)
+        try Data("ref: refs/heads/feat/clean\n".utf8).write(to: cleanGitDir.appendingPathComponent("HEAD"))
+        try Data("\(pushedSHA)\n".utf8).write(to: commonGitDir.appendingPathComponent("refs/heads/feat/clean"))
+        try Data("\(pushedSHA)\n".utf8).write(to: commonGitDir.appendingPathComponent("refs/remotes/origin/feat/clean"))
+
+        let cleanWT = home.appendingPathComponent(".codex/worktrees/wt-clean", isDirectory: true)
+        try createWorktree(at: cleanWT, gitDir: cleanGitDir.path, payloadBytes: 4_096, heavyDir: nil)
+        let cleanFile = cleanWT.appendingPathComponent("README.md")
+        try Data("hello\n".utf8).write(to: cleanFile)
+        try Data("API_KEY=placeholder\n".utf8).write(to: cleanWT.appendingPathComponent(".env.example"))
+        try backdateTree(at: cleanWT, to: oldDate)
+        var cleanStat = stat()
+        XCTAssertEqual(lstat(cleanFile.path, &cleanStat), 0)
+        try buildGitIndexV2(entries: [
+            (path: "README.md", mtimeSec: UInt32(truncatingIfNeeded: cleanStat.st_mtimespec.tv_sec), size: UInt32(truncatingIfNeeded: cleanStat.st_size), mode: 0o100644, stage: 0)
+        ]).write(to: cleanGitDir.appendingPathComponent("index"))
+
+        // 2. Dirty pushed worktree (modified file + deleted file + conflict stage 2) -> MUST be protected
+        let dirtyGitDir = worktreesGitDir.appendingPathComponent("wt-dirty", isDirectory: true)
+        try FileManager.default.createDirectory(at: dirtyGitDir, withIntermediateDirectories: true)
+        try Data("ref: refs/heads/feat/dirty\n".utf8).write(to: dirtyGitDir.appendingPathComponent("HEAD"))
+        try Data("\(pushedSHA)\n".utf8).write(to: commonGitDir.appendingPathComponent("refs/heads/feat/dirty"))
+        try Data("\(pushedSHA)\n".utf8).write(to: commonGitDir.appendingPathComponent("refs/remotes/origin/feat/dirty"))
+
+        let dirtyWT = home.appendingPathComponent(".codex/worktrees/wt-dirty", isDirectory: true)
+        try createWorktree(at: dirtyWT, gitDir: dirtyGitDir.path, payloadBytes: 4_096, heavyDir: nil)
+        let modifiedFile = dirtyWT.appendingPathComponent("app.swift")
+        try Data("let x = 42 // edited\n".utf8).write(to: modifiedFile)
+        try backdateTree(at: dirtyWT, to: oldDate)
+        let dirtyIndexURL = dirtyGitDir.appendingPathComponent("index")
+        try buildGitIndexV2(entries: [
+            (path: "app.swift", mtimeSec: 1_600_000_000, size: 10, mode: 0o100644, stage: 0),
+            (path: "deleted.swift", mtimeSec: 1_600_000_000, size: 20, mode: 0o100644, stage: 0),
+            (path: "conflict.swift", mtimeSec: 1_600_000_000, size: 5, mode: 0o100644, stage: 2)
+        ]).write(to: dirtyIndexURL)
+        try backdateTree(at: dirtyGitDir, to: oldDate)
+        var beforeIndexStat = stat()
+        XCTAssertEqual(lstat(dirtyIndexURL.path, &beforeIndexStat), 0)
+
+        // 3. Clean pushed worktree containing `.env.local` -> MUST be protected even when index is clean
+        let secretGitDir = worktreesGitDir.appendingPathComponent("wt-secret", isDirectory: true)
+        try FileManager.default.createDirectory(at: secretGitDir, withIntermediateDirectories: true)
+        try Data("ref: refs/heads/feat/secret\n".utf8).write(to: secretGitDir.appendingPathComponent("HEAD"))
+        try Data("\(pushedSHA)\n".utf8).write(to: commonGitDir.appendingPathComponent("refs/heads/feat/secret"))
+        try Data("\(pushedSHA)\n".utf8).write(to: commonGitDir.appendingPathComponent("refs/remotes/origin/feat/secret"))
+
+        let secretWT = home.appendingPathComponent(".codex/worktrees/wt-secret", isDirectory: true)
+        try createWorktree(at: secretWT, gitDir: secretGitDir.path, payloadBytes: 4_096, heavyDir: nil)
+        try Data("SECRET=1\n".utf8).write(to: secretWT.appendingPathComponent(".env.local"))
+        try backdateTree(at: secretWT, to: oldDate)
+
+        let report = WorktreeAuditor().audit(homeDirectory: home, activeProcessWorkingDirectories: [])
+        XCTAssertEqual(report.freedBytes, 0)
+        XCTAssertEqual(report.dirtyCount, 1)
+        XCTAssertEqual(report.protectedCount, 2)
+
+        // Verify pure-POSIX read NEVER modified `.git/index` mtime
+        var afterIndexStat = stat()
+        XCTAssertEqual(lstat(dirtyIndexURL.path, &afterIndexStat), 0)
+        XCTAssertEqual(beforeIndexStat.st_mtimespec.tv_sec, afterIndexStat.st_mtimespec.tv_sec)
+
+        let byName = Dictionary(uniqueKeysWithValues: report.items.map { ($0.name, $0) })
+
+        let clean = try XCTUnwrap(byName["wt-clean"])
+        XCTAssertEqual(clean.workingTreeSafety, .clean)
+        XCTAssertEqual(clean.uncommittedChangeCount, 0)
+        XCTAssertFalse(clean.hasLocalSecrets)
+        XCTAssertFalse(clean.isProtectedFromCleanup)
+        XCTAssertEqual(clean.recommendedCommand, #"git worktree remove "$HOME/.codex/worktrees/wt-clean""#)
+
+        let dirty = try XCTUnwrap(byName["wt-dirty"])
+        XCTAssertEqual(dirty.workingTreeSafety, .uncommittedChanges)
+        XCTAssertEqual(dirty.uncommittedChangeCount, 3)
+        XCTAssertTrue(dirty.isProtectedFromCleanup)
+        XCTAssertNil(dirty.recommendedCommand)
+
+        let secret = try XCTUnwrap(byName["wt-secret"])
+        XCTAssertTrue(secret.hasLocalSecrets)
+        XCTAssertEqual(secret.localSecretFiles, [".env.local"])
+        XCTAssertTrue(secret.isProtectedFromCleanup)
+        XCTAssertNil(secret.recommendedCommand)
+    }
+
+    func testProtectsInUseWorktreeAndRecentlyActiveOrphanFromCleanupCommands() throws {
+        let commonGitDir = root.appendingPathComponent("repos/live-use-repo/.git", isDirectory: true)
+        let staleGitDir = commonGitDir.appendingPathComponent("worktrees/wt-in-use", isDirectory: true)
+        try FileManager.default.createDirectory(at: staleGitDir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: commonGitDir.appendingPathComponent("refs/heads/feat", isDirectory: true), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: commonGitDir.appendingPathComponent("refs/remotes/origin/feat", isDirectory: true), withIntermediateDirectories: true)
+
+        let pushedSHA = "4444444444444444444444444444444444444444"
+        try Data("ref: refs/heads/feat/in-use\n".utf8).write(to: staleGitDir.appendingPathComponent("HEAD"))
+        try Data("\(pushedSHA)\n".utf8).write(to: commonGitDir.appendingPathComponent("refs/heads/feat/in-use"))
+        try Data("\(pushedSHA)\n".utf8).write(to: commonGitDir.appendingPathComponent("refs/remotes/origin/feat/in-use"))
+
+        let oldDate = Date(timeIntervalSinceNow: -45 * 86_400)
+
+        // 1. Stale pushed worktree with an active process inside a subdirectory -> MUST be protected
+        let inUseWT = home.appendingPathComponent(".claude/worktrees/wt-in-use", isDirectory: true)
+        try createWorktree(at: inUseWT, gitDir: staleGitDir.path, payloadBytes: 4_096, heavyDir: nil)
+        try backdateTree(at: inUseWT, to: oldDate)
+
+        // 2. Stale orphaned worktree ALSO currently in use by a shell/agent -> MUST be protected
+        let inUseOrphanWT = home.appendingPathComponent(".codex/worktrees/orphan-in-use", isDirectory: true)
+        try createWorktree(
+            at: inUseOrphanWT,
+            gitDir: root.appendingPathComponent("repos/gone/.git/worktrees/orphan-in-use").path,
+            payloadBytes: 4_096,
+            heavyDir: nil
+        )
+        try backdateTree(at: inUseOrphanWT, to: oldDate)
+
+        // 3. Recently active orphaned worktree (0 days inactive, no active process) -> MUST be protected
+        let recentOrphanWT = home.appendingPathComponent(".cursor/worktrees/orphan-recent", isDirectory: true)
+        try createWorktree(
+            at: recentOrphanWT,
+            gitDir: root.appendingPathComponent("repos/gone/.git/worktrees/orphan-recent").path,
+            payloadBytes: 4_096,
+            heavyDir: nil
+        )
+
+        let report = WorktreeAuditor().audit(
+            homeDirectory: home,
+            activeProcessWorkingDirectories: [
+                inUseWT.appendingPathComponent("packages/web").path,
+                inUseOrphanWT.path
+            ]
+        )
+        XCTAssertEqual(report.freedBytes, 0)
+        XCTAssertEqual(report.inUseCount, 2)
+        XCTAssertEqual(report.protectedCount, 3)
+
+        let byName = Dictionary(uniqueKeysWithValues: report.items.map { ($0.name, $0) })
+
+        let inUse = try XCTUnwrap(byName["wt-in-use"])
+        XCTAssertTrue(inUse.isInUseByProcess)
+        XCTAssertEqual(inUse.activeProcessCount, 1)
+        XCTAssertTrue(inUse.isProtectedFromCleanup)
+        XCTAssertNil(inUse.recommendedCommand)
+
+        let inUseOrphan = try XCTUnwrap(byName["orphan-in-use"])
+        XCTAssertEqual(inUseOrphan.status, .orphaned)
+        XCTAssertTrue(inUseOrphan.isInUseByProcess)
+        XCTAssertTrue(inUseOrphan.isProtectedFromCleanup)
+        XCTAssertNil(inUseOrphan.recommendedCommand)
+
+        let recentOrphan = try XCTUnwrap(byName["orphan-recent"])
+        XCTAssertEqual(recentOrphan.status, .orphaned)
+        XCTAssertTrue(recentOrphan.isRecentlyActiveOrphan)
+        XCTAssertTrue(recentOrphan.isProtectedFromCleanup)
+        XCTAssertNil(recentOrphan.recommendedCommand)
+    }
+
+    func testDetectsDirtyWorkingTreeViaGitIndexV4PrefixCompression() throws {
+        let commonGitDir = root.appendingPathComponent("repos/v4-repo/.git", isDirectory: true)
+        let wtGitDir = commonGitDir.appendingPathComponent("worktrees/wt-v4", isDirectory: true)
+        try FileManager.default.createDirectory(at: wtGitDir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: commonGitDir.appendingPathComponent("refs/heads/feat", isDirectory: true), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: commonGitDir.appendingPathComponent("refs/remotes/origin/feat", isDirectory: true), withIntermediateDirectories: true)
+
+        let sha = "5555555555555555555555555555555555555555"
+        try Data("ref: refs/heads/feat/v4\n".utf8).write(to: wtGitDir.appendingPathComponent("HEAD"))
+        try Data("\(sha)\n".utf8).write(to: commonGitDir.appendingPathComponent("refs/heads/feat/v4"))
+        try Data("\(sha)\n".utf8).write(to: commonGitDir.appendingPathComponent("refs/remotes/origin/feat/v4"))
+
+        let wt = home.appendingPathComponent(".codex/worktrees/wt-v4", isDirectory: true)
+        try createWorktree(at: wt, gitDir: wtGitDir.path, payloadBytes: 4_096, heavyDir: nil)
+        let srcDir = wt.appendingPathComponent("src", isDirectory: true)
+        try FileManager.default.createDirectory(at: srcDir, withIntermediateDirectories: true)
+        let fileA = srcDir.appendingPathComponent("alpha.swift")
+        let fileB = srcDir.appendingPathComponent("beta.swift")
+        try Data("a\n".utf8).write(to: fileA)
+        try Data("b-modified\n".utf8).write(to: fileB)
+        try backdateTree(at: wt, to: Date(timeIntervalSinceNow: -35 * 86_400))
+
+        var statA = stat()
+        XCTAssertEqual(lstat(fileA.path, &statA), 0)
+
+        // Build DIRC v4 index: entry 0 = "src/alpha.swift" (clean), entry 1 = strip 11 ("alpha.swift") + "beta.swift" (size mismatch)
+        var bytes: [UInt8] = [0x44, 0x49, 0x52, 0x43] // DIRC
+        appendUInt32BE(&bytes, 4) // version 4
+        appendUInt32BE(&bytes, 2) // 2 entries
+
+        // Entry 0: src/alpha.swift
+        appendIndexEntryFixed(&bytes, mtimeSec: UInt32(truncatingIfNeeded: statA.st_mtimespec.tv_sec), size: UInt32(truncatingIfNeeded: statA.st_size), mode: 0o100644, stage: 0)
+        bytes.append(0) // strip 0
+        bytes.append(contentsOf: "src/alpha.swift".utf8)
+        bytes.append(0)
+
+        // Entry 1: strip 11 chars ("alpha.swift") -> "src/" + "beta.swift"
+        appendIndexEntryFixed(&bytes, mtimeSec: 1_600_000_000, size: 1, mode: 0o100644, stage: 0)
+        bytes.append(11) // strip 11
+        bytes.append(contentsOf: "beta.swift".utf8)
+        bytes.append(0)
+
+        try Data(bytes).write(to: wtGitDir.appendingPathComponent("index"))
+
+        let report = WorktreeAuditor().audit(homeDirectory: home, activeProcessWorkingDirectories: [])
+        let item = try XCTUnwrap(report.items.first)
+        XCTAssertEqual(item.workingTreeSafety, .uncommittedChanges)
+        XCTAssertEqual(item.uncommittedChangeCount, 1)
+        XCTAssertTrue(item.isProtectedFromCleanup)
+        XCTAssertNil(item.recommendedCommand)
+    }
+
     func testOrphanedWorktreeNeverEmitsRmRf() throws {
         let missingGitDir = root.appendingPathComponent("repos/gone-repo/.git/worktrees/orphan-check").path
         let orphanWT = home.appendingPathComponent(".claude/worktrees/orphan-check", isDirectory: true)
         try createWorktree(at: orphanWT, gitDir: missingGitDir, payloadBytes: 4_096, heavyDir: nil)
+        try backdateTree(at: orphanWT, to: Date(timeIntervalSinceNow: -40 * 86_400))
 
-        let report = WorktreeAuditor().audit(homeDirectory: home)
+        let report = WorktreeAuditor().audit(homeDirectory: home, activeProcessWorkingDirectories: [])
         let orphan = try XCTUnwrap(report.items.first)
         XCTAssertEqual(orphan.status, .orphaned)
         let command = try XCTUnwrap(orphan.recommendedCommand)
@@ -226,7 +445,7 @@ final class WorktreeAuditTests: XCTestCase {
         let wt2 = home.appendingPathComponent("conductor/workspaces/monorepo-blackhole/wt-2", isDirectory: true)
         try createWorktree(at: wt2, gitDir: wt2Git.path, payloadBytes: 24_576, heavyDir: "target")
 
-        let report = WorktreeAuditor().audit(homeDirectory: home)
+        let report = WorktreeAuditor().audit(homeDirectory: home, activeProcessWorkingDirectories: [])
         XCTAssertEqual(report.totalWorktreeCount, 2)
         XCTAssertEqual(report.repositories.count, 1)
         let repoSummary = try XCTUnwrap(report.repositories.first)
@@ -274,7 +493,8 @@ final class WorktreeAuditTests: XCTestCase {
 
         let report = WorktreeAuditor().audit(
             homeDirectory: home,
-            environment: ["CODEX_HOME": customCodexHome.path]
+            environment: ["CODEX_HOME": customCodexHome.path],
+            activeProcessWorkingDirectories: []
         )
         XCTAssertEqual(report.freedBytes, 0)
         XCTAssertEqual(report.totalWorktreeCount, 2)
@@ -314,7 +534,11 @@ final class WorktreeAuditTests: XCTestCase {
             heavyDir: ".venv"
         )
 
-        let projectReport = WorktreeAuditor().auditRepository(at: projectRoot, homeDirectory: home)
+        let projectReport = WorktreeAuditor().auditRepository(
+            at: projectRoot,
+            homeDirectory: home,
+            activeProcessWorkingDirectories: []
+        )
         XCTAssertEqual(projectReport.freedBytes, 0)
         XCTAssertEqual(projectReport.totalWorktreeCount, 3)
         XCTAssertEqual(projectReport.orphanedCount, 1)
@@ -324,7 +548,11 @@ final class WorktreeAuditTests: XCTestCase {
         // Symlinked project root must be rejected safely with 0 items
         let symlinkProject = root.appendingPathComponent("project-symlink")
         try FileManager.default.createSymbolicLink(at: symlinkProject, withDestinationURL: projectRoot)
-        let rejected = WorktreeAuditor().auditRepository(at: symlinkProject, homeDirectory: home)
+        let rejected = WorktreeAuditor().auditRepository(
+            at: symlinkProject,
+            homeDirectory: home,
+            activeProcessWorkingDirectories: []
+        )
         XCTAssertEqual(rejected.totalWorktreeCount, 0)
     }
 
@@ -346,7 +574,7 @@ final class WorktreeAuditTests: XCTestCase {
         let missingGitDir = root.appendingPathComponent("repos/my-repo/.git/worktrees/ws-1").path
         try createWorktree(at: nestedWT, gitDir: missingGitDir, payloadBytes: 4_096, heavyDir: nil)
 
-        let report = WorktreeAuditor().audit(homeDirectory: home)
+        let report = WorktreeAuditor().audit(homeDirectory: home, activeProcessWorkingDirectories: [])
         XCTAssertEqual(report.totalWorktreeCount, 1)
         XCTAssertEqual(report.items.first?.tool, .conductor)
         XCTAssertEqual(report.items.first?.name, "ws-1")
@@ -359,7 +587,9 @@ final class WorktreeAuditTests: XCTestCase {
         XCTAssertEqual(demo.totalWorktreeCount, 4)
         XCTAssertEqual(demo.orphanedCount, 1)
         XCTAssertEqual(demo.staleCount, 2)
-        XCTAssertEqual(demo.protectedCount, 1)
+        XCTAssertEqual(demo.protectedCount, 2)
+        XCTAssertEqual(demo.dirtyCount, 1)
+        XCTAssertEqual(demo.inUseCount, 1)
         XCTAssertEqual(demo.danglingMetadataCount, 1)
         XCTAssertGreaterThan(demo.protectedAllocatedBytes, 0)
         XCTAssertGreaterThan(demo.totalHeavyArtifactAllocatedBytes, 0)
@@ -375,10 +605,13 @@ final class WorktreeAuditTests: XCTestCase {
         XCTAssertEqual(anon.totalAllocatedBytes, demo.totalAllocatedBytes)
         XCTAssertEqual(anon.totalHeavyArtifactAllocatedBytes, demo.totalHeavyArtifactAllocatedBytes)
         XCTAssertEqual(anon.protectedCount, demo.protectedCount)
+        XCTAssertEqual(anon.dirtyCount, demo.dirtyCount)
+        XCTAssertEqual(anon.inUseCount, demo.inUseCount)
         XCTAssertEqual(anon.repositories.count, 3)
         XCTAssertEqual(anon.repositories.first?.repoName, "repo-1")
         XCTAssertEqual(anon.repositories.first?.worktreeCount, 2)
         XCTAssertTrue(anon.items.allSatisfy { $0.path.hasPrefix("~/…/worktree-") && $0.recommendedCommand == nil })
+        XCTAssertTrue(anon.items.allSatisfy { !$0.localSecretFiles.contains(".env.local") })
     }
 
     func testHeadlessCLIWorktreesJSONMarkdownAndTextOutput() throws {
@@ -397,7 +630,9 @@ final class WorktreeAuditTests: XCTestCase {
         XCTAssertEqual(wt.freedBytes, 0)
         XCTAssertEqual(wt.totalWorktreeCount, 4)
         XCTAssertEqual(wt.orphanedCount, 1)
-        XCTAssertEqual(wt.protectedCount, 1)
+        XCTAssertEqual(wt.protectedCount, 2)
+        XCTAssertEqual(wt.dirtyCount, 1)
+        XCTAssertEqual(wt.inUseCount, 1)
         XCTAssertEqual(wt.repositories.count, 3)
         XCTAssertGreaterThan(wt.totalHeavyArtifactAllocatedBytes, 0)
 
@@ -422,7 +657,9 @@ final class WorktreeAuditTests: XCTestCase {
         XCTAssertTrue(mdRun.stdout.contains("## AI Agent Git Worktree Audit (Read-Only)"))
         XCTAssertTrue(mdRun.stdout.contains("Duplicated Build / Deps Bloat"))
         XCTAssertTrue(mdRun.stdout.contains("### Parallel Worktrees by Repository"))
-        XCTAssertTrue(mdRun.stdout.contains("Protected (Unpushed / Detached / Locked)"))
+        XCTAssertTrue(mdRun.stdout.contains("Protected (In-Use / Uncommitted / Local .env / Unpushed / Locked)"))
+        XCTAssertTrue(mdRun.stdout.contains("uncommitted(3)"))
+        XCTAssertTrue(mdRun.stdout.contains("in-use(2)"))
         XCTAssertTrue(mdRun.stdout.contains("git worktree remove"))
         XCTAssertFalse(mdRun.stdout.contains("rm -rf"))
 
@@ -433,7 +670,8 @@ final class WorktreeAuditTests: XCTestCase {
         XCTAssertEqual(textRun.exitCode, 0)
         XCTAssertTrue(textRun.stdout.contains("AI Agent Worktrees (Read-Only, 0 B freed)"))
         XCTAssertTrue(textRun.stdout.contains("Build/Deps Bloat:"))
-        XCTAssertTrue(textRun.stdout.contains("Protected (Unpushed/Locked): 1"))
+        XCTAssertTrue(textRun.stdout.contains("Protected (In-Use/Dirty/Unpushed/Locked): 2"))
+        XCTAssertTrue(textRun.stdout.contains("[dirty: 1, in-use: 1]"))
     }
 
     func testRecommendedCommandsScriptCombinesActionableCommandsAndOmitsWhenAnonymized() throws {
@@ -448,6 +686,56 @@ final class WorktreeAuditTests: XCTestCase {
         XCTAssertFalse(script.contains("rm -rf"))
 
         XCTAssertNil(demo.anonymized().recommendedCommandsScript)
+    }
+
+    private func buildGitIndexV2(
+        entries: [(path: String, mtimeSec: UInt32, size: UInt32, mode: UInt32, stage: UInt16)]
+    ) -> Data {
+        var bytes: [UInt8] = [0x44, 0x49, 0x52, 0x43] // "DIRC"
+        appendUInt32BE(&bytes, 2)
+        appendUInt32BE(&bytes, UInt32(entries.count))
+        for entry in entries {
+            let start = bytes.count
+            appendIndexEntryFixed(&bytes, mtimeSec: entry.mtimeSec, size: entry.size, mode: entry.mode, stage: entry.stage)
+            bytes.append(contentsOf: entry.path.utf8)
+            bytes.append(0)
+            let len = bytes.count - start
+            let rem = len % 8
+            if rem != 0 {
+                bytes.append(contentsOf: repeatElement(UInt8(0), count: 8 - rem))
+            }
+        }
+        return Data(bytes)
+    }
+
+    private func appendIndexEntryFixed(
+        _ bytes: inout [UInt8],
+        mtimeSec: UInt32,
+        size: UInt32,
+        mode: UInt32,
+        stage: UInt16
+    ) {
+        appendUInt32BE(&bytes, mtimeSec) // ctime sec
+        appendUInt32BE(&bytes, 0)        // ctime nsec
+        appendUInt32BE(&bytes, mtimeSec) // mtime sec
+        appendUInt32BE(&bytes, 0)        // mtime nsec
+        appendUInt32BE(&bytes, 0)        // dev
+        appendUInt32BE(&bytes, 0)        // ino
+        appendUInt32BE(&bytes, mode)     // mode
+        appendUInt32BE(&bytes, 0)        // uid
+        appendUInt32BE(&bytes, 0)        // gid
+        appendUInt32BE(&bytes, size)     // file size
+        bytes.append(contentsOf: repeatElement(UInt8(0x11), count: 20)) // SHA-1
+        let flags: UInt16 = (stage & 0x3) << 12
+        bytes.append(UInt8((flags >> 8) & 0xff))
+        bytes.append(UInt8(flags & 0xff))
+    }
+
+    private func appendUInt32BE(_ bytes: inout [UInt8], _ value: UInt32) {
+        bytes.append(UInt8((value >> 24) & 0xff))
+        bytes.append(UInt8((value >> 16) & 0xff))
+        bytes.append(UInt8((value >> 8) & 0xff))
+        bytes.append(UInt8(value & 0xff))
     }
 
     private func createWorktree(at dir: URL, gitDir: String, payloadBytes: Int, heavyDir: String?) throws {

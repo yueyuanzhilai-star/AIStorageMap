@@ -733,7 +733,7 @@
 "Locked" = "Locked";
 "Unpushed" = "Unpushed";
 "Detached HEAD" = "Detached HEAD";
-"%lld worktrees protected (unpushed, detached HEAD, or locked) — omitted from cleanup commands." = "%lld worktrees protected (unpushed, detached HEAD, or locked) — omitted from cleanup commands.";
+"%lld worktrees protected (in use, uncommitted, local .env, unpushed, or locked) — omitted from cleanup commands." = "%lld worktrees protected (in use, uncommitted, local .env, unpushed, or locked) — omitted from cleanup commands.";
 "Build & Deps Bloat" = "Build & Deps Bloat";
 "%lld%% of total" = "%lld%% of total";
 "By Worktree" = "By Worktree";
@@ -744,3 +744,7 @@
 "Check linked git worktrees attached to this repository (including external Codex, Claude Code, Cursor, Conductor, and Windsurf worktrees)." = "Check linked git worktrees attached to this repository (including external Codex, Claude Code, Cursor, Conductor, and Windsurf worktrees).";
 "Check Linked Worktrees" = "Check Linked Worktrees";
 "No linked git worktrees found for this repository." = "No linked git worktrees found for this repository.";
+"In Use" = "In Use";
+"Uncommitted" = "Uncommitted";
+"Local .env" = "Local .env";
+"Recent Orphan" = "Recent Orphan";

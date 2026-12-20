@@ -332,7 +332,7 @@ public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
 }
 
 public enum HeadlessReportFormatter {
-    public static let toolVersion = "0.51.0"
+    public static let toolVersion = "0.52.0"
     public static let accountingContract =
         "Read-only metadata scan. previewableEstimateAllocatedBytes is an unfreed preview estimate and never represents freed disk space."
 
@@ -827,7 +827,7 @@ public enum HeadlessReportFormatter {
         }
         if let wt = worktreeAudit {
             lines.append(
-                "AI Agent Worktrees (Read-Only, 0 B freed) | Total: \(wt.totalWorktreeCount) (\(humanBytes(wt.totalAllocatedBytes))) across \(wt.repositories.count) repos | Build/Deps Bloat: \(humanBytes(wt.totalHeavyArtifactAllocatedBytes)) (\(wt.heavyArtifactSharePercent)%) | Orphaned: \(wt.orphanedCount) (\(humanBytes(wt.orphanedAllocatedBytes))) | Stale (\(wt.staleThresholdDays)d+): \(wt.staleCount) (\(humanBytes(wt.staleAllocatedBytes))) | Protected (Unpushed/Locked): \(wt.protectedCount) (\(humanBytes(wt.protectedAllocatedBytes))) | Active: \(wt.activeCount)"
+                "AI Agent Worktrees (Read-Only, 0 B freed) | Total: \(wt.totalWorktreeCount) (\(humanBytes(wt.totalAllocatedBytes))) across \(wt.repositories.count) repos | Build/Deps Bloat: \(humanBytes(wt.totalHeavyArtifactAllocatedBytes)) (\(wt.heavyArtifactSharePercent)%) | Orphaned: \(wt.orphanedCount) (\(humanBytes(wt.orphanedAllocatedBytes))) | Stale (\(wt.staleThresholdDays)d+): \(wt.staleCount) (\(humanBytes(wt.staleAllocatedBytes))) | Protected (In-Use/Dirty/Unpushed/Locked): \(wt.protectedCount) (\(humanBytes(wt.protectedAllocatedBytes))) [dirty: \(wt.dirtyCount), in-use: \(wt.inUseCount)] | Active: \(wt.activeCount)"
             )
         }
         if options.budgetPolicy.isEnabled {
@@ -1127,7 +1127,7 @@ public enum HeadlessReportFormatter {
             lines.append("| Duplicated Build / Deps Bloat | \(humanBytes(wt.totalHeavyArtifactAllocatedBytes)) (\(wt.heavyArtifactSharePercent)%) |")
             lines.append("| Orphaned (Broken `.git` Pointer) | \(wt.orphanedCount) (\(humanBytes(wt.orphanedAllocatedBytes))) |")
             lines.append("| Stale (\(wt.staleThresholdDays)d+ Inactive) | \(wt.staleCount) (\(humanBytes(wt.staleAllocatedBytes))) |")
-            lines.append("| Protected (Unpushed / Detached / Locked) | \(wt.protectedCount) (\(humanBytes(wt.protectedAllocatedBytes))) |")
+            lines.append("| Protected (In-Use / Uncommitted / Local .env / Unpushed / Locked) | \(wt.protectedCount) (\(humanBytes(wt.protectedAllocatedBytes))) · dirty: \(wt.dirtyCount) · in-use: \(wt.inUseCount) |")
             lines.append("| Active (< \(wt.staleThresholdDays)d) | \(wt.activeCount) |")
             if wt.danglingMetadataCount > 0 {
                 lines.append("| Prunable Deleted Worktree Records | \(wt.danglingMetadataCount) |")
@@ -1154,7 +1154,16 @@ public enum HeadlessReportFormatter {
                 lines.append("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
                 for item in wt.items {
                     let branch = item.branch.map { "`\(escapeCell($0))`" } ?? "—"
-                    let safety = item.isLocked ? "locked" : item.pushSafety.rawValue
+                    var safetyTags: [String] = []
+                    if item.isInUseByProcess { safetyTags.append("in-use(\(item.activeProcessCount))") }
+                    if item.workingTreeSafety == .uncommittedChanges { safetyTags.append("uncommitted(\(item.uncommittedChangeCount))") }
+                    if item.hasLocalSecrets { safetyTags.append("local-env") }
+                    if item.isLocked { safetyTags.append("locked") }
+                    if item.isRecentlyActiveOrphan { safetyTags.append("recent-orphan") }
+                    if safetyTags.isEmpty || item.pushSafety == .unpushed || item.pushSafety == .detachedHead {
+                        safetyTags.append(item.pushSafety.rawValue)
+                    }
+                    let safety = safetyTags.joined(separator: ", ")
                     let bloat = item.heavyArtifactAllocatedBytes > 0 ? humanBytes(item.heavyArtifactAllocatedBytes) : "—"
                     let artifacts = item.heavyArtifactDirs.isEmpty ? "—" : item.heavyArtifactDirs.map { "`\(escapeCell($0))`" }.joined(separator: ", ")
                     let cmd = item.recommendedCommand.map { "`\(escapeCell($0))`" } ?? "—"

@@ -34,6 +34,12 @@ public enum WorktreePushSafety: String, Codable, Equatable, Sendable {
     case unknown = "unknown"
 }
 
+public enum WorktreeWorkingTreeSafety: String, Codable, Equatable, Sendable {
+    case clean = "clean"
+    case uncommittedChanges = "uncommitted_changes"
+    case unknown = "unknown"
+}
+
 public struct WorktreeAuditItem: Codable, Equatable, Identifiable, Sendable {
     public let tool: WorktreeToolSource
     public let name: String
@@ -42,6 +48,13 @@ public struct WorktreeAuditItem: Codable, Equatable, Identifiable, Sendable {
     public let parentRepoName: String?
     public let status: WorktreeStatus
     public let pushSafety: WorktreePushSafety
+    public let workingTreeSafety: WorktreeWorkingTreeSafety
+    public let uncommittedChangeCount: Int
+    public let hasLocalSecrets: Bool
+    public let localSecretFiles: [String]
+    public let isInUseByProcess: Bool
+    public let activeProcessCount: Int
+    public let isRecentlyActiveOrphan: Bool
     public let isLocked: Bool
     public let allocatedBytes: Int64
     public let logicalBytes: Int64
@@ -53,7 +66,13 @@ public struct WorktreeAuditItem: Codable, Equatable, Identifiable, Sendable {
     public var id: String { "\(tool.rawValue)::\(path)" }
 
     public var isProtectedFromCleanup: Bool {
-        isLocked || pushSafety == .unpushed || pushSafety == .detachedHead
+        isLocked
+            || isInUseByProcess
+            || workingTreeSafety == .uncommittedChanges
+            || hasLocalSecrets
+            || pushSafety == .unpushed
+            || pushSafety == .detachedHead
+            || isRecentlyActiveOrphan
     }
 
     public var checkoutAllocatedBytes: Int64 {
@@ -68,6 +87,13 @@ public struct WorktreeAuditItem: Codable, Equatable, Identifiable, Sendable {
         parentRepoName: String? = nil,
         status: WorktreeStatus,
         pushSafety: WorktreePushSafety = .unknown,
+        workingTreeSafety: WorktreeWorkingTreeSafety = .unknown,
+        uncommittedChangeCount: Int = 0,
+        hasLocalSecrets: Bool = false,
+        localSecretFiles: [String] = [],
+        isInUseByProcess: Bool = false,
+        activeProcessCount: Int = 0,
+        isRecentlyActiveOrphan: Bool = false,
         isLocked: Bool = false,
         allocatedBytes: Int64,
         logicalBytes: Int64,
@@ -83,6 +109,13 @@ public struct WorktreeAuditItem: Codable, Equatable, Identifiable, Sendable {
         self.parentRepoName = parentRepoName
         self.status = status
         self.pushSafety = pushSafety
+        self.workingTreeSafety = workingTreeSafety
+        self.uncommittedChangeCount = max(0, uncommittedChangeCount)
+        self.hasLocalSecrets = hasLocalSecrets || !localSecretFiles.isEmpty
+        self.localSecretFiles = localSecretFiles
+        self.isInUseByProcess = isInUseByProcess || activeProcessCount > 0
+        self.activeProcessCount = max(0, activeProcessCount)
+        self.isRecentlyActiveOrphan = isRecentlyActiveOrphan
         self.isLocked = isLocked
         self.allocatedBytes = allocatedBytes
         self.logicalBytes = logicalBytes
@@ -132,7 +165,7 @@ public struct WorktreeRepoSummary: Codable, Equatable, Identifiable, Sendable {
 public struct WorktreeAuditReport: Codable, Equatable, Sendable {
     public static let defaultStaleThresholdDays = 30
     public static let defaultAccountingContract =
-        "Read-only POSIX metadata audit of AI coding-agent linked git worktrees (~/.codex/worktrees, $CODEX_HOME/worktrees, ~/.claude/worktrees, <repo>/.claude/worktrees, ~/.cursor/worktrees, ~/conductor/workspaces, ~/.windsurf/worktrees). Inspects .git gitdir pointers, .git/worktrees/*/gitdir siblings, HEAD, refs/remotes, packed-refs, lock files, and duplicated build/dependency directories via O_NOFOLLOW without running git or reading source files; shields unpushed branches, detached HEADs, and locked worktrees from cleanup commands, never emits destructive shell removal commands, and freedBytes is always 0."
+        "Read-only POSIX metadata audit of AI coding-agent linked git worktrees (~/.codex/worktrees, $CODEX_HOME/worktrees, ~/.claude/worktrees, <repo>/.claude/worktrees, ~/.cursor/worktrees, ~/conductor/workspaces, ~/.windsurf/worktrees). Inspects .git gitdir pointers, .git/worktrees/*/gitdir siblings, HEAD, refs/remotes, packed-refs, Git DIRC v2/v3/v4 index metadata, lock files, local .env/secret filenames, active Darwin libproc process working directories, and duplicated build/dependency directories via O_NOFOLLOW without running git or lsof or reading file contents; shields in-use, dirty/uncommitted, local-secret, unpushed, detached HEAD, locked, and recently active orphaned worktrees from cleanup commands, never emits destructive shell removal commands, and freedBytes is always 0."
 
     public let accountingContract: String
     public let staleThresholdDays: Int
@@ -141,6 +174,8 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
     public let staleCount: Int
     public let activeCount: Int
     public let protectedCount: Int
+    public let dirtyCount: Int
+    public let inUseCount: Int
     public let danglingMetadataCount: Int
     public let totalAllocatedBytes: Int64
     public let orphanedAllocatedBytes: Int64
@@ -159,6 +194,8 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
         staleCount: Int,
         activeCount: Int,
         protectedCount: Int = 0,
+        dirtyCount: Int = 0,
+        inUseCount: Int = 0,
         danglingMetadataCount: Int = 0,
         totalAllocatedBytes: Int64,
         orphanedAllocatedBytes: Int64,
@@ -175,6 +212,8 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
         self.staleCount = staleCount
         self.activeCount = activeCount
         self.protectedCount = protectedCount
+        self.dirtyCount = max(0, dirtyCount)
+        self.inUseCount = max(0, inUseCount)
         self.danglingMetadataCount = max(0, danglingMetadataCount)
         self.totalAllocatedBytes = totalAllocatedBytes
         self.orphanedAllocatedBytes = orphanedAllocatedBytes
@@ -218,6 +257,7 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
             } else {
                 maskedRepo = nil
             }
+            let maskedSecrets = (0..<item.localSecretFiles.count).map { "secret-\($0 + 1)" }
             return WorktreeAuditItem(
                 tool: item.tool,
                 name: "worktree-\(index + 1)",
@@ -226,6 +266,13 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
                 parentRepoName: maskedRepo,
                 status: item.status,
                 pushSafety: item.pushSafety,
+                workingTreeSafety: item.workingTreeSafety,
+                uncommittedChangeCount: item.uncommittedChangeCount,
+                hasLocalSecrets: item.hasLocalSecrets,
+                localSecretFiles: maskedSecrets,
+                isInUseByProcess: item.isInUseByProcess,
+                activeProcessCount: item.activeProcessCount,
+                isRecentlyActiveOrphan: item.isRecentlyActiveOrphan,
                 isLocked: item.isLocked,
                 allocatedBytes: item.allocatedBytes,
                 logicalBytes: item.logicalBytes,
@@ -257,6 +304,13 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
                 parentRepoName: "demo-web-app",
                 status: .orphaned,
                 pushSafety: .unknown,
+                workingTreeSafety: .unknown,
+                uncommittedChangeCount: 0,
+                hasLocalSecrets: false,
+                localSecretFiles: [],
+                isInUseByProcess: false,
+                activeProcessCount: 0,
+                isRecentlyActiveOrphan: false,
                 isLocked: false,
                 allocatedBytes: 3 * gib + 420 * mib,
                 logicalBytes: 3 * gib + 450 * mib,
@@ -273,6 +327,13 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
                 parentRepoName: "demo-api-service",
                 status: .stale,
                 pushSafety: .pushed,
+                workingTreeSafety: .clean,
+                uncommittedChangeCount: 0,
+                hasLocalSecrets: false,
+                localSecretFiles: [],
+                isInUseByProcess: false,
+                activeProcessCount: 0,
+                isRecentlyActiveOrphan: false,
                 isLocked: false,
                 allocatedBytes: 2 * gib + 640 * mib,
                 logicalBytes: 2 * gib + 680 * mib,
@@ -289,6 +350,13 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
                 parentRepoName: "demo-desktop-app",
                 status: .stale,
                 pushSafety: .unpushed,
+                workingTreeSafety: .uncommittedChanges,
+                uncommittedChangeCount: 3,
+                hasLocalSecrets: true,
+                localSecretFiles: [".env.local"],
+                isInUseByProcess: false,
+                activeProcessCount: 0,
+                isRecentlyActiveOrphan: false,
                 isLocked: false,
                 allocatedBytes: 1 * gib + 890 * mib,
                 logicalBytes: 1 * gib + 920 * mib,
@@ -305,6 +373,13 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
                 parentRepoName: "demo-web-app",
                 status: .active,
                 pushSafety: .pushed,
+                workingTreeSafety: .clean,
+                uncommittedChangeCount: 0,
+                hasLocalSecrets: false,
+                localSecretFiles: [],
+                isInUseByProcess: true,
+                activeProcessCount: 2,
+                isRecentlyActiveOrphan: false,
                 isLocked: false,
                 allocatedBytes: 1 * gib + 120 * mib,
                 logicalBytes: 1 * gib + 140 * mib,
@@ -332,6 +407,8 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
         var staleCount = 0
         var activeCount = 0
         var protectedCount = 0
+        var dirtyCount = 0
+        var inUseCount = 0
         var totalAllocated: Int64 = 0
         var orphanedAllocated: Int64 = 0
         var staleAllocated: Int64 = 0
@@ -356,6 +433,12 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
             if item.isProtectedFromCleanup {
                 protectedCount += 1
                 protectedAllocated = safeAdd(protectedAllocated, item.allocatedBytes)
+            }
+            if item.workingTreeSafety == .uncommittedChanges {
+                dirtyCount += 1
+            }
+            if item.isInUseByProcess {
+                inUseCount += 1
             }
             switch item.status {
             case .orphaned:
@@ -416,6 +499,8 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
             staleCount: staleCount,
             activeCount: activeCount,
             protectedCount: protectedCount,
+            dirtyCount: dirtyCount,
+            inUseCount: inUseCount,
             danglingMetadataCount: danglingMetadataCount,
             totalAllocatedBytes: totalAllocated,
             orphanedAllocatedBytes: orphanedAllocated,
@@ -434,10 +519,12 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
 }
 
 /// Zero-dependency, 100% read-only POSIX auditor for AI coding-agent linked git worktrees.
-/// Never executes `git`, never follows symlinks (`O_NOFOLLOW` / `AT_SYMLINK_NOFOLLOW`),
-/// never reads source code or credential files, never emits destructive removal commands,
-/// shields unpushed branches, detached HEADs, and locked worktrees from cleanup commands,
-/// attributes duplicated build/dependency bloat, and never modifies disk state.
+/// Never executes `git` or `lsof`, never follows symlinks (`O_NOFOLLOW` / `AT_SYMLINK_NOFOLLOW`),
+/// never reads source code or credential contents, never emits destructive removal commands,
+/// parses Git `DIRC` v2/v3/v4 index metadata and Darwin `libproc` active process working directories
+/// to shield in-use, uncommitted, local-secret, unpushed, detached HEAD, locked, and recently active
+/// orphaned worktrees from cleanup commands, attributes duplicated build/dependency bloat,
+/// and never modifies disk state.
 public struct WorktreeAuditor: Sendable {
     public struct SearchRoot: Sendable {
         public let tool: WorktreeToolSource
@@ -465,6 +552,9 @@ public struct WorktreeAuditor: Sendable {
     private static let maxPointerFileBytes = 4_096
     private static let maxHeadFileBytes = 256
     private static let maxPackedRefsBytes = 2 * 1024 * 1024
+    private static let maxIndexFileBytes = 8 * 1024 * 1024
+    private static let maxIndexEntries = 25_000
+    private static let maxTrackedLocalSecrets = 8
     private static let maxScanDepth = 48
     private static let maxRefWalkDepth = 8
     private static let directoryFlags = O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC
@@ -475,6 +565,7 @@ public struct WorktreeAuditor: Sendable {
         homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser,
         roots: [SearchRoot] = WorktreeAuditor.defaultRoots,
         environment: [String: String]? = nil,
+        activeProcessWorkingDirectories: [String]? = nil,
         staleThresholdDays: Int = WorktreeAuditReport.defaultStaleThresholdDays,
         now: Date = Date()
     ) -> WorktreeAuditReport {
@@ -487,6 +578,13 @@ public struct WorktreeAuditor: Sendable {
             effectiveEnvironment = ProcessInfo.processInfo.environment
         } else {
             effectiveEnvironment = [:]
+        }
+
+        let processCWDs: [String]
+        if let activeProcessWorkingDirectories {
+            processCWDs = activeProcessWorkingDirectories.map { normalizedPath($0) }
+        } else {
+            processCWDs = collectActiveProcessWorkingDirectories()
         }
 
         let envResolver = EnvironmentPathResolver(environment: effectiveEnvironment, home: homeDirectory)
@@ -518,6 +616,7 @@ public struct WorktreeAuditor: Sendable {
                 tool: candidate.tool,
                 homePath: homePath,
                 customCodexRoot: envResolver.codexWorktreesURL().map { normalizedPath($0.path) },
+                processCWDs: processCWDs,
                 depthRemaining: 3,
                 staleThresholdDays: staleThresholdDays,
                 nowSeconds: nowSeconds,
@@ -542,6 +641,7 @@ public struct WorktreeAuditor: Sendable {
                 commonGitDir: commonGitDir,
                 homePath: homePath,
                 customCodexRoot: customCodexRoot,
+                processCWDs: processCWDs,
                 staleThresholdDays: staleThresholdDays,
                 nowSeconds: nowSeconds,
                 seenPaths: &seenWorktreePaths,
@@ -564,10 +664,11 @@ public struct WorktreeAuditor: Sendable {
     /// Audits all linked git worktrees attached to a specific user-selected project repository
     /// (both external worktrees registered in `<project>/.git/worktrees/*/gitdir` and repo-local
     /// worktrees under `<project>/.claude/worktrees`, `<project>/.cursor/worktrees`, or `<project>/.worktrees`).
-    /// Strictly 100% read-only (`O_NOFOLLOW`, zero `git` subprocesses, `freedBytes == 0`).
+    /// Strictly 100% read-only (`O_NOFOLLOW`, zero `git`/`lsof` subprocesses, `freedBytes == 0`).
     public func auditRepository(
         at projectDirectory: URL,
         homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser,
+        activeProcessWorkingDirectories: [String]? = nil,
         staleThresholdDays: Int = WorktreeAuditReport.defaultStaleThresholdDays,
         now: Date = Date()
     ) -> WorktreeAuditReport {
@@ -577,6 +678,13 @@ public struct WorktreeAuditor: Sendable {
 
         guard isRealDirectory(at: projectPath) else {
             return WorktreeAuditReport.buildSummary(items: [], staleThresholdDays: staleThresholdDays)
+        }
+
+        let processCWDs: [String]
+        if let activeProcessWorkingDirectories {
+            processCWDs = activeProcessWorkingDirectories.map { normalizedPath($0) }
+        } else {
+            processCWDs = collectActiveProcessWorkingDirectories()
         }
 
         let nowSeconds = Int64(now.timeIntervalSince1970)
@@ -603,6 +711,7 @@ public struct WorktreeAuditor: Sendable {
                     name: canonicalProjectURL.lastPathComponent,
                     tool: inferredTool,
                     homePath: homePath,
+                    processCWDs: processCWDs,
                     staleThresholdDays: staleThresholdDays,
                     nowSeconds: nowSeconds,
                     discoveredCommonGitDirs: &discoveredCommonGitDirs,
@@ -623,6 +732,7 @@ public struct WorktreeAuditor: Sendable {
                 commonGitDir: commonGitDir,
                 homePath: homePath,
                 customCodexRoot: nil,
+                processCWDs: processCWDs,
                 staleThresholdDays: staleThresholdDays,
                 nowSeconds: nowSeconds,
                 seenPaths: &seenWorktreePaths,
@@ -647,6 +757,7 @@ public struct WorktreeAuditor: Sendable {
                 tool: tool,
                 homePath: homePath,
                 customCodexRoot: nil,
+                processCWDs: processCWDs,
                 depthRemaining: 2,
                 staleThresholdDays: staleThresholdDays,
                 nowSeconds: nowSeconds,
@@ -681,6 +792,7 @@ public struct WorktreeAuditor: Sendable {
         tool: WorktreeToolSource,
         homePath: String,
         customCodexRoot: String?,
+        processCWDs: [String],
         depthRemaining: Int,
         staleThresholdDays: Int,
         nowSeconds: Int64,
@@ -700,6 +812,7 @@ public struct WorktreeAuditor: Sendable {
                 name: childName,
                 tool: tool,
                 homePath: homePath,
+                processCWDs: processCWDs,
                 staleThresholdDays: staleThresholdDays,
                 nowSeconds: nowSeconds,
                 discoveredCommonGitDirs: &discoveredCommonGitDirs,
@@ -714,6 +827,7 @@ public struct WorktreeAuditor: Sendable {
                     tool: tool,
                     homePath: homePath,
                     customCodexRoot: customCodexRoot,
+                    processCWDs: processCWDs,
                     depthRemaining: depthRemaining - 1,
                     staleThresholdDays: staleThresholdDays,
                     nowSeconds: nowSeconds,
@@ -731,6 +845,7 @@ public struct WorktreeAuditor: Sendable {
         commonGitDir: String,
         homePath: String,
         customCodexRoot: String?,
+        processCWDs: [String],
         staleThresholdDays: Int,
         nowSeconds: Int64,
         seenPaths: inout Set<String>,
@@ -773,6 +888,7 @@ public struct WorktreeAuditor: Sendable {
                 name: worktreeName,
                 tool: tool,
                 homePath: homePath,
+                processCWDs: processCWDs,
                 staleThresholdDays: staleThresholdDays,
                 nowSeconds: nowSeconds,
                 discoveredCommonGitDirs: &discoveredCommonGitDirs,
@@ -823,6 +939,7 @@ public struct WorktreeAuditor: Sendable {
         name: String,
         tool: WorktreeToolSource,
         homePath: String,
+        processCWDs: [String],
         staleThresholdDays: Int,
         nowSeconds: Int64,
         discoveredCommonGitDirs: inout [String],
@@ -881,14 +998,21 @@ public struct WorktreeAuditor: Sendable {
             pushSafety = .unknown
         }
 
+        let (workingTreeSafety, uncommittedChangeCount): (WorktreeWorkingTreeSafety, Int) = gitDirExists
+            ? inspectWorkingTreeSafety(worktreePath: worktreePath, gitDirPath: resolvedGitDir)
+            : (.unknown, 0)
+
         var seenInodes: Set<WorktreeInode> = []
         var heavyArtifacts: Set<String> = []
+        var localSecrets: Set<String> = []
         let stats = measureDirectory(
             at: worktreePath,
+            relativePrefix: "",
             depth: 0,
             insideHeavyArtifact: false,
             seenInodes: &seenInodes,
-            heavyArtifacts: &heavyArtifacts
+            heavyArtifacts: &heavyArtifacts,
+            localSecrets: &localSecrets
         )
 
         let lastActivitySec = max(stats.latestActivitySeconds, Int64(dotGitStat.st_mtimespec.tv_sec))
@@ -903,13 +1027,29 @@ public struct WorktreeAuditor: Sendable {
             status = .active
         }
 
+        let worktreePrefix = worktreePath + "/"
+        var activeProcessCount = 0
+        for cwd in processCWDs {
+            if cwd == worktreePath || cwd.hasPrefix(worktreePrefix) {
+                activeProcessCount += 1
+            }
+        }
+        let isInUseByProcess = activeProcessCount > 0
+        let sortedSecrets = Array(localSecrets.sorted().prefix(Self.maxTrackedLocalSecrets))
+        let hasLocalSecrets = !sortedSecrets.isEmpty
+        let isRecentlyActiveOrphan = (status == .orphaned && inactiveDays < staleThresholdDays)
+
         let displayPath = abbreviate(worktreePath, homePath: homePath)
         let command = Self.recommendedCommand(
             for: worktreePath,
             homePath: homePath,
             status: status,
             pushSafety: pushSafety,
-            isLocked: isLocked
+            workingTreeSafety: workingTreeSafety,
+            isLocked: isLocked,
+            hasLocalSecrets: hasLocalSecrets,
+            isInUseByProcess: isInUseByProcess,
+            isRecentlyActiveOrphan: isRecentlyActiveOrphan
         )
 
         return WorktreeAuditItem(
@@ -920,6 +1060,13 @@ public struct WorktreeAuditor: Sendable {
             parentRepoName: parentRepoName,
             status: status,
             pushSafety: pushSafety,
+            workingTreeSafety: workingTreeSafety,
+            uncommittedChangeCount: uncommittedChangeCount,
+            hasLocalSecrets: hasLocalSecrets,
+            localSecretFiles: sortedSecrets,
+            isInUseByProcess: isInUseByProcess,
+            activeProcessCount: activeProcessCount,
+            isRecentlyActiveOrphan: isRecentlyActiveOrphan,
             isLocked: isLocked,
             allocatedBytes: stats.allocatedBytes,
             logicalBytes: stats.logicalBytes,
@@ -935,11 +1082,24 @@ public struct WorktreeAuditor: Sendable {
         homePath: String,
         status: WorktreeStatus,
         pushSafety: WorktreePushSafety = .pushed,
-        isLocked: Bool = false
+        workingTreeSafety: WorktreeWorkingTreeSafety = .unknown,
+        isLocked: Bool = false,
+        hasLocalSecrets: Bool = false,
+        isInUseByProcess: Bool = false,
+        isRecentlyActiveOrphan: Bool = false
     ) -> String? {
         guard status != .active else { return nil }
-        // Never emit removal commands for locked worktrees, unpushed branches, or unpushed detached HEADs.
-        guard !isLocked, pushSafety != .unpushed, pushSafety != .detachedHead else { return nil }
+        // Never emit removal/cleanup commands for locked, in-use, dirty/uncommitted,
+        // local-secret, unpushed, detached HEAD, or recently active orphaned worktrees.
+        guard !isLocked,
+              !isInUseByProcess,
+              !hasLocalSecrets,
+              !isRecentlyActiveOrphan,
+              workingTreeSafety != .uncommittedChanges,
+              pushSafety != .unpushed,
+              pushSafety != .detachedHead else {
+            return nil
+        }
 
         let quoted = shellSafeQuotedPath(path, homePath: homePath)
         switch status {
@@ -953,6 +1113,220 @@ public struct WorktreeAuditor: Sendable {
         case .active:
             return nil
         }
+    }
+
+    // MARK: - Pure-Darwin libproc Active Process CWD Detection (Zero `lsof` Subprocesses)
+
+    private func collectActiveProcessWorkingDirectories() -> [String] {
+        let estimatedBytes = proc_listallpids(nil, 0)
+        guard estimatedBytes > 0 else { return [] }
+        let capacity = Int(estimatedBytes) / MemoryLayout<pid_t>.size + 64
+        var pids = [pid_t](repeating: 0, count: capacity)
+        let bytesFilled = pids.withUnsafeMutableBytes { buf in
+            proc_listallpids(buf.baseAddress, Int32(buf.count))
+        }
+        guard bytesFilled > 0 else { return [] }
+        let count = Int(bytesFilled) / MemoryLayout<pid_t>.size
+        var cwds: [String] = []
+        cwds.reserveCapacity(count)
+        let infoSize = Int32(MemoryLayout<proc_vnodepathinfo>.size)
+        for index in 0..<count {
+            let pid = pids[index]
+            guard pid > 0 else { continue }
+            var vnodeInfo = proc_vnodepathinfo()
+            let ret = withUnsafeMutablePointer(to: &vnodeInfo) { ptr in
+                proc_pidinfo(pid, PROC_PIDVNODEPATHINFO, 0, ptr, infoSize)
+            }
+            guard ret == infoSize else { continue }
+            let cwd = withUnsafePointer(to: &vnodeInfo.pvi_cdir.vip_path) { pathPtr in
+                pathPtr.withMemoryRebound(to: CChar.self, capacity: Int(MAXPATHLEN)) {
+                    String(cString: $0)
+                }
+            }
+            if !cwd.isEmpty {
+                cwds.append(normalizedPath(cwd))
+            }
+        }
+        return cwds
+    }
+
+    // MARK: - Pure-POSIX Git Index (DIRC v2/v3/v4) Read-Only Dirty Check
+
+    /// Reads `<gitDir>/index` with `O_RDONLY | O_NOFOLLOW` (never touching index mtime or invoking `git`)
+    /// and compares tracked entries' `mtime_sec`, `fileSize`, merge conflict stages, and `intent-to-add` flags
+    /// against `lstat` on disk.
+    private func inspectWorkingTreeSafety(
+        worktreePath: String,
+        gitDirPath: String
+    ) -> (WorktreeWorkingTreeSafety, Int) {
+        guard let bytes = readRegularFileBytes(at: gitDirPath + "/index", maxBytes: Self.maxIndexFileBytes),
+              bytes.count >= 12 else {
+            return (.unknown, 0)
+        }
+        // Validate "DIRC" magic
+        guard bytes[0] == 0x44, bytes[1] == 0x49, bytes[2] == 0x52, bytes[3] == 0x43 else {
+            return (.unknown, 0)
+        }
+        let version = readUInt32BE(bytes, at: 4)
+        guard version == 2 || version == 3 || version == 4 else {
+            return (.unknown, 0)
+        }
+        let entryCount = Int(readUInt32BE(bytes, at: 8))
+        guard entryCount <= Self.maxIndexEntries else {
+            return (.unknown, 0)
+        }
+
+        var cursor = 12
+        var previousPathBytes: [UInt8] = []
+        var changeCount = 0
+
+        for _ in 0..<entryCount {
+            let entryStart = cursor
+            guard entryStart + 62 <= bytes.count else {
+                return changeCount > 0 ? (.uncommittedChanges, changeCount) : (.unknown, 0)
+            }
+
+            let mtimeSec = readUInt32BE(bytes, at: entryStart + 8)
+            let mode = readUInt32BE(bytes, at: entryStart + 24)
+            let fileSize = readUInt32BE(bytes, at: entryStart + 36)
+            let flags = readUInt16BE(bytes, at: entryStart + 60)
+
+            let stage = (flags >> 12) & 0x3
+            let hasExtended = (version >= 3) && ((flags & 0x4000) != 0)
+            cursor = entryStart + 62
+
+            var skipWorktree = false
+            var intentToAdd = false
+            if hasExtended {
+                guard cursor + 2 <= bytes.count else {
+                    return changeCount > 0 ? (.uncommittedChanges, changeCount) : (.unknown, 0)
+                }
+                let extFlags = readUInt16BE(bytes, at: cursor)
+                cursor += 2
+                intentToAdd = (extFlags & 0x2000) != 0
+                skipWorktree = (extFlags & 0x4000) != 0
+            }
+
+            let pathBytes: [UInt8]
+            if version == 4 {
+                guard let (stripLen, nextCursor) = readGitVarInt(bytes, from: cursor) else {
+                    return changeCount > 0 ? (.uncommittedChanges, changeCount) : (.unknown, 0)
+                }
+                cursor = nextCursor
+                guard let nulPos = findNUL(in: bytes, from: cursor) else {
+                    return changeCount > 0 ? (.uncommittedChanges, changeCount) : (.unknown, 0)
+                }
+                let keepCount = max(0, previousPathBytes.count - Int(stripLen))
+                var combined = Array(previousPathBytes.prefix(keepCount))
+                combined.append(contentsOf: bytes[cursor..<nulPos])
+                pathBytes = combined
+                cursor = nulPos + 1
+            } else {
+                guard let nulPos = findNUL(in: bytes, from: cursor) else {
+                    return changeCount > 0 ? (.uncommittedChanges, changeCount) : (.unknown, 0)
+                }
+                pathBytes = Array(bytes[cursor..<nulPos])
+                cursor = nulPos + 1
+                let entryLen = cursor - entryStart
+                let rem = entryLen % 8
+                if rem != 0 {
+                    cursor += (8 - rem)
+                }
+            }
+            previousPathBytes = pathBytes
+
+            if skipWorktree { continue }
+            if stage != 0 || intentToAdd {
+                changeCount += 1
+                continue
+            }
+            // Skip gitlink (submodule) entries
+            if (mode & 0o170000) == 0o160000 { continue }
+
+            guard let relPath = String(bytes: pathBytes, encoding: .utf8),
+                  !relPath.isEmpty,
+                  !relPath.hasPrefix("/"),
+                  !relPath.contains("..") else {
+                continue
+            }
+
+            let fullPath = worktreePath + "/" + relPath
+            var st = stat()
+            if lstat(fullPath, &st) != 0 {
+                // Tracked file was deleted from the working tree.
+                changeCount += 1
+                continue
+            }
+
+            let diskKind = st.st_mode & S_IFMT
+            if (mode & 0o170000) == 0o120000 {
+                if diskKind != S_IFLNK {
+                    changeCount += 1
+                }
+            } else {
+                if diskKind != S_IFREG {
+                    changeCount += 1
+                    continue
+                }
+                let diskMtime = UInt32(truncatingIfNeeded: st.st_mtimespec.tv_sec)
+                let diskSize = UInt32(truncatingIfNeeded: st.st_size)
+                if diskMtime != mtimeSec || diskSize != fileSize {
+                    changeCount += 1
+                }
+            }
+        }
+
+        return changeCount > 0 ? (.uncommittedChanges, changeCount) : (.clean, 0)
+    }
+
+    private func readUInt32BE(_ bytes: [UInt8], at offset: Int) -> UInt32 {
+        (UInt32(bytes[offset]) << 24)
+            | (UInt32(bytes[offset + 1]) << 16)
+            | (UInt32(bytes[offset + 2]) << 8)
+            | UInt32(bytes[offset + 3])
+    }
+
+    private func readUInt16BE(_ bytes: [UInt8], at offset: Int) -> UInt16 {
+        (UInt16(bytes[offset]) << 8) | UInt16(bytes[offset + 1])
+    }
+
+    private func findNUL(in bytes: [UInt8], from start: Int) -> Int? {
+        var i = start
+        while i < bytes.count {
+            if bytes[i] == 0 { return i }
+            i += 1
+        }
+        return nil
+    }
+
+    private func readGitVarInt(_ bytes: [UInt8], from start: Int) -> (UInt64, Int)? {
+        guard start < bytes.count else { return nil }
+        var cursor = start
+        var c = bytes[cursor]
+        var value = UInt64(c & 0x7f)
+        cursor += 1
+        while (c & 0x80) != 0 {
+            guard cursor < bytes.count else { return nil }
+            c = bytes[cursor]
+            cursor += 1
+            value = ((value + 1) << 7) | UInt64(c & 0x7f)
+        }
+        return (value, cursor)
+    }
+
+    private func isLocalSecretFileName(_ name: String) -> Bool {
+        let lower = name.lowercased()
+        if lower.hasSuffix(".example")
+            || lower.hasSuffix(".sample")
+            || lower.hasSuffix(".template")
+            || lower.hasSuffix(".dist") {
+            return false
+        }
+        return lower == ".env"
+            || lower.hasPrefix(".env.")
+            || lower == ".dev.vars"
+            || lower.hasSuffix(".pem")
+            || lower.hasSuffix(".key")
     }
 
     private struct HeadInfo {
@@ -1173,10 +1547,12 @@ public struct WorktreeAuditor: Sendable {
 
     private func measureDirectory(
         at path: String,
+        relativePrefix: String,
         depth: Int,
         insideHeavyArtifact: Bool,
         seenInodes: inout Set<WorktreeInode>,
-        heavyArtifacts: inout Set<String>
+        heavyArtifacts: inout Set<String>,
+        localSecrets: inout Set<String>
     ) -> DirectoryMeasurement {
         guard depth <= Self.maxScanDepth else { return DirectoryMeasurement() }
         let fd = Darwin.open(path, Self.directoryFlags)
@@ -1200,6 +1576,11 @@ public struct WorktreeAuditor: Sendable {
             let kind = info.st_mode & S_IFMT
 
             if kind == S_IFREG {
+                if !insideHeavyArtifact, depth <= 2, isLocalSecretFileName(name),
+                   localSecrets.count < Self.maxTrackedLocalSecrets {
+                    let relName = relativePrefix.isEmpty ? name : (relativePrefix + "/" + name)
+                    localSecrets.insert(relName)
+                }
                 let id = WorktreeInode(device: info.st_dev, inode: info.st_ino)
                 guard seenInodes.insert(id).inserted else { continue }
                 let (blocksBytes, overflow) = max(0, info.st_blocks).multipliedReportingOverflow(by: 512)
@@ -1218,12 +1599,15 @@ public struct WorktreeAuditor: Sendable {
                 if !insideHeavyArtifact, depth <= 2, isNamedHeavy {
                     heavyArtifacts.insert(name)
                 }
+                let nextPrefix = relativePrefix.isEmpty ? name : (relativePrefix + "/" + name)
                 let child = measureDirectory(
                     at: path + "/" + name,
+                    relativePrefix: nextPrefix,
                     depth: depth + 1,
                     insideHeavyArtifact: insideHeavyArtifact || isNamedHeavy,
                     seenInodes: &seenInodes,
-                    heavyArtifacts: &heavyArtifacts
+                    heavyArtifacts: &heavyArtifacts,
+                    localSecrets: &localSecrets
                 )
                 total.allocatedBytes = WorktreeAuditReport.safeAdd(total.allocatedBytes, child.allocatedBytes)
                 total.logicalBytes = WorktreeAuditReport.safeAdd(total.logicalBytes, child.logicalBytes)
@@ -1265,6 +1649,11 @@ public struct WorktreeAuditor: Sendable {
     }
 
     private func readSmallRegularFile(at path: String, maxBytes: Int) -> String? {
+        guard let bytes = readRegularFileBytes(at: path, maxBytes: maxBytes) else { return nil }
+        return String(decoding: bytes, as: UTF8.self)
+    }
+
+    private func readRegularFileBytes(at path: String, maxBytes: Int) -> [UInt8]? {
         let fd = Darwin.open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
         guard fd >= 0 else { return nil }
         defer { _ = Darwin.close(fd) }
@@ -1277,12 +1666,21 @@ public struct WorktreeAuditor: Sendable {
             return nil
         }
 
-        var buffer = [UInt8](repeating: 0, count: Int(info.st_size))
-        let bytesRead = buffer.withUnsafeMutableBytes { ptr in
-            Darwin.read(fd, ptr.baseAddress, ptr.count)
+        let targetCount = Int(info.st_size)
+        var buffer = [UInt8](repeating: 0, count: targetCount)
+        var totalRead = 0
+        while totalRead < targetCount {
+            let chunk = buffer.withUnsafeMutableBytes { ptr in
+                Darwin.read(fd, ptr.baseAddress!.advanced(by: totalRead), targetCount - totalRead)
+            }
+            if chunk <= 0 { break }
+            totalRead += chunk
         }
-        guard bytesRead > 0 else { return nil }
-        return String(decoding: buffer.prefix(bytesRead), as: UTF8.self)
+        guard totalRead > 0 else { return nil }
+        if totalRead < targetCount {
+            return Array(buffer.prefix(totalRead))
+        }
+        return buffer
     }
 
     private func isRealDirectory(at path: String) -> Bool {

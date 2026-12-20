@@ -733,7 +733,7 @@
 "Locked" = "已锁定";
 "Unpushed" = "未推送";
 "Detached HEAD" = "游离 HEAD";
-"%lld worktrees protected (unpushed, detached HEAD, or locked) — omitted from cleanup commands." = "已自动保护 %lld 个 Worktree（存在未推送分支、游离 HEAD 或已锁定）— 已从建议清理命令中排除。";
+"%lld worktrees protected (in use, uncommitted, local .env, unpushed, or locked) — omitted from cleanup commands." = "已保护 %lld 个 Worktree（进程占用、未提交改动、本地 .env、未推送或已锁定），已从清理命令中排除。";
 "Build & Deps Bloat" = "依赖与构建膨胀";
 "%lld%% of total" = "占总量 %lld%%";
 "By Worktree" = "按工作树";
@@ -744,3 +744,7 @@
 "Check linked git worktrees attached to this repository (including external Codex, Claude Code, Cursor, Conductor, and Windsurf worktrees)." = "只读核查挂载在本仓库下的并行链接 Git Worktree（含外部 Codex、Claude Code、Cursor、Conductor 与 Windsurf 工作树目录）。";
 "Check Linked Worktrees" = "核查关联 Worktree";
 "No linked git worktrees found for this repository." = "未发现关联至本仓库的链接 Git Worktree。";
+"In Use" = "使用中";
+"Uncommitted" = "未提交";
+"Local .env" = "本地 .env";
+"Recent Orphan" = "近期孤儿";

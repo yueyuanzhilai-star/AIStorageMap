@@ -216,7 +216,7 @@ struct ProjectStorageView: View {
 
                     if wtReport.protectedCount > 0 {
                         Label(
-                            L10n.text("%lld worktrees protected (unpushed, detached HEAD, or locked) — omitted from cleanup commands.", Int64(wtReport.protectedCount)),
+                            L10n.text("%lld worktrees protected (in use, uncommitted, local .env, unpushed, or locked) — omitted from cleanup commands.", Int64(wtReport.protectedCount)),
                             systemImage: "lock.shield.fill"
                         )
                         .font(.caption)
@@ -354,7 +354,11 @@ struct ProjectStorageView: View {
     }
 
     private func worktreeProtectionLabel(_ item: WorktreeAuditItem) -> String? {
+        if item.isInUseByProcess { return L10n.text("In Use") }
+        if item.workingTreeSafety == .uncommittedChanges { return L10n.text("Uncommitted") }
+        if item.hasLocalSecrets { return L10n.text("Local .env") }
         if item.isLocked { return L10n.text("Locked") }
+        if item.isRecentlyActiveOrphan { return L10n.text("Recent Orphan") }
         switch item.pushSafety {
         case .unpushed: return L10n.text("Unpushed")
         case .detachedHead: return L10n.text("Detached HEAD")

@@ -733,7 +733,7 @@
 "Locked" = "ロック済み";
 "Unpushed" = "未プッシュ";
 "Detached HEAD" = "デタッチ HEAD";
-"%lld worktrees protected (unpushed, detached HEAD, or locked) — omitted from cleanup commands." = "%lld 件のワークツリーを保護中（未プッシュ・デタッチ HEAD・ロック済み）— クリーンアップコマンドから除外しました。";
+"%lld worktrees protected (in use, uncommitted, local .env, unpushed, or locked) — omitted from cleanup commands." = "%lld 件のワークツリーを保護中（使用中・未コミット変更・ローカル .env・未プッシュ・ロック済み）— クリーンアップコマンドから除外しました。";
 "Build & Deps Bloat" = "ビルド・依存関係の肥大化";
 "%lld%% of total" = "全体の %lld%%";
 "By Worktree" = "ワークツリー別";
@@ -744,3 +744,7 @@
 "Check linked git worktrees attached to this repository (including external Codex, Claude Code, Cursor, Conductor, and Windsurf worktrees)." = "このリポジトリに紐づくリンク済み Git ワークツリー（外部の Codex、Claude Code、Cursor、Conductor、Windsurf を含む）を読み取り専用で確認します。";
 "Check Linked Worktrees" = "リンク済み Worktree を確認";
 "No linked git worktrees found for this repository." = "このリポジトリに紐づくリンク済み Git ワークツリーは見つかりませんでした。";
+"In Use" = "使用中";
+"Uncommitted" = "未コミット";
+"Local .env" = "ローカル .env";
+"Recent Orphan" = "最近の孤立";
