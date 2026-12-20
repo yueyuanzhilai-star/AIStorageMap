@@ -181,4 +181,40 @@ final class RuntimeVersionAuditTests: XCTestCase {
         XCTAssertTrue(mdResult.stdout.contains("## AI Runtime & Auto-Updater Version Audit (Read-Only)"))
         XCTAssertFalse(mdResult.stdout.contains(".refresh-261105-01"))
     }
+
+    func testRecommendedInspectScriptExcludesProtectedAndAnonymizedItems() throws {
+        let demo = RuntimeVersionAuditReport.demo()
+        XCTAssertEqual(demo.reviewableItems.count, 2)
+        XCTAssertEqual(demo.protectedItems.count, 3)
+
+        let script = try XCTUnwrap(demo.recommendedInspectScript)
+        XCTAssertTrue(script.contains(".refresh-261105-01"))
+        XCTAssertTrue(script.contains("2.1.104"))
+        XCTAssertFalse(script.contains("2.1.112"))
+        XCTAssertFalse(script.contains("2.1.108"))
+        XCTAssertFalse(script.contains(".refresh-261119-live"))
+        XCTAssertFalse(script.contains("rm -rf"))
+        XCTAssertFalse(script.contains("rm "))
+
+        let anonymized = demo.anonymized()
+        XCTAssertNil(anonymized.recommendedInspectScript)
+    }
+
+    func testAgentMarkdownSummaryIsReadOnlyAndIncludesInspectCommands() {
+        let demo = RuntimeVersionAuditReport.demo()
+        let md = demo.agentMarkdownSummary
+        XCTAssertTrue(md.contains("## AI Runtime & Auto-Updater Version Audit (Read-Only · 0 B Freed)"))
+        XCTAssertTrue(md.contains("Codex Computer Use Helper"))
+        XCTAssertTrue(md.contains("Claude Code CLI"))
+        XCTAssertTrue(md.contains("### Non-Destructive Inspection Commands"))
+        XCTAssertTrue(md.contains("ls -ldh"))
+        XCTAssertFalse(md.contains("\nrm "))
+        XCTAssertFalse(md.contains("rm -rf \""))
+        XCTAssertFalse(md.contains("rm -rf '"))
+
+        let anonymizedMD = demo.anonymized().agentMarkdownSummary
+        XCTAssertFalse(anonymizedMD.contains("### Non-Destructive Inspection Commands"))
+        XCTAssertFalse(anonymizedMD.contains(".refresh-261105-01"))
+        XCTAssertTrue(anonymizedMD.contains("version-1"))
+    }
 }

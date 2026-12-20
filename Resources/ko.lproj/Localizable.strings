@@ -748,3 +748,22 @@
 "Uncommitted" = "미커밋";
 "Local .env" = "로컬 .env";
 "Recent Orphan" = "최근 고아";
+
+"Auditing AI runtime & auto-updater versions…" = "AI 런타임 및 자동 업데이터 버전 감사 중…";
+"AI Runtime & Auto-Updater Audit" = "AI 런타임 및 자동 업데이터 감사";
+"Finds accumulated Claude CLI binaries and Codex runtime/helper staging leftovers while protecting active processes and symlinks." = "누적된 Claude CLI 구버전 바이너리와 Codex 런타임/헬퍼 스테이징 잔여물을 찾으며 실행 중인 프로세스와 심볼릭 링크를 보호합니다.";
+"%lld active, running, newest, or recent (<24h) runtime copies are protected and excluded from inspection commands." = "활성, 실행 중, 최신 또는 최근(24시간 이내) 런타임 사본 %lld개는 보호되어 점검 명령에서 제외되었습니다.";
+"No stale CLI binaries or expired staging leftovers detected." = "오래된 CLI 바이너리나 만료된 스테이징 잔여물이 감지되지 않았습니다.";
+"Staging Leftovers" = "스테이징 잔여물";
+"Stale CLI Versions" = "구버전 CLI";
+"Protected Runtimes" = "보호된 런타임";
+"%lld items" = "%lld개 항목";
+"Detected Runtimes & Versions (%lld)" = "감지된 런타임 및 버전 (%lld)";
+"Active Symlink" = "활성 심볼릭 링크";
+"Latest" = "최신";
+"Recent (<24h)" = "최근 (<24시간)";
+"Stale Version" = "구버전";
+"Staging Leftover" = "스테이징 잔여물";
+"Read-only audit — copy inspection commands or a Markdown summary for your coding agent. AI Storage Map never deletes runtimes." = "읽기 전용 감사 — 점검 명령이나 코딩 에이전트용 Markdown 요약을 복사하세요. AI Storage Map은 런타임을 삭제하지 않습니다.";
+"Copy Inspect Commands" = "점검 명령 복사";
+"Copy Markdown for Agent" = "Agent용 Markdown 복사";

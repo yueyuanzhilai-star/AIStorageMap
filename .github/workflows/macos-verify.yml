@@ -44,6 +44,8 @@ jobs:
           python3 -c 'import json; d=json.load(open("/tmp/demo-layers.json")); assert d["modelLayers"]["freedBytes"]==0 and d["modelLayers"]["ollama"]["orphanedBlobCount"]==2 and d["modelLayers"]["huggingFace"]["detachedSnapshotCount"]==2'
           "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --worktrees --json > /tmp/demo-worktrees.json
           python3 -c 'import json; d=json.load(open("/tmp/demo-worktrees.json")); assert d["worktreeAudit"]["freedBytes"]==0 and d["worktreeAudit"]["totalWorktreeCount"]==4 and d["worktreeAudit"]["orphanedCount"]==1'
+          "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --runtime-versions --json > /tmp/demo-runtimes.json
+          python3 -c 'import json; d=json.load(open("/tmp/demo-runtimes.json")); assert d["runtimeVersionAudit"]["freedBytes"]==0 and d["runtimeVersionAudit"]["totalCount"]==5 and d["runtimeVersionAudit"]["protectedCount"]==3 and d["runtimeVersionAudit"]["stagingLeftoverCount"]==1 and d["runtimeVersionAudit"]["staleVersionCount"]==1'
           "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --model-layers --markdown --top 3 | grep -q "Model Layer Audit"
       - name: Run notarized packaging fixture tests
         run: bash scripts/test-package-notarized-macos.sh

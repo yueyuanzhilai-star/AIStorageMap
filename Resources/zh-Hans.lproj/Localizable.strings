@@ -748,3 +748,22 @@
 "Uncommitted" = "未提交";
 "Local .env" = "本地 .env";
 "Recent Orphan" = "近期孤儿";
+
+"Auditing AI runtime & auto-updater versions…" = "正在审计 AI 运行时与自动更新版本…";
+"AI Runtime & Auto-Updater Audit" = "AI 运行时与自动更新审计";
+"Finds accumulated Claude CLI binaries and Codex runtime/helper staging leftovers while protecting active processes and symlinks." = "发现堆积的 Claude CLI 旧版本二进制文件与 Codex 运行时/助手暂存残留，同时严格保护活跃进程与符号链接。";
+"%lld active, running, newest, or recent (<24h) runtime copies are protected and excluded from inspection commands." = "已保护 %lld 份活跃、运行中、最新或 24 小时内的运行时副本，并已从检查命令中排除。";
+"No stale CLI binaries or expired staging leftovers detected." = "未检测到过期的 CLI 旧版本或超期暂存残留。";
+"Staging Leftovers" = "暂存残留";
+"Stale CLI Versions" = "旧版 CLI 二进制";
+"Protected Runtimes" = "受保护运行时";
+"%lld items" = "%lld 项";
+"Detected Runtimes & Versions (%lld)" = "检测到的运行时与版本（%lld）";
+"Active Symlink" = "活跃符号链接";
+"Latest" = "最新版本";
+"Recent (<24h)" = "近期（<24小时）";
+"Stale Version" = "旧版残留";
+"Staging Leftover" = "暂存残留";
+"Read-only audit — copy inspection commands or a Markdown summary for your coding agent. AI Storage Map never deletes runtimes." = "纯只读审计——可复制检查命令或面向编程 Agent 的 Markdown 摘要。AI 存储地图绝不自动删除运行时。";
+"Copy Inspect Commands" = "复制检查命令";
+"Copy Markdown for Agent" = "复制 Agent Markdown";

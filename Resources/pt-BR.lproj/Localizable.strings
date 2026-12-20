@@ -748,3 +748,22 @@
 "Uncommitted" = "Não commitado";
 "Local .env" = ".env local";
 "Recent Orphan" = "Órfão recente";
+
+"Auditing AI runtime & auto-updater versions…" = "Auditando runtimes de IA e versões do atualizador…";
+"AI Runtime & Auto-Updater Audit" = "Auditoria de Runtimes IA e Atualizador";
+"Finds accumulated Claude CLI binaries and Codex runtime/helper staging leftovers while protecting active processes and symlinks." = "Encontra binários antigos do Claude CLI e restos de staging do Codex enquanto protege processos ativos e links simbólicos.";
+"%lld active, running, newest, or recent (<24h) runtime copies are protected and excluded from inspection commands." = "%lld cópias de runtime ativas, em execução, mais recentes ou recentes (<24h) estão protegidas e excluídas dos comandos de inspeção.";
+"No stale CLI binaries or expired staging leftovers detected." = "Nenhum binário CLI obsoleto ou resto de staging expirado detectado.";
+"Staging Leftovers" = "Restos de staging";
+"Stale CLI Versions" = "Versões CLI antigas";
+"Protected Runtimes" = "Runtimes protegidos";
+"%lld items" = "%lld itens";
+"Detected Runtimes & Versions (%lld)" = "Runtimes e versões detectados (%lld)";
+"Active Symlink" = "Link ativo";
+"Latest" = "Mais recente";
+"Recent (<24h)" = "Recente (<24h)";
+"Stale Version" = "Versão antiga";
+"Staging Leftover" = "Resto de staging";
+"Read-only audit — copy inspection commands or a Markdown summary for your coding agent. AI Storage Map never deletes runtimes." = "Auditoria somente leitura — copie comandos de inspeção ou um resumo Markdown para seu agente de código. O AI Storage Map nunca exclui runtimes.";
+"Copy Inspect Commands" = "Copiar comandos";
+"Copy Markdown for Agent" = "Copiar Markdown (Agent)";

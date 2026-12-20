@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.54.0 (Build 57)
+
+- **Desktop Liquid Glass AI Runtime & Auto-Updater Audit Card (`Sources/StorageMapApp/RuntimeVersionAuditCard.swift`, `StorageScreens.swift`)**: Benchmarked `tw93/Mole-App` (v1.16.0+ AI Cleanup & Care + *"Copy List for Agent"* Markdown clipboard workflow) and `jithin-sabu/purge-app` (explicit per-row safety badges) to bring `v0.53.0`'s zero-dependency `--runtime-versions` auditor directly onto the macOS Storage Overview dashboard:
+  - **3-Tile KPI Strip & Four-Layer Protection Shield**: Displays **Staging Leftovers**, **Stale CLI Versions**, and **Protected Runtimes** alongside a `0 B freed · Read-only` badge, protection banner, and expandable **Detected Runtimes & Versions** disclosure with per-row status pills (`Active Symlink`, `In Use`, `Latest`, `Recent (<24h)` with `lock.shield.fill`, `Stale Version`, `Staging Leftover`), age badges, monospaced paths, live **Show in Finder** (disabled in Demo Mode), and per-row **Copy** `ls -ldh` inspection buttons.
+  - **One-Click "Copy Markdown for Agent" & Batch Inspect Script (`Sources/StorageCore/RuntimeVersionAudit.swift`)**: Added `reviewableItems`, `protectedItems`, `recommendedInspectScript` (automatically `nil` when all items are protected or anonymized, strictly zero `rm -rf`), and `agentMarkdownSummary` (read-only Markdown report with `0 B Freed` contract formatted for pasting directly into Claude Code, Codex, or Cursor).
+  - **Async Live Audit & Zero-I/O Demo Parity**: Runs `RuntimeVersionAuditor().audit()` off the main thread in Live Mode and renders `RuntimeVersionAuditReport.demo()` with zero disk reads in Demo Mode.
+- **CI Smoke Parity, 9-Language Localization & Unit Tests**: Added `--demo --runtime-versions --json` assertions to `.github/workflows/macos-verify.yml`, added 18 new localized strings across all 9 built-in locales (`751` verified strings per language), and added 2 isolated unit tests in `Tests/StorageCoreTests/RuntimeVersionAuditTests.swift` covering `recommendedInspectScript` protection/anonymization and `agentMarkdownSummary` invariants (`323` total isolated tests).
+
 ## 0.53.0 (Build 56)
 
 - **Read-Only AI Agent Runtime Staging, Old CLI Auto-Updater Versions & Crashpad Bloat Audit (`--runtime-versions` · `Sources/StorageCore/RuntimeVersionAudit.swift`, `HeadlessDiagnostics.swift`)**: Benchmarked real-world multi-gigabyte disk-bloat incidents in modern coding-agent auto-updaters (`openai/codex#65888`, `openai/codex#61570`, `openai/codex#51361`, `openai/codex#28673`, `anthropics/claude-code#43583`, `#48311`, `#108657`, `claude-code-gc`, and `tw93/Mole-App` v1.16.0):

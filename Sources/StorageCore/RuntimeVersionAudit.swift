@@ -113,6 +113,60 @@ public struct RuntimeVersionAuditReport: Codable, Equatable, Sendable {
         return overflow ? Int64.max : sum
     }
 
+    public var reviewableItems: [RuntimeVersionItem] {
+        items.filter { !$0.isProtected }
+    }
+
+    public var protectedItems: [RuntimeVersionItem] {
+        items.filter(\.isProtected)
+    }
+
+    /// Combined non-destructive inspection script (`ls -ldh`) for reviewable items, or `nil` when none exist or report is anonymized.
+    public var recommendedInspectScript: String? {
+        var seen = Set<String>()
+        var commands: [String] = []
+        for item in reviewableItems {
+            guard let command = item.inspectCommand, !command.isEmpty else { continue }
+            if seen.insert(command).inserted {
+                commands.append(command)
+            }
+        }
+        return commands.isEmpty ? nil : commands.joined(separator: "\n")
+    }
+
+    /// Compact, read-only Markdown summary formatted for pasting into coding agents (e.g. Claude Code, Codex, Cursor).
+    public var agentMarkdownSummary: String {
+        let formatter = ByteCountFormatter()
+        formatter.allowedUnits = [.useBytes, .useKB, .useMB, .useGB, .useTB]
+        formatter.countStyle = .file
+        func fmt(_ bytes: Int64) -> String { formatter.string(fromByteCount: bytes) }
+
+        var lines: [String] = []
+        lines.append("## AI Runtime & Auto-Updater Version Audit (Read-Only · 0 B Freed)")
+        lines.append("")
+        lines.append("- **Total detected**: \(totalCount) items (\(fmt(totalAllocatedBytes)) allocated)")
+        lines.append("- **Reviewable leftovers**: \(reviewableCount) items (\(fmt(reviewableAllocatedBytes)) — \(stagingLeftoverCount) staging leftovers, \(staleVersionCount) stale CLI versions)")
+        lines.append("- **Protected**: \(protectedCount) items (\(fmt(protectedAllocatedBytes)), \(inUseCount) in use · grace window \(stagingGraceHours)h)")
+        lines.append("")
+        lines.append("| Source | Name | Status | Protected | Age | Allocated | Path |")
+        lines.append("| --- | --- | --- | --- | --- | ---: | --- |")
+        for item in items {
+            let age = item.ageHours >= 48 ? "\(item.ageHours / 24)d" : "\(item.ageHours)h"
+            let safePath = item.path.replacingOccurrences(of: "|", with: "\\|")
+            lines.append("| \(item.source.displayName) | \(item.name) | \(item.status.rawValue) | \(item.isProtected ? "Yes" : "No") | \(age) | \(fmt(item.allocatedBytes)) | `\(safePath)` |")
+        }
+        if let script = recommendedInspectScript {
+            lines.append("")
+            lines.append("### Non-Destructive Inspection Commands")
+            lines.append("```sh")
+            lines.append(script)
+            lines.append("```")
+        }
+        lines.append("")
+        lines.append("> \(accountingContract)")
+        return lines.joined(separator: "\n")
+    }
+
     public init(
         totalCount: Int,
         totalAllocatedBytes: Int64,

@@ -74,7 +74,7 @@ Modern AI workflows silently accumulate tens of gigabytes across Electron/Chromi
 - **Read-Only Time Machine Backup Bloat & Exclusion Audit (`--tm-audit` & Overview Desktop Card)**: Inspects Darwin POSIX `com.apple.metadata:com_apple_backup_excludeItem` xattrs (`getxattr` with `XATTR_NOFOLLOW`, walking ancestors safely) across re-downloadable AI models, caches, logs, and VM runtime images (`>= 10 MiB`) in both the macOS Liquid Glass **Time Machine Backup Audit** Overview card (with per-row and batch **Copy All tmutil Commands** buttons) and headless CLI `--tm-audit`, keeping user sessions and app state backed up (`freedBytes: 0`, never auto-runs `tmutil`).
 - **Read-Only AI Agent Git Worktree Audit (`--worktrees`, Overview Card & Project Inspector)**: Pure zero-dependency Darwin POSIX (`lstat` / `openat(O_NOFOLLOW)` / `fstatat` / `libproc`) auditor for linked git worktrees across **Codex** (`~/.codex/worktrees` & `$CODEX_HOME/worktrees`), **Claude Code** (`~/.claude/worktrees` & repo-local `<repo>/.claude/worktrees` via `.git/worktrees/*/gitdir` sibling discovery), **Cursor** (`~/.cursor/worktrees`), **Conductor** (`~/conductor/workspaces`), and **Windsurf** (`~/.windsurf/worktrees`). Quantifies zero-syscall duplicated **Build & Deps Bloat** (`node_modules`, `.build`, `target`, `.venv`, `DerivedData`, `Pods`), aggregates parallel fan-out **By Repository**, parses Git `DIRC` v2/v3/v4 index metadata without touching `.git/index` mtime, guards non-regenerable local `.env`/`.pem`/`.key` files without reading contents, detects live processes via Darwin `proc_pidinfo`, and shields in-use, uncommitted, local-secret, unpushed, detached HEAD, locked, and recently active orphaned worktrees—never invoking `git`/`lsof` or emitting `rm -rf` / `--force` (`freedBytes: 0`).
 - **Read-Only AI Runtime Staging, Old CLI Auto-Updater Versions & Crashpad Bloat Audit (`--runtime-versions` + macOS/Windows Parity)**: Pure zero-dependency Darwin POSIX + `libproc` (`proc_pidpath`) auditor for accumulated `~/.local/share/claude/versions/*`, `~/.claude/remote/ccd-cli/*`, `~/.codex/computer-use/.refresh-*` (`$CODEX_HOME`), and `~/.cache/codex-runtimes/*`—shielding active symlinks, live processes, latest versions, and `< 24h` staging directories while flagging stale versions and staging leftovers with non-destructive `ls -ldh` inspection commands (never emitting `rm -rf`, `freedBytes: 0`). Also tracks Codex `Crashpad` & Windows `%LOCALAPPDATA%\OpenAI\Codex\runtimes`, plus `CODEX_HOME` and `CLAUDE_CONFIG_DIR` overrides.
-- **9 Built-In Languages**: English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French, Spanish, and Brazilian Portuguese (`733` verified strings per locale).
+- **9 Built-In Languages**: English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French, Spanish, and Brazilian Portuguese (`751` verified strings per locale).
 
 ## Quick Start (macOS)
 
@@ -114,7 +114,7 @@ swift test
 # Or invoke via SwiftPM (exits 3 when budget is exceeded, still emits full report)
 swift run storage-map-check --demo --max-gb 50 --diff --model-layers --largest-files --duplicates --tm-audit --worktrees --runtime-versions --json
 
-# Validate all 733 localized strings across 9 languages (source + built .app)
+# Validate all 751 localized strings across 9 languages (source + built .app)
 python3 scripts/check-localizations.py "dist/AI Storage Map.app"
 
 # Run simulated Developer ID signing & notarization workflow tests

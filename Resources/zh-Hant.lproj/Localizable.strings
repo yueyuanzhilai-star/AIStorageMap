@@ -748,3 +748,22 @@
 "Uncommitted" = "未提交";
 "Local .env" = "本機 .env";
 "Recent Orphan" = "近期孤兒";
+
+"Auditing AI runtime & auto-updater versions…" = "正在稽核 AI 執行階段與自動更新版本…";
+"AI Runtime & Auto-Updater Audit" = "AI 執行階段與自動更新稽核";
+"Finds accumulated Claude CLI binaries and Codex runtime/helper staging leftovers while protecting active processes and symlinks." = "找出累積的 Claude CLI 舊版二進位檔與 Codex 執行階段／輔助工具暫存殘留，同時嚴格保護使用中程序與符號連結。";
+"%lld active, running, newest, or recent (<24h) runtime copies are protected and excluded from inspection commands." = "已保護 %lld 份使用中、執行中、最新或 24 小時內的執行階段副本，並已從檢查指令中排除。";
+"No stale CLI binaries or expired staging leftovers detected." = "未偵測到過期的 CLI 舊版本或逾期暫存殘留。";
+"Staging Leftovers" = "暫存殘留";
+"Stale CLI Versions" = "舊版 CLI 二進位檔";
+"Protected Runtimes" = "受保護執行階段";
+"%lld items" = "%lld 項";
+"Detected Runtimes & Versions (%lld)" = "偵測到的執行階段與版本（%lld）";
+"Active Symlink" = "使用中符號連結";
+"Latest" = "最新版本";
+"Recent (<24h)" = "近期（<24小時）";
+"Stale Version" = "舊版殘留";
+"Staging Leftover" = "暫存殘留";
+"Read-only audit — copy inspection commands or a Markdown summary for your coding agent. AI Storage Map never deletes runtimes." = "純唯讀稽核——可複製檢查指令或給程式設計 Agent 的 Markdown 摘要。AI 儲存地圖絕不自動刪除執行階段。";
+"Copy Inspect Commands" = "複製檢查指令";
+"Copy Markdown for Agent" = "複製 Agent Markdown";

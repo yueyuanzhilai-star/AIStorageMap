@@ -319,6 +319,12 @@ struct StorageOverviewView: View {
                     compact: compact
                 )
 
+                RuntimeVersionAuditCard(
+                    report: report,
+                    isDemoMode: isDemoMode,
+                    compact: compact
+                )
+
                 VStack(alignment: .leading, spacing: compact ? 8 : 11) {
                     HStack(alignment: .center, spacing: 10) {
                         Text(L10n.text("By App"))

@@ -748,3 +748,22 @@
 "Uncommitted" = "未コミット";
 "Local .env" = "ローカル .env";
 "Recent Orphan" = "最近の孤立";
+
+"Auditing AI runtime & auto-updater versions…" = "AI ランタイムと自動更新バージョンを監査中…";
+"AI Runtime & Auto-Updater Audit" = "AI ランタイム・自動更新監査";
+"Finds accumulated Claude CLI binaries and Codex runtime/helper staging leftovers while protecting active processes and symlinks." = "蓄積した Claude CLI の旧バイナリや Codex ランタイム／ヘルパーのステージング残骸を検出し、実行中プロセスとシンボリックリンクを保護します。";
+"%lld active, running, newest, or recent (<24h) runtime copies are protected and excluded from inspection commands." = "%lld 件のアクティブ・実行中・最新・24時間以内のランタイムコピーは保護され、確認コマンドから除外されています。";
+"No stale CLI binaries or expired staging leftovers detected." = "古い CLI バイナリや期限切れのステージング残骸は検出されませんでした。";
+"Staging Leftovers" = "ステージング残骸";
+"Stale CLI Versions" = "旧 CLI バージョン";
+"Protected Runtimes" = "保護対象ランタイム";
+"%lld items" = "%lld 件";
+"Detected Runtimes & Versions (%lld)" = "検出されたランタイムとバージョン (%lld)";
+"Active Symlink" = "有効なシンボリックリンク";
+"Latest" = "最新";
+"Recent (<24h)" = "最近 (<24時間)";
+"Stale Version" = "旧バージョン";
+"Staging Leftover" = "ステージング残骸";
+"Read-only audit — copy inspection commands or a Markdown summary for your coding agent. AI Storage Map never deletes runtimes." = "読み取り専用監査 — 確認コマンドまたはコーディングエージェント向け Markdown 要約をコピーできます。ランタイムを自動削除することはありません。";
+"Copy Inspect Commands" = "確認コマンドをコピー";
+"Copy Markdown for Agent" = "Agent 用 Markdown をコピー";
