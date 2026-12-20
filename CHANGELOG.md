@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.47.0 (Build 50)
+
+- **CI Isolation Fix (`TimeMachineAudit.swift` & `TimeMachineAuditTests.swift`)**: Added an optional `stopAtAncestor` boundary to `TimeMachineAuditor.inspectExclusion(at:stopAtAncestor:)` and `audit(report:homeDirectory:minimumAllocatedBytes:stopAtAncestor:)` (defaulting to `nil` in production so full ancestor chains are always inspected, and bounded to the fixture root in unit tests). Prevents host macOS `macos-15` CI runner temp directories under `/private/var/folders/...` carrying inherited `com.apple.metadata:com_apple_backup_excludeItem` xattrs from causing false `.excludedInherited` assertions in `swift test`.
+- **Desktop Liquid Glass Time Machine Backup Audit Card (`Sources/StorageMapApp/TimeMachineAuditCard.swift` & `StorageScreens.swift`)**: Benchmarked native SwiftUI macOS disk/cache care apps (`tw93/Mole-App`, `MaxRecursion/DiskLens`, `colinvkim/Radix`, `AsimovMac/asimov`) to bring Track 15's Darwin POSIX `getxattr` Time Machine auditor directly onto the Storage Overview dashboard:
+  - Displays 3 compact KPI tiles (**Exposed to Backup**, **Already Excluded**, and **Sessions Protected** — explicitly marked *"Never recommended"* so user chats/transcripts always stay backed up), plus an expandable **Exposed AI Folders** list with clickable app-detail navigation and per-row one-click `Copy` buttons for shell-safe `tmutil addexclusion` commands.
+  - Added `exposedItems`, `excludedItems`, and `recommendedCommandsScript` on `TimeMachineAuditReport` to power a one-click **Copy All tmutil Commands** clipboard action (`NSPasteboard`) while strictly preserving `0 B freed · Read-only` (never executes `tmutil` or modifies extended attributes; renders `TimeMachineAuditReport.demo()` with zero disk I/O in Demo Mode).
+- **9-Language Localization & Unit Tests**: Added 12 new localized strings across all 9 built-in locales (`700` verified strings per language) and added 2 new isolated unit tests in `Tests/StorageCoreTests/TimeMachineAuditTests.swift` verifying `stopAtAncestor` host-xattr isolation and `recommendedCommandsScript` anonymization (`303` total isolated tests).
+
 ## 0.46.0 (Build 49)
 
 - **CI Isolation Fix (`AppDiscovery.swift` & `ModelLayerAudit.swift`)**: Defaulted the internal test seam `AppDiscovery.discover(home:systemApplications:environment:)` to `[:]` (while `public func discover()` still explicitly passes `ProcessInfo.processInfo.environment`) and scoped `ModelLayerAuditor.audit(...)` so host CI runner environment variables (such as `XDG_*`, `UV_CACHE_DIR`, or `PLAYWRIGHT_BROWSERS_PATH`) never leak into isolated fixture unit tests on GitHub Actions `macos-15`.

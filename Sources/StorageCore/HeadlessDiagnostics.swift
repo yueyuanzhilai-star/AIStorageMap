@@ -326,7 +326,7 @@ public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
 }
 
 public enum HeadlessReportFormatter {
-    public static let toolVersion = "0.46.0"
+    public static let toolVersion = "0.47.0"
     public static let accountingContract =
         "Read-only metadata scan. previewableEstimateAllocatedBytes is an unfreed preview estimate and never represents freed disk space."
 

@@ -306,6 +306,13 @@ struct StorageOverviewView: View {
                     )
                 }
 
+                TimeMachineAuditCard(
+                    report: report,
+                    isDemoMode: isDemoMode,
+                    compact: compact,
+                    onSelectApp: onSelectApp
+                )
+
                 VStack(alignment: .leading, spacing: compact ? 8 : 11) {
                     HStack(alignment: .center, spacing: 10) {
                         Text(L10n.text("By App"))

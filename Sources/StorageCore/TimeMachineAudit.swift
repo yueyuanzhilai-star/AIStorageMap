@@ -88,6 +88,22 @@ public struct TimeMachineAuditReport: Codable, Equatable, Sendable {
         self.items = items
     }
 
+    public var exposedItems: [TimeMachineAuditItem] {
+        items.filter { $0.status == .notExcluded }
+    }
+
+    public var excludedItems: [TimeMachineAuditItem] {
+        items.filter { $0.status.isExcluded }
+    }
+
+    /// Multi-line shell snippet of all recommended `tmutil addexclusion` commands for exposed locations.
+    /// Returns `nil` when there are no exposed items or when the report has been anonymized.
+    public var recommendedCommandsScript: String? {
+        let commands = exposedItems.compactMap(\.recommendedCommand)
+        guard !commands.isEmpty else { return nil }
+        return commands.joined(separator: "\n")
+    }
+
     public func anonymized() -> TimeMachineAuditReport {
         let masked = items.enumerated().map { index, item in
             TimeMachineAuditItem(
@@ -215,7 +231,8 @@ public struct TimeMachineAuditor: Sendable {
     public func audit(
         report: ScanReport,
         homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser,
-        minimumAllocatedBytes: Int64 = TimeMachineAuditReport.defaultMinimumAllocatedBytes
+        minimumAllocatedBytes: Int64 = TimeMachineAuditReport.defaultMinimumAllocatedBytes,
+        stopAtAncestor: String? = nil
     ) -> TimeMachineAuditReport {
         let homePath = normalizedPath(homeDirectory.path)
         var items: [TimeMachineAuditItem] = []
@@ -244,7 +261,7 @@ public struct TimeMachineAuditor: Sendable {
                 let normalized = normalizedPath(location.path)
                 guard seenPaths.insert(normalized).inserted else { continue }
 
-                let (status, inheritedAncestor) = inspectExclusion(at: normalized)
+                let (status, inheritedAncestor) = inspectExclusion(at: normalized, stopAtAncestor: stopAtAncestor)
                 let displayPath = abbreviate(normalized, homePath: homePath)
                 let inheritedDisplay = inheritedAncestor.map { abbreviate($0, homePath: homePath) }
                 let command: String? = (status == .notExcluded)
@@ -293,7 +310,10 @@ public struct TimeMachineAuditor: Sendable {
         )
     }
 
-    public func inspectExclusion(at rawPath: String) -> (status: TimeMachineExclusionStatus, inheritedFrom: String?) {
+    public func inspectExclusion(
+        at rawPath: String,
+        stopAtAncestor: String? = nil
+    ) -> (status: TimeMachineExclusionStatus, inheritedFrom: String?) {
         let path = normalizedPath(rawPath)
         guard path.hasPrefix("/") else { return (.unreadable, nil) }
 
@@ -309,13 +329,24 @@ public struct TimeMachineAuditor: Sendable {
             return (.excludedDirect, nil)
         }
 
+        let normalizedStopAncestor = stopAtAncestor.map(normalizedPath)
+        if let stop = normalizedStopAncestor, path == stop {
+            return (.notExcluded, nil)
+        }
+
         var current = parentDirectory(of: path)
         var depth = 0
         while let ancestor = current, depth < Self.maxAncestorDepth {
+            if let stop = normalizedStopAncestor,
+               ancestor != stop,
+               !ancestor.hasPrefix(stop + "/") {
+                break
+            }
             if hasExcludeXattr(at: ancestor) {
                 return (.excludedInherited, ancestor)
             }
             if ancestor == "/" { break }
+            if let stop = normalizedStopAncestor, ancestor == stop { break }
             current = parentDirectory(of: ancestor)
             depth += 1
         }

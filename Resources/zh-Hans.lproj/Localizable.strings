@@ -702,3 +702,16 @@
 "Cross-App" = "跨工具";
 "%lld copies" = "%lld 份";
 "%@ each" = "单份 %@";
+
+"Checking Time Machine exclusions…" = "正在检查时间机器排除状态…";
+"Time Machine Backup Audit" = "时间机器备份审计";
+"Checks if re-downloadable AI models & caches are included in Time Machine backups. Sessions stay protected." = "检查可重新下载的 AI 模型与缓存是否会被时间机器备份。会话记录始终保持受保护。";
+"All large AI model and cache folders are already excluded from Time Machine backups." = "所有大型 AI 模型与缓存目录均已从时间机器备份中排除。";
+"Exposed to Backup" = "待排除备份";
+"%lld locations" = "%lld 个位置";
+"Already Excluded" = "已排除备份";
+"Sessions Protected" = "受保护会话";
+"Never recommended" = "永不建议排除";
+"Exposed AI Folders (%lld)" = "尚未排除的 AI 目录（%lld）";
+"Run in Terminal to exclude re-downloadable folders without touching files." = "在终端运行即可将可重建目录从备份中排除，不会删除任何文件。";
+"Copy All tmutil Commands" = "复制全部 tmutil 命令";

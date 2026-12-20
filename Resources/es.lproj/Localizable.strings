@@ -702,3 +702,16 @@
 "Cross-App" = "Entre apps";
 "%lld copies" = "%lld copias";
 "%@ each" = "%@ c/u";
+
+"Checking Time Machine exclusions…" = "Comprobando exclusiones de Time Machine…";
+"Time Machine Backup Audit" = "Auditoría de copias de Time Machine";
+"Checks if re-downloadable AI models & caches are included in Time Machine backups. Sessions stay protected." = "Comprueba si los modelos de IA y cachés redescargables se incluyen en Time Machine. Las sesiones siguen protegidas.";
+"All large AI model and cache folders are already excluded from Time Machine backups." = "Todas las carpetas grandes de modelos de IA y cachés ya están excluidas de Time Machine.";
+"Exposed to Backup" = "Expuesto a copia";
+"%lld locations" = "%lld ubicaciones";
+"Already Excluded" = "Ya excluido";
+"Sessions Protected" = "Sesiones protegidas";
+"Never recommended" = "Nunca recomendado";
+"Exposed AI Folders (%lld)" = "Carpetas de IA sin excluir (%lld)";
+"Run in Terminal to exclude re-downloadable folders without touching files." = "Ejecútalo en Terminal para excluir carpetas redescargables sin modificar archivos.";
+"Copy All tmutil Commands" = "Copiar todos los comandos tmutil";

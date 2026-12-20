@@ -43,13 +43,34 @@ final class TimeMachineAuditTests: XCTestCase {
         XCTAssertEqual(parentStatus, 0)
 
         let auditor = TimeMachineAuditor()
-        XCTAssertEqual(auditor.inspectExclusion(at: directDir.path).status, .excludedDirect)
+        XCTAssertEqual(auditor.inspectExclusion(at: directDir.path, stopAtAncestor: root.path).status, .excludedDirect)
 
-        let inherited = auditor.inspectExclusion(at: inheritedChildDir.path)
+        let inherited = auditor.inspectExclusion(at: inheritedChildDir.path, stopAtAncestor: root.path)
         XCTAssertEqual(inherited.status, .excludedInherited)
         XCTAssertEqual(inherited.inheritedFrom, parentDir.standardizedFileURL.path)
 
-        XCTAssertEqual(auditor.inspectExclusion(at: exposedDir.path).status, .notExcluded)
+        XCTAssertEqual(auditor.inspectExclusion(at: exposedDir.path, stopAtAncestor: root.path).status, .notExcluded)
+    }
+
+    func testStopAtAncestorIsolatesHostDirectoryExclusions() throws {
+        let exposedDir = home.appendingPathComponent(".ollama/models", isDirectory: true)
+        try FileManager.default.createDirectory(at: exposedDir, withIntermediateDirectories: true)
+
+        // Simulate a host temp ancestor (like /private/var/folders on CI VMs) carrying a Time Machine xattr.
+        let payload = Data("com.apple.backupd".utf8)
+        let status = payload.withUnsafeBytes { ptr in
+            setxattr(root.path, TimeMachineAuditReport.excludeAttributeName, ptr.baseAddress, ptr.count, 0, XATTR_NOFOLLOW)
+        }
+        XCTAssertEqual(status, 0)
+
+        let auditor = TimeMachineAuditor()
+        let inheritedFromRoot = auditor.inspectExclusion(at: exposedDir.path, stopAtAncestor: root.path)
+        XCTAssertEqual(inheritedFromRoot.status, .excludedInherited)
+        XCTAssertEqual(inheritedFromRoot.inheritedFrom, root.standardizedFileURL.path)
+
+        let isolatedAtHome = auditor.inspectExclusion(at: exposedDir.path, stopAtAncestor: home.path)
+        XCTAssertEqual(isolatedAtHome.status, .notExcluded)
+        XCTAssertNil(isolatedAtHome.inheritedFrom)
     }
 
     func testSessionsAndAppDataAreNeverRecommendedForExclusion() throws {
@@ -134,13 +155,28 @@ final class TimeMachineAuditTests: XCTestCase {
             cancelled: false
         )
 
-        let audit = TimeMachineAuditor().audit(report: report, homeDirectory: home)
+        let audit = TimeMachineAuditor().audit(report: report, homeDirectory: home, stopAtAncestor: root.path)
         XCTAssertEqual(audit.freedBytes, 0)
         XCTAssertEqual(audit.exposedLocationCount, 1)
         XCTAssertEqual(audit.exposedAllocatedBytes, 40_000_000)
         XCTAssertEqual(audit.protectedSessionLocationCount, 2)
         XCTAssertEqual(audit.items.map(\.appID), ["ollama"])
         XCTAssertEqual(audit.items.first?.recommendedCommand, #"tmutil addexclusion "$HOME/.ollama/models""#)
+    }
+
+    func testRecommendedCommandsScriptCombinesExposedCommandsAndOmitsWhenAnonymized() {
+        let demo = TimeMachineAuditReport.demo()
+        XCTAssertEqual(demo.exposedItems.count, demo.exposedLocationCount)
+        XCTAssertEqual(demo.excludedItems.count, demo.excludedLocationCount)
+
+        let script = demo.recommendedCommandsScript
+        XCTAssertNotNil(script)
+        let lines = script?.split(separator: "\n") ?? []
+        XCTAssertEqual(lines.count, demo.exposedLocationCount)
+        XCTAssertTrue(lines.allSatisfy { $0.hasPrefix("tmutil addexclusion ") })
+
+        let anon = demo.anonymized()
+        XCTAssertNil(anon.recommendedCommandsScript)
     }
 
     func testRecommendedCommandUsesShellSafeQuotingForSpacesAndExternalVolumes() {
@@ -164,7 +200,7 @@ final class TimeMachineAuditTests: XCTestCase {
         let link = home.appendingPathComponent("symlink-models", isDirectory: true)
         try FileManager.default.createSymbolicLink(at: link, withDestinationURL: realTarget)
 
-        let result = TimeMachineAuditor().inspectExclusion(at: link.path)
+        let result = TimeMachineAuditor().inspectExclusion(at: link.path, stopAtAncestor: root.path)
         XCTAssertEqual(result.status, .unreadable)
         XCTAssertNil(result.inheritedFrom)
     }
