@@ -410,6 +410,22 @@ namespace StorageMap.Windows
             new Rule("Flair / AllenNLP Models", new[] {
                 ".flair",
                 ".allennlp"
+            }, new string[0], new string[0]),
+            // Docling local document-AI models ($DOCLING_ARTIFACTS_PATH, $XDG_CACHE_HOME\docling\models).
+            new Rule("Docling Models", new[] {
+                @".cache\docling\models"
+            }, new string[0], new string[0]),
+            // Rembg ($REMBG_HOME, $XDG_DATA_HOME\rembg, $U2NET_HOME) & DeepFace ($DEEPFACE_HOME\.deepface\weights) local vision models.
+            new Rule("Rembg / DeepFace Models", new[] {
+                ".rembg",
+                ".u2net",
+                @".deepface\weights"
+            }, new string[0], new string[0]),
+            // NVIDIA CUDA JIT ComputeCache ($CUDA_CACHE_PATH) & PyTorch C++ extensions cache ($TORCH_EXTENSIONS_DIR).
+            new Rule("CUDA / PyTorch Extensions Cache", new[] {
+                @"AppData\Roaming\NVIDIA\ComputeCache",
+                @".nv\ComputeCache",
+                @".cache\torch_extensions"
             }, new string[0], new string[0])
         };
 
@@ -717,6 +733,23 @@ namespace StorageMap.Windows
             {
                 AddResolvedEnvPath(results, GetEnvValue("FLAIR_CACHE_ROOT", overrides), null, profileFullPath);
                 AddResolvedEnvPath(results, GetEnvValue("ALLENNLP_CACHE_ROOT", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "Docling Models", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("DOCLING_ARTIFACTS_PATH", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("XDG_CACHE_HOME", overrides), @"docling\models", profileFullPath);
+            }
+            else if (string.Equals(appName, "Rembg / DeepFace Models", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("REMBG_HOME", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("XDG_DATA_HOME", overrides), "rembg", profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("U2NET_HOME", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("DEEPFACE_HOME", overrides), @".deepface\weights", profileFullPath);
+            }
+            else if (string.Equals(appName, "CUDA / PyTorch Extensions Cache", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("CUDA_CACHE_PATH", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("TORCH_EXTENSIONS_DIR", overrides), null, profileFullPath);
             }
             return results;
         }

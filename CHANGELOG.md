@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.71.0 (Build 74)
+
+- **75 macOS Tools & 60 Windows Tools Dual Milestone — Docling (`$DOCLING_ARTIFACTS_PATH` / `$XDG_CACHE_HOME/docling/models`), Rembg / DeepFace (`$REMBG_HOME` / `$U2NET_HOME` / `$DEEPFACE_HOME` / `$XDG_DATA_HOME/rembg`) & CUDA / PyTorch Extensions Cache (`$CUDA_CACHE_PATH` / `$TORCH_EXTENSIONS_DIR`) Coverage (macOS 72 → 75 Tools, Windows 57 → 60 Tools, 50 → 56 Official Env Overrides)**: Benchmarked official IBM / LF AI & Data `docling-project/docling` local artifact paths, `danielgatis/rembg` & `serengil/deepface` vision weight caches, NVIDIA CUDA JIT ComputeCache environment variables, and PyTorch `torch.utils.cpp_extension` build caches across macOS and Windows with 100% read-only symlink-safe traversal (`freedBytes: 0`):
+  - **Docling Models (`docling-models`, macOS + Windows)**: Tracks `~/.cache/docling/models` plus `DOCLING_ARTIFACTS_PATH` and `XDG_CACHE_HOME/docling/models` overrides with strict `lstat` `S_IFDIR` symlink rejection.
+  - **Rembg / DeepFace Models (`rembg-deepface-models`, macOS + Windows)**: Tracks `~/.rembg`, `~/.u2net`, and `~/.deepface/weights` plus `REMBG_HOME`, `U2NET_HOME`, `XDG_DATA_HOME/rembg`, and `DEEPFACE_HOME` (strictly scoped to `.deepface/weights` with base-directory symlink rejection).
+  - **CUDA / PyTorch Extensions Cache (`cuda-torch-extensions`, macOS + Windows)**: Tracks `~/Library/Application Support/NVIDIA/ComputeCache` (`%APPDATA%\NVIDIA\ComputeCache` on Windows), `~/.nv/ComputeCache`, and `~/.cache/torch_extensions` plus `CUDA_CACHE_PATH` and `TORCH_EXTENSIONS_DIR` overrides with strict symlink rejection.
+- **Verification**: Expanded isolated Swift unit test suite to **394 tests** (+4 in `Tests/StorageCoreTests/DoclingRembgCudaTests.swift`), updated `StorageHistory.supportedIDs` assertions to **75**, and added Windows fixture assertions for all 3 new rules and 6 env overrides (+2 XDG overrides).
+
 ## 0.70.0 (Build 73)
 
 - **70+ macOS Tools & 50 Official Env Overrides Dual Milestone — Tabby (TabbyML) (`$TABBY_ROOT` / `$TABBY_MODEL_CACHE_ROOT`), CuPy / Numba JIT Cache (`$CUPY_CACHE_DIR` / `$NUMBA_CACHE_DIR` / `$XDG_CACHE_HOME/numba`) & Flair / AllenNLP Models (`$FLAIR_CACHE_ROOT` / `$ALLENNLP_CACHE_ROOT`) Coverage (macOS 69 → 72 Tools, Windows 54 → 57 Tools, 44 → 50 Official Env Overrides)**: Benchmarked official TabbyML self-hosted AI coding assistant storage/backup docs, CuPy GPU kernel cache environment variables, Numba LLVM/JIT disk caching, and Flair/AllenNLP pretrained NLP model directories across macOS and Windows with strict credential and chat-DB isolation (`freedBytes: 0`):

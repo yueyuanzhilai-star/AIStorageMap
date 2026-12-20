@@ -109,7 +109,10 @@ public struct AppDiscovery: Sendable {
             bentoMLStore(under: home, env: env),
             tabbyML(under: home, env: env),
             cupyNumbaCache(under: home, env: env),
-            flairAllenNLPModels(under: home, env: env)
+            flairAllenNLPModels(under: home, env: env),
+            doclingModels(under: home, env: env),
+            rembgDeepFaceModels(under: home, env: env),
+            cudaTorchExtensionsCache(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -176,6 +179,9 @@ public struct AppDiscovery: Sendable {
         case "tabby-ml": return "Tabby (TabbyML)"
         case "cupy-numba-cache": return "CuPy / Numba JIT Cache"
         case "flair-allennlp": return "Flair / AllenNLP Models"
+        case "docling-models": return "Docling Models"
+        case "rembg-deepface-models": return "Rembg / DeepFace Models"
+        case "cuda-torch-extensions": return "CUDA / PyTorch Extensions Cache"
         default: return appID
         }
     }
@@ -1050,6 +1056,66 @@ public struct AppDiscovery: Sendable {
             extra.append(ScanRoot(url: allenNLP, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
         }
         return localData(id: "flair-allennlp", name: "Flair / AllenNLP Models", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func doclingModels(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Docling local document-AI models (~/.cache/docling/models, $DOCLING_ARTIFACTS_PATH, $XDG_CACHE_HOME/docling/models).
+        let locations = [
+            Location(".cache/docling/models", .models, .localModels)
+        ]
+        var extra: [ScanRoot] = []
+        if let artifacts = env.doclingArtifactsURL() {
+            extra.append(ScanRoot(url: artifacts, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let xdg = env.doclingXdgCacheURL() {
+            extra.append(ScanRoot(url: xdg, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "docling-models", name: "Docling Models", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func rembgDeepFaceModels(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Rembg (~/.rembg, ~/.u2net, $REMBG_HOME, $XDG_DATA_HOME/rembg, $U2NET_HOME)
+        // and DeepFace (~/.deepface/weights, $DEEPFACE_HOME/.deepface/weights) local vision model weights.
+        let locations = [
+            Location(".rembg", .models, .localModels),
+            Location(".u2net", .models, .localModels),
+            Location(".deepface/weights", .models, .localModels)
+        ]
+        var extra: [ScanRoot] = []
+        if let rembg = env.rembgHomeURL() {
+            extra.append(ScanRoot(url: rembg, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let rembgXdg = env.rembgXdgDataURL() {
+            extra.append(ScanRoot(url: rembgXdg, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let u2net = env.u2netHomeURL() {
+            extra.append(ScanRoot(url: u2net, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let deepFace = env.deepFaceWeightsURL() {
+            extra.append(ScanRoot(url: deepFace, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "rembg-deepface-models", name: "Rembg / DeepFace Models", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func cudaTorchExtensionsCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // NVIDIA CUDA JIT ComputeCache (~/Library/Application Support/NVIDIA/ComputeCache, ~/.nv/ComputeCache, $CUDA_CACHE_PATH)
+        // and PyTorch C++ extensions build cache (~/.cache/torch_extensions, $TORCH_EXTENSIONS_DIR).
+        let locations = [
+            Location("Library/Application Support/NVIDIA/ComputeCache", .cache, .componentCache),
+            Location(".nv/ComputeCache", .cache, .componentCache),
+            Location(".cache/torch_extensions", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        if let cuda = env.cudaCacheURL() {
+            extra.append(ScanRoot(url: cuda, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let torchExt = env.torchExtensionsURL() {
+            extra.append(ScanRoot(url: torchExt, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "cuda-torch-extensions", name: "CUDA / PyTorch Extensions Cache", markers: locations,
                          locations: locations, extraRoots: extra, under: home)
     }
 

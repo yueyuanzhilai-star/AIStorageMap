@@ -165,6 +165,12 @@ enum StorageTheme {
             adaptive(0x0284C7, 0x38BDF8)
         case "flair-allennlp":
             adaptive(0x7C3AED, 0xA78BFA)
+        case "docling-models":
+            adaptive(0x0F766E, 0x2DD4BF)
+        case "rembg-deepface-models":
+            adaptive(0xDB2777, 0xF472B6)
+        case "cuda-torch-extensions":
+            adaptive(0x15803D, 0x4ADE80)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

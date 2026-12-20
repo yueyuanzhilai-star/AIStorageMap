@@ -2139,6 +2139,9 @@ struct AppStorageGlyph: View {
         case "tabby-ml": "terminal.fill"
         case "cupy-numba-cache": "cpu.fill"
         case "flair-allennlp": "text.book.closed"
+        case "docling-models": "doc.viewfinder.fill"
+        case "rembg-deepface-models": "person.crop.rectangle.stack"
+        case "cuda-torch-extensions": "memorychip.fill"
         default: "app"
         }
     }

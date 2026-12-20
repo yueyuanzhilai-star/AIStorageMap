@@ -6,7 +6,7 @@ import Foundation
 /// `HF_XET_CACHE`, `HF_ASSETS_CACHE`, `LLAMA_CACHE`, `TORCH_HOME`, `UV_CACHE_DIR`,
 /// `PLAYWRIGHT_BROWSERS_PATH`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `CODEX_HOME`,
 /// `CLAUDE_CONFIG_DIR`, `QWEN_HOME`, `FASTEMBED_CACHE_PATH`, `OPENCLAW_STATE_DIR`,
-/// `MODELSCOPE_CACHE`, `MODELS_PATH`, `KAGGLEHUB_CACHE`, `VLLM_CACHE_ROOT`, `EXO_DEFAULT_MODELS_DIR`, `TRITON_CACHE_DIR`, `INVOKEAI_ROOT`, `PIXI_CACHE_DIR`, `RATTLER_CACHE_DIR`, `KERAS_HOME`, `CONDA_PKGS_DIRS`, `PADDLE_PDX_CACHE_HOME`, `PIP_CACHE_DIR`, `NLTK_DATA`, `TFHUB_CACHE_DIR`, `TORCHINDUCTOR_CACHE_DIR`, `TIKTOKEN_CACHE_DIR`, `WANDB_CACHE_DIR`, `WANDB_DATA_DIR`, `FLASHINFER_WORKSPACE_BASE`, `JAX_COMPILATION_CACHE_DIR`, `STANZA_RESOURCES_DIR`, `GENSIM_DATA_DIR`, `POETRY_CACHE_DIR`, `TTS_HOME`, `BENTOML_HOME`, `TABBY_ROOT`, `TABBY_MODEL_CACHE_ROOT`, `CUPY_CACHE_DIR`, `NUMBA_CACHE_DIR`, `FLAIR_CACHE_ROOT`, `ALLENNLP_CACHE_ROOT`).
+/// `MODELSCOPE_CACHE`, `MODELS_PATH`, `KAGGLEHUB_CACHE`, `VLLM_CACHE_ROOT`, `EXO_DEFAULT_MODELS_DIR`, `TRITON_CACHE_DIR`, `INVOKEAI_ROOT`, `PIXI_CACHE_DIR`, `RATTLER_CACHE_DIR`, `KERAS_HOME`, `CONDA_PKGS_DIRS`, `PADDLE_PDX_CACHE_HOME`, `PIP_CACHE_DIR`, `NLTK_DATA`, `TFHUB_CACHE_DIR`, `TORCHINDUCTOR_CACHE_DIR`, `TIKTOKEN_CACHE_DIR`, `WANDB_CACHE_DIR`, `WANDB_DATA_DIR`, `FLASHINFER_WORKSPACE_BASE`, `JAX_COMPILATION_CACHE_DIR`, `STANZA_RESOURCES_DIR`, `GENSIM_DATA_DIR`, `POETRY_CACHE_DIR`, `TTS_HOME`, `BENTOML_HOME`, `TABBY_ROOT`, `TABBY_MODEL_CACHE_ROOT`, `CUPY_CACHE_DIR`, `NUMBA_CACHE_DIR`, `FLAIR_CACHE_ROOT`, `ALLENNLP_CACHE_ROOT`, `DOCLING_ARTIFACTS_PATH`, `REMBG_HOME`, `U2NET_HOME`, `DEEPFACE_HOME`, `CUDA_CACHE_PATH`, `TORCH_EXTENSIONS_DIR`).
 ///
 /// Safety invariants:
 /// - Never follows symlinks (`lstat` checks `S_IFDIR` only; symlinks are rejected).
@@ -23,6 +23,7 @@ import Foundation
 ///   are never scanned.
 /// - For `TABBY_ROOT`, scopes strictly to `models` and `index` subdirectories so `config.toml`,
 ///   `ee/db.sqlite`, and `events/` are never scanned.
+/// - For `DEEPFACE_HOME`, scopes strictly to the `.deepface/weights` subdirectory.
 public struct EnvironmentPathResolver: Sendable {
     private static let unsafeExactRoots: Set<String> = [
         "/", "/System", "/Library", "/Applications", "/Users", "/Volumes",
@@ -309,6 +310,38 @@ public struct EnvironmentPathResolver: Sendable {
 
     public func allenNLPCacheURL() -> URL? {
         resolveExistingDirectory(environment["ALLENNLP_CACHE_ROOT"])
+    }
+
+    public func doclingArtifactsURL() -> URL? {
+        resolveExistingDirectory(environment["DOCLING_ARTIFACTS_PATH"])
+    }
+
+    public func doclingXdgCacheURL() -> URL? {
+        resolveExistingDirectory(environment["XDG_CACHE_HOME"], subdirectory: "docling/models")
+    }
+
+    public func rembgHomeURL() -> URL? {
+        resolveExistingDirectory(environment["REMBG_HOME"])
+    }
+
+    public func rembgXdgDataURL() -> URL? {
+        resolveExistingDirectory(environment["XDG_DATA_HOME"], subdirectory: "rembg")
+    }
+
+    public func u2netHomeURL() -> URL? {
+        resolveExistingDirectory(environment["U2NET_HOME"])
+    }
+
+    public func deepFaceWeightsURL() -> URL? {
+        resolveExistingDirectory(environment["DEEPFACE_HOME"], subdirectory: ".deepface/weights")
+    }
+
+    public func cudaCacheURL() -> URL? {
+        resolveExistingDirectory(environment["CUDA_CACHE_PATH"])
+    }
+
+    public func torchExtensionsURL() -> URL? {
+        resolveExistingDirectory(environment["TORCH_EXTENSIONS_DIR"])
     }
 
     public func resolveExistingDirectory(_ rawValue: String?, subdirectory: String? = nil) -> URL? {

@@ -580,6 +580,50 @@ try {
     $rFlair = $r39Report.Apps | Where-Object Name -eq 'Flair / AllenNLP Models'
     Assert-Equal $rFlair.Bytes 4096 'Flair / AllenNLP Models should combine default directories with FLAIR_CACHE_ROOT and ALLENNLP_CACHE_ROOT.'
 
+        # Round 40: Docling Models ($DOCLING_ARTIFACTS_PATH, $XDG_CACHE_HOME\docling\models), Rembg / DeepFace Models ($REMBG_HOME, $XDG_DATA_HOME\rembg, $U2NET_HOME, $DEEPFACE_HOME\.deepface\weights) & CUDA / PyTorch Extensions Cache ($CUDA_CACHE_PATH, $TORCH_EXTENSIONS_DIR)
+    $r40Profile = Join-Path $fixture 'docling-rembg-cuda-profile'
+    $doclingArtCustom = Join-Path $fixture 'custom-docling-artifacts'
+    $xdgDoclingCustom = Join-Path $fixture 'custom-xdg-docling'
+    $rembgCustom = Join-Path $fixture 'custom-rembg-home'
+    $xdgRembgCustom = Join-Path $fixture 'custom-xdg-rembg'
+    $u2netCustom = Join-Path $fixture 'custom-u2net-home'
+    $deepfaceCustom = Join-Path $fixture 'custom-deepface-home'
+    $cudaCustom = Join-Path $fixture 'custom-cuda-cache'
+    $torchExtCustom = Join-Path $fixture 'custom-torch-ext'
+    Add-FixtureFile (Join-Path $r40Profile '.cache\docling\models\layout.onnx') 1024
+    Add-FixtureFile (Join-Path $doclingArtCustom 'tableformer.bin') 1024
+    Add-FixtureFile (Join-Path $xdgDoclingCustom 'docling\models\ocr.onnx') 1024
+    Add-FixtureFile (Join-Path $r40Profile '.rembg\u2net.onnx') 512
+    Add-FixtureFile (Join-Path $r40Profile '.u2net\silueta.onnx') 512
+    Add-FixtureFile (Join-Path $r40Profile '.deepface\weights\vgg_face.h5') 512
+    Add-FixtureFile (Join-Path $rembgCustom 'isnet.onnx') 512
+    Add-FixtureFile (Join-Path $xdgRembgCustom 'rembg\bria.onnx') 512
+    Add-FixtureFile (Join-Path $u2netCustom 'u2netp.onnx') 512
+    Add-FixtureFile (Join-Path $deepfaceCustom '.deepface\weights\arcface.h5') 512
+    Add-FixtureFile (Join-Path $deepfaceCustom 'ignored.json') 9999
+    Add-FixtureFile (Join-Path $r40Profile 'AppData\Roaming\NVIDIA\ComputeCache\v0\kernel.cubin') 1024
+    Add-FixtureFile (Join-Path $r40Profile '.nv\ComputeCache\ptx.bin') 512
+    Add-FixtureFile (Join-Path $r40Profile '.cache\torch_extensions\py311\ext.pyd') 512
+    Add-FixtureFile (Join-Path $cudaCustom 'jit.cubin') 1024
+    Add-FixtureFile (Join-Path $torchExtCustom 'fused_adam.pyd') 1024
+    $r40Env = [Collections.Generic.Dictionary[string, string]]::new()
+    $r40Env['DOCLING_ARTIFACTS_PATH'] = $doclingArtCustom
+    $r40Env['XDG_CACHE_HOME'] = $xdgDoclingCustom
+    $r40Env['REMBG_HOME'] = $rembgCustom
+    $r40Env['XDG_DATA_HOME'] = $xdgRembgCustom
+    $r40Env['U2NET_HOME'] = $u2netCustom
+    $r40Env['DEEPFACE_HOME'] = $deepfaceCustom
+    $r40Env['CUDA_CACHE_PATH'] = $cudaCustom
+    $r40Env['TORCH_EXTENSIONS_DIR'] = $torchExtCustom
+    $r40Report = [StorageMap.Windows.Scanner]::Scan($r40Profile, $cancellation, $r40Env)
+    Assert-Equal $r40Report.Apps.Count 3 'Docling Models, Rembg / DeepFace Models, and CUDA / PyTorch Extensions Cache should be discovered on Windows.'
+    $rDocling = $r40Report.Apps | Where-Object Name -eq 'Docling Models'
+    Assert-Equal $rDocling.Bytes 3072 'Docling Models should combine default cache with DOCLING_ARTIFACTS_PATH and XDG_CACHE_HOME\docling\models.'
+    $rRembg = $r40Report.Apps | Where-Object Name -eq 'Rembg / DeepFace Models'
+    Assert-Equal $rRembg.Bytes 3584 'Rembg / DeepFace Models should combine default weights with REMBG_HOME, XDG_DATA_HOME\rembg, U2NET_HOME, and DEEPFACE_HOME\.deepface\weights while excluding root files.'
+    $rCuda = $r40Report.Apps | Where-Object Name -eq 'CUDA / PyTorch Extensions Cache'
+    Assert-Equal $rCuda.Bytes 4096 'CUDA / PyTorch Extensions Cache should combine NVIDIA ComputeCache and torch_extensions with CUDA_CACHE_PATH and TORCH_EXTENSIONS_DIR.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {
