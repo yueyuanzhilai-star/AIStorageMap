@@ -2133,6 +2133,9 @@ struct AppStorageGlyph: View {
         case "wandb-cache": "chart.xyaxis.line"
         case "flashinfer-jax-cache": "bolt.shield.fill"
         case "nlp-models": "text.book.closed.fill"
+        case "poetry-cache": "shippingbox.and.arrow.backward"
+        case "tts-models": "waveform.and.mic"
+        case "bentoml-store": "cube.transparent.fill"
         default: "app"
         }
     }

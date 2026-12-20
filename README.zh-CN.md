@@ -111,7 +111,7 @@ open "dist/AI Storage Map.app" --args --demo
 > 说明：本地构建脚本默认使用临时自签名（`codesign --sign -`），无需付费 Apple Developer ID 证书即可直接编译运行。
 
 ```bash
-# 运行全部 382 项隔离样本单元测试
+# 运行全部 386 项隔离样本单元测试
 swift test
 
 # 启动内置纯只读 MCP stdio 服务端供编程 Agent 原生调用（配置见 llms.txt）

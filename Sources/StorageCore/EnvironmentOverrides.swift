@@ -6,7 +6,7 @@ import Foundation
 /// `HF_XET_CACHE`, `HF_ASSETS_CACHE`, `LLAMA_CACHE`, `TORCH_HOME`, `UV_CACHE_DIR`,
 /// `PLAYWRIGHT_BROWSERS_PATH`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `CODEX_HOME`,
 /// `CLAUDE_CONFIG_DIR`, `QWEN_HOME`, `FASTEMBED_CACHE_PATH`, `OPENCLAW_STATE_DIR`,
-/// `MODELSCOPE_CACHE`, `MODELS_PATH`, `KAGGLEHUB_CACHE`, `VLLM_CACHE_ROOT`, `EXO_DEFAULT_MODELS_DIR`, `TRITON_CACHE_DIR`, `INVOKEAI_ROOT`, `PIXI_CACHE_DIR`, `RATTLER_CACHE_DIR`, `KERAS_HOME`, `CONDA_PKGS_DIRS`, `PADDLE_PDX_CACHE_HOME`, `PIP_CACHE_DIR`, `NLTK_DATA`, `TFHUB_CACHE_DIR`, `TORCHINDUCTOR_CACHE_DIR`, `TIKTOKEN_CACHE_DIR`, `WANDB_CACHE_DIR`, `WANDB_DATA_DIR`, `FLASHINFER_WORKSPACE_BASE`, `JAX_COMPILATION_CACHE_DIR`, `STANZA_RESOURCES_DIR`, `GENSIM_DATA_DIR`).
+/// `MODELSCOPE_CACHE`, `MODELS_PATH`, `KAGGLEHUB_CACHE`, `VLLM_CACHE_ROOT`, `EXO_DEFAULT_MODELS_DIR`, `TRITON_CACHE_DIR`, `INVOKEAI_ROOT`, `PIXI_CACHE_DIR`, `RATTLER_CACHE_DIR`, `KERAS_HOME`, `CONDA_PKGS_DIRS`, `PADDLE_PDX_CACHE_HOME`, `PIP_CACHE_DIR`, `NLTK_DATA`, `TFHUB_CACHE_DIR`, `TORCHINDUCTOR_CACHE_DIR`, `TIKTOKEN_CACHE_DIR`, `WANDB_CACHE_DIR`, `WANDB_DATA_DIR`, `FLASHINFER_WORKSPACE_BASE`, `JAX_COMPILATION_CACHE_DIR`, `STANZA_RESOURCES_DIR`, `GENSIM_DATA_DIR`, `POETRY_CACHE_DIR`, `TTS_HOME`, `BENTOML_HOME`).
 ///
 /// Safety invariants:
 /// - Never follows symlinks (`lstat` checks `S_IFDIR` only; symlinks are rejected).
@@ -18,6 +18,9 @@ import Foundation
 ///   subdirectories so `$QWEN_HOME/.env`, `oauth_creds.json`, and `settings.json` are never scanned.
 /// - For `OPENCLAW_STATE_DIR`, scopes strictly to `agents`, `sessions`, `logs`, `tmp`, and `cache`
 ///   subdirectories so `openclaw.json` and gateway credentials are never scanned.
+/// - For `TTS_HOME`, scopes strictly to the `tts` subdirectory; for `BENTOML_HOME`, scopes strictly
+///   to `models` and `bentos` subdirectories so `.yatai.yaml` and `configuration.yaml` credentials
+///   are never scanned.
 public struct EnvironmentPathResolver: Sendable {
     private static let unsafeExactRoots: Set<String> = [
         "/", "/System", "/Library", "/Applications", "/Users", "/Volumes",
@@ -248,6 +251,30 @@ public struct EnvironmentPathResolver: Sendable {
 
     public func gensimDataURL() -> URL? {
         resolveExistingDirectory(environment["GENSIM_DATA_DIR"])
+    }
+
+    public func poetryCacheURL() -> URL? {
+        resolveExistingDirectory(environment["POETRY_CACHE_DIR"])
+    }
+
+    public func ttsHomeModelsURL() -> URL? {
+        resolveExistingDirectory(environment["TTS_HOME"], subdirectory: "tts")
+    }
+
+    public func ttsXdgDataURL() -> URL? {
+        resolveExistingDirectory(environment["XDG_DATA_HOME"], subdirectory: "tts")
+    }
+
+    public func barkCacheURL() -> URL? {
+        resolveExistingDirectory(environment["XDG_CACHE_HOME"], subdirectory: "suno/bark_v0")
+    }
+
+    public func bentoMLModelsURL() -> URL? {
+        resolveExistingDirectory(environment["BENTOML_HOME"], subdirectory: "models")
+    }
+
+    public func bentoMLBentosURL() -> URL? {
+        resolveExistingDirectory(environment["BENTOML_HOME"], subdirectory: "bentos")
     }
 
     public func resolveExistingDirectory(_ rawValue: String?, subdirectory: String? = nil) -> URL? {

@@ -103,7 +103,10 @@ public struct AppDiscovery: Sendable {
             mlCompilerCache(under: home, env: env),
             wandbCache(under: home, env: env),
             flashInferJaxCache(under: home, env: env),
-            nlpModels(under: home, env: env)
+            nlpModels(under: home, env: env),
+            poetryCache(under: home, env: env),
+            ttsModels(under: home, env: env),
+            bentoMLStore(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -164,6 +167,9 @@ public struct AppDiscovery: Sendable {
         case "wandb-cache": return "Weights & Biases Cache"
         case "flashinfer-jax-cache": return "FlashInfer / JAX Cache"
         case "nlp-models": return "Stanza / Gensim Models"
+        case "poetry-cache": return "Poetry Cache"
+        case "tts-models": return "Coqui TTS / Bark"
+        case "bentoml-store": return "BentoML Store"
         default: return appID
         }
     }
@@ -926,6 +932,59 @@ public struct AppDiscovery: Sendable {
             extra.append(ScanRoot(url: gensim, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
         }
         return localData(id: "nlp-models", name: "Stanza / Gensim Models", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func poetryCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Poetry Python dependency & wheel cache (~/Library/Caches/pypoetry and $POETRY_CACHE_DIR).
+        // Strictly excludes ~/Library/Application Support/pypoetry (auth.toml, config.toml).
+        let locations = [
+            Location("Library/Caches/pypoetry", .cache, .componentCache)
+        ]
+        let extra = env.poetryCacheURL().map {
+            [ScanRoot(url: $0, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR))]
+        } ?? []
+        return localData(id: "poetry-cache", name: "Poetry Cache", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func ttsModels(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Coqui TTS (~/Library/Application Support/tts, ~/.local/share/tts, $TTS_HOME/tts, $XDG_DATA_HOME/tts)
+        // and Suno Bark (~/.cache/suno/bark_v0, $XDG_CACHE_HOME/suno/bark_v0) local speech model weights.
+        let locations = [
+            Location("Library/Application Support/tts", .models, .localModels),
+            Location(".local/share/tts", .models, .localModels),
+            Location(".cache/suno/bark_v0", .models, .localModels)
+        ]
+        var extra: [ScanRoot] = []
+        if let ttsHome = env.ttsHomeModelsURL() {
+            extra.append(ScanRoot(url: ttsHome, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let ttsXdg = env.ttsXdgDataURL() {
+            extra.append(ScanRoot(url: ttsXdg, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let bark = env.barkCacheURL() {
+            extra.append(ScanRoot(url: bark, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "tts-models", name: "Coqui TTS / Bark", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func bentoMLStore(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // BentoML local model store & built bentos (~/bentoml/{models,bentos} and $BENTOML_HOME/{models,bentos}).
+        // Strictly excludes ~/bentoml/.yatai.yaml and configuration.yaml credentials.
+        let locations = [
+            Location("bentoml/models", .models, .localModels),
+            Location("bentoml/bentos", .appData, .appState)
+        ]
+        var extra: [ScanRoot] = []
+        if let models = env.bentoMLModelsURL() {
+            extra.append(ScanRoot(url: models, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let bentos = env.bentoMLBentosURL() {
+            extra.append(ScanRoot(url: bentos, category: .appData, role: .appState, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "bentoml-store", name: "BentoML Store", markers: locations,
                          locations: locations, extraRoots: extra, under: home)
     }
 

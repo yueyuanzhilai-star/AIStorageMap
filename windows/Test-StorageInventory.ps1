@@ -498,6 +498,44 @@ try {
     $rNlp = $r37Report.Apps | Where-Object Name -eq 'Stanza / Gensim Models'
     Assert-Equal $rNlp.Bytes 4096 'Stanza / Gensim Models should combine default directories with STANZA_RESOURCES_DIR and GENSIM_DATA_DIR.'
 
+        # Round 38: Poetry Cache ($POETRY_CACHE_DIR), Coqui TTS / Bark ($TTS_HOME, $XDG_DATA_HOME, $XDG_CACHE_HOME) & BentoML Store ($BENTOML_HOME)
+    $r38Profile = Join-Path $fixture 'poetry-tts-bentoml-profile'
+    $poetryCustom = Join-Path $fixture 'custom-poetry-cache'
+    $ttsHomeCustom = Join-Path $fixture 'custom-tts-home'
+    $xdgDataCustom = Join-Path $fixture 'custom-xdg-data'
+    $xdgCacheCustom = Join-Path $fixture 'custom-xdg-cache'
+    $bentoCustom = Join-Path $fixture 'custom-bentoml-home'
+    Add-FixtureFile (Join-Path $r38Profile 'AppData\Local\pypoetry\Cache\artifacts\torch.whl') 1024
+    Add-FixtureFile (Join-Path $r38Profile 'AppData\Roaming\pypoetry\auth.toml') 9999
+    Add-FixtureFile (Join-Path $r38Profile 'AppData\Roaming\pypoetry\config.toml') 8888
+    Add-FixtureFile (Join-Path $poetryCustom 'virtualenvs\venv.bin') 512
+    Add-FixtureFile (Join-Path $r38Profile 'AppData\Local\tts\xtts_v2\model.pth') 2048
+    Add-FixtureFile (Join-Path $r38Profile '.cache\suno\bark_v0\text_2.pt') 1024
+    Add-FixtureFile (Join-Path $ttsHomeCustom 'tts\vits\model.pth') 512
+    Add-FixtureFile (Join-Path $xdgDataCustom 'tts\tacotron\model.pth') 256
+    Add-FixtureFile (Join-Path $xdgCacheCustom 'suno\bark_v0\coarse_2.pt') 256
+    Add-FixtureFile (Join-Path $r38Profile 'bentoml\models\llama3\model.safetensors') 2048
+    Add-FixtureFile (Join-Path $r38Profile 'bentoml\bentos\svc\bento.yaml') 512
+    Add-FixtureFile (Join-Path $r38Profile 'bentoml\.yatai.yaml') 9999
+    Add-FixtureFile (Join-Path $r38Profile 'bentoml\configuration.yaml') 8888
+    Add-FixtureFile (Join-Path $bentoCustom 'models\whisper\model.bin') 1024
+    Add-FixtureFile (Join-Path $bentoCustom 'bentos\api\bento.tar') 512
+    Add-FixtureFile (Join-Path $bentoCustom '.yatai.yaml') 7777
+    $r38Env = [Collections.Generic.Dictionary[string, string]]::new()
+    $r38Env['POETRY_CACHE_DIR'] = $poetryCustom
+    $r38Env['TTS_HOME'] = $ttsHomeCustom
+    $r38Env['XDG_DATA_HOME'] = $xdgDataCustom
+    $r38Env['XDG_CACHE_HOME'] = $xdgCacheCustom
+    $r38Env['BENTOML_HOME'] = $bentoCustom
+    $r38Report = [StorageMap.Windows.Scanner]::Scan($r38Profile, $cancellation, $r38Env)
+    Assert-Equal $r38Report.Apps.Count 3 'Poetry Cache, Coqui TTS / Bark, and BentoML Store should be discovered on Windows.'
+    $rPoetry = $r38Report.Apps | Where-Object Name -eq 'Poetry Cache'
+    Assert-Equal $rPoetry.Bytes 1536 'Poetry Cache should combine LocalAppData\pypoetry\Cache and POETRY_CACHE_DIR while excluding auth.toml and config.toml.'
+    $rTts = $r38Report.Apps | Where-Object Name -eq 'Coqui TTS / Bark'
+    Assert-Equal $rTts.Bytes 4096 'Coqui TTS / Bark should combine default models with TTS_HOME, XDG_DATA_HOME, and XDG_CACHE_HOME overrides.'
+    $rBento = $r38Report.Apps | Where-Object Name -eq 'BentoML Store'
+    Assert-Equal $rBento.Bytes 4096 'BentoML Store should measure models and bentos while excluding .yatai.yaml and configuration.yaml.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

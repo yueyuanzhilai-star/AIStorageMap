@@ -153,6 +153,12 @@ enum StorageTheme {
             adaptive(0x7C3AED, 0xA78BFA)
         case "nlp-models":
             adaptive(0x0D9488, 0x2DD4BF)
+        case "poetry-cache":
+            adaptive(0x2563EB, 0x60A5FA)
+        case "tts-models":
+            adaptive(0xDB2777, 0xF472B6)
+        case "bentoml-store":
+            adaptive(0x059669, 0x34D399)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

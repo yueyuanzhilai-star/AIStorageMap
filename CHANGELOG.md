@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.69.0 (Build 72)
+
+- **Poetry Cache (`$POETRY_CACHE_DIR`), Coqui TTS / Bark (`$TTS_HOME` / `$XDG_DATA_HOME` / `$XDG_CACHE_HOME`) & BentoML Store (`$BENTOML_HOME`) Coverage (macOS 66 → 69 Tools, Windows 51 → 54 Tools, 41 → 44 Official Env Overrides)**: Benchmarked official Poetry cache configuration, Coqui TTS / Suno Bark speech synthesis weight directories, and BentoML local model/bento store layouts across macOS and Windows with strict credential isolation (`freedBytes: 0`):
+  - **Poetry Cache (`poetry-cache`, macOS + Windows)**: Tracks `~/Library/Caches/pypoetry` (macOS) and `%LOCALAPPDATA%\pypoetry\Cache` (Windows) plus `POETRY_CACHE_DIR` override with strict symlink rejection, never touching `~/Library/Application Support/pypoetry/{auth.toml,config.toml}` or `%APPDATA%\pypoetry`.
+  - **Coqui TTS / Bark (`tts-models`, macOS + Windows)**: Tracks `~/Library/Application Support/tts` (`%LOCALAPPDATA%\tts` on Windows), `~/.local/share/tts`, and `~/.cache/suno/bark_v0` plus `TTS_HOME` (strictly scoped to `tts` with base-directory symlink rejection), `XDG_DATA_HOME/tts`, and `XDG_CACHE_HOME/suno/bark_v0` overrides.
+  - **BentoML Store (`bentoml-store`, macOS + Windows)**: Tracks `~/bentoml/models` and `~/bentoml/bentos` plus `BENTOML_HOME` (strictly scoped to `models` and `bentos` with base-directory symlink rejection), never touching `~/bentoml/.yatai.yaml` or `configuration.yaml` credentials.
+- **Verification**: Expanded isolated Swift unit test suite to **386 tests** (+4 in `Tests/StorageCoreTests/PoetryTtsBentoMlTests.swift`), updated `StorageHistory.supportedIDs` assertions to **69**, and added Windows fixture assertions for all 3 new rules and env overrides.
+
 ## 0.68.0 (Build 71)
 
 - **50+ Windows Tools & 40+ Official Env Overrides Milestone — Weights & Biases (`$WANDB_CACHE_DIR` / `$WANDB_DATA_DIR`), FlashInfer / JAX (`$FLASHINFER_WORKSPACE_BASE` / `$JAX_COMPILATION_CACHE_DIR`) & Stanza / Gensim (`$STANZA_RESOURCES_DIR` / `$GENSIM_DATA_DIR`) Coverage (macOS 63 → 66 Tools, Windows 48 → 51 Tools, 35 → 41 Official Env Overrides)**: Benchmarked official W&B artifact storage, FlashInfer JIT GPU kernel caching, JAX persistent XLA compilation caching, and Stanford Stanza / Gensim local NLP model layouts across macOS and Windows with strict credential isolation (`freedBytes: 0`):

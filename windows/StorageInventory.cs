@@ -380,6 +380,21 @@ namespace StorageMap.Windows
             new Rule("Stanza / Gensim Models", new[] {
                 "stanza_resources",
                 "gensim-data"
+            }, new string[0], new string[0]),
+            // Poetry Python dependency & wheel cache ($POETRY_CACHE_DIR); excludes AppData\Roaming\pypoetry auth.toml & config.toml.
+            new Rule("Poetry Cache", new[] {
+                @"AppData\Local\pypoetry\Cache"
+            }, new string[0], new string[0]),
+            // Coqui TTS ($TTS_HOME\tts, $XDG_DATA_HOME\tts) and Suno Bark ($XDG_CACHE_HOME\suno\bark_v0) local speech models.
+            new Rule("Coqui TTS / Bark", new[] {
+                @"AppData\Local\tts",
+                @".local\share\tts",
+                @".cache\suno\bark_v0"
+            }, new string[0], new string[0]),
+            // BentoML local model store & built bentos ($BENTOML_HOME\{models,bentos}); excludes .yatai.yaml & configuration.yaml.
+            new Rule("BentoML Store", new[] {
+                @"bentoml\models",
+                @"bentoml\bentos"
             }, new string[0], new string[0])
         };
 
@@ -655,6 +670,21 @@ namespace StorageMap.Windows
             {
                 AddResolvedEnvPath(results, GetEnvValue("STANZA_RESOURCES_DIR", overrides), null, profileFullPath);
                 AddResolvedEnvPath(results, GetEnvValue("GENSIM_DATA_DIR", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "Poetry Cache", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("POETRY_CACHE_DIR", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "Coqui TTS / Bark", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("TTS_HOME", overrides), "tts", profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("XDG_DATA_HOME", overrides), "tts", profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("XDG_CACHE_HOME", overrides), @"suno\bark_v0", profileFullPath);
+            }
+            else if (string.Equals(appName, "BentoML Store", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("BENTOML_HOME", overrides), "models", profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("BENTOML_HOME", overrides), "bentos", profileFullPath);
             }
             return results;
         }
