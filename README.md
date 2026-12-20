@@ -30,11 +30,11 @@ Modern AI workflows silently accumulate tens of gigabytes across Electron/Chromi
 | **ChatGPT / Codex** (`ChatGPT.app` & `~/.codex`) | Footprint, sessions, conflict detection, project attribution, verified `GPUCache` / `GraphiteDawnCache` / `DawnWebGPUCache` | Read-only footprint & session breakdown (`%USERPROFILE%\.codex`) | Sessions & state **Keep**; verified graphics caches **Previewable** |
 | **ChatGPT Classic** | Read-only Sparkle `PersistentDownloads` & leftover check | — | **Needs Verification** (read-only) |
 | **Claude Desktop** (incl. Cowork VM & tasks) | Footprint, Cowork VM sparse image vs. task data split, verified `Code Cache/js`, `wasm`, `GPUCache`, `GraphiteDawnCache` | Read-only footprint (`Local\Claude-Data` & `Roaming\Claude` separated from CLI) | Cowork & app state **Keep**; verified caches **Previewable** |
-| **Claude Code CLI** (`~/.claude`) | Main, direct subagent, and workflow subagent session indexing | Read-only session & app state inventory | **Keep** (read-only + Finder/CLI jump) |
+| **Claude Code CLI** (`~/.claude`) | Main/subagent session indexing + `Library/Caches/claude-cli-nodejs` & `.cache/claude-cli-nodejs` MCP log caches (`$XDG_CACHE_HOME`) | Read-only sessions, CLI versions & `AppData\Local\claude-cli-nodejs` MCP logs | Sessions **Keep**; MCP/debug logs **Needs Verification** |
 | **Gemini Desktop & Web** | Native macOS app footprint + Chrome default profile IndexedDB (`gemini.google.com`) | — | **Keep** / **Needs Verification** (read-only) |
 | **Gemini CLI** (`~/.gemini` & `~/.cache/.gemini`) | Main + subagent group indexing, project attribution, verified external group archive & restore | — | **Keep** (external copy & restore supported) |
 | **Antigravity & Antigravity IDE** | Separate bundle tracking, `brain` workspace records, verified IDE `Code Cache/js` & `GPUCache` | Installer & isolated fixture verification harness | Workspace & state **Keep**; verified IDE caches **Previewable** |
-| **Cursor / Grok Build** | Sessions, global/workspace storage, verified `Code Cache/js` & `GPUCache` (manual preview) | Read-only footprint (`Roaming\Cursor` & `.cursor`) | Sessions & workspace state **Keep** |
+| **Cursor / Grok Build** | Sessions, global/workspace storage, separated `state.vscdb.backup` fallback copy, verified `Code Cache/js` & `GPUCache` | Read-only footprint (`Roaming\Cursor` & `.cursor`) | Sessions & `state.vscdb` **Keep**; `state.vscdb.backup` **Needs Verification** |
 | **Trae** (`Trae.app` & `~/.trae`) | History, workspace/global state, read-only component/web caches, logs, and leftover check | Read-only footprint (`Roaming\Trae` & `.trae`) | History & state **Keep**; caches/logs **Needs Verification** |
 | **Zed** (`Zed.app`) | Assistant conversations/threads, Copilot/language runtimes, extensions, caches/logs & leftover check | — | Conversations & state **Keep**; caches/logs **Needs Verification** |
 | **Continue** (`~/.continue`) | Session transcripts, code index cache, logs, and configuration | Read-only footprint & sessions (`.continue`) | Sessions & config **Keep**; index/logs **Needs Verification** |
@@ -59,6 +59,8 @@ Modern AI workflows silently accumulate tens of gigabytes across Electron/Chromi
 | **Amp** | `.local/share/amp/threads`, `.cache/amp`, & `.cache/amp-desktop-updater` (strictly excludes `secrets.json`) | Read-only `.local\share\amp\threads`, `.cache\amp`, & `.cache\amp-desktop-updater` (excludes `secrets.json`) | Threads **Keep**; caches **Needs Verification** |
 | **Qwen Code** (`QWEN_HOME`) | Scoped `.qwen/{projects,sessions,logs,cache,tmp}` + `QWEN_HOME` override (strictly excludes `.env`, `oauth_creds.json`, `settings.json`) | Read-only `.qwen\{projects,sessions,logs,cache,tmp}` + `QWEN_HOME` override | Sessions **Keep**; caches/logs **Needs Verification** |
 | **Warp** (`dev.warp.Warp-Stable`) | `Application Support/dev.warp.Warp-Stable`, `Caches/dev.warp.Warp-Stable`, & `Logs/warp.log` + leftover check | Read-only `AppData\Local\warp\Warp\{data,logs}` | App state **Keep**; cache/logs **Needs Verification** |
+| **Claude-Mem** (`~/.claude-mem`) | Scoped `claude-mem.db{,-wal,-shm}` + `chroma`/`vector-db` & `logs` (strictly excludes `settings.json` & `.env`) | Read-only `.claude-mem\{chroma,vector-db,logs}` (excludes `settings.json` & `.env`) | SQLite DB **Keep**; ChromaDB/logs **Needs Verification** |
+| **FastEmbed / Chroma Cache** | `.cache/fastembed`, `Library/Caches/fastembed`, `.cache/chroma`, `Library/Caches/chroma` + `FASTEMBED_CACHE_PATH` | Read-only `.cache\fastembed`, `AppData\Local\fastembed`, `.cache\chroma`, `AppData\Local\chroma` + `FASTEMBED_CACHE_PATH` | Local embedding models **Keep** (read-only) |
 
 ## Interactive Storage Map & Sanitized Demo Mode
 
@@ -67,7 +69,7 @@ Modern AI workflows silently accumulate tens of gigabytes across Electron/Chromi
 - **Cleanup Practice Lab**: Generates isolated synthetic cache fixtures in a temporary directory so you can test preview, staging, and restoration without touching any real app directory.
 - **Project-Level AI Footprint & Linked Git Worktrees**: Select a project folder to inspect build artifacts, dependencies, `.git` weight, associated Codex / Gemini CLI session disk usage, and all parallel linked git worktrees attached to `<project>/.git/worktrees/*` (both repo-local `.claude/worktrees` / `.worktrees` and external Codex / Cursor / Conductor / Windsurf worktrees, with duplicated build/deps bloat and push-safety shields).
 - **External Drive Archive & Export Transfer**: Copy verified session groups or batch-transfer up to 32 `ZIP` / uncompressed POSIX `ustar` `TAR` exports to external APFS, HFS+, or exFAT volumes (using single-file `.asmarchive` packages on exFAT) with digest verification before staging or releasing local originals.
-- **Local Storage Trends, Snapshot Diff (`--diff`) & Menu Bar Monitor**: Stores at most one path-free daily summary locally across all 34 AI/MCP tools (up to 365 days), compares any two saved snapshots to rank biggest growers, added/removed tools, and daily growth rate (in both SwiftUI **Storage Trends** and headless CLI `--diff`), and offers optional menu bar free-space display with opt-in growth alerts.
+- **Local Storage Trends, Snapshot Diff (`--diff`) & Menu Bar Monitor**: Stores at most one path-free daily summary locally across all 36 AI/MCP tools (up to 365 days), compares any two saved snapshots to rank biggest growers, added/removed tools, and daily growth rate (in both SwiftUI **Storage Trends** and headless CLI `--diff`), and offers optional menu bar free-space display with opt-in growth alerts.
 - **Privacy-Graded Reports**: Export **Standard** (omits raw file paths) or **Anonymized** (also omits app names, versions, and app-specific hints) local text reports.
 - **Activity-Aware Data Age Stratification (`max(mtime, atime)` `<7d` / `7–30d` / `30–90d` / `>90d`)**: Groups allocated disk blocks by latest file activity (`max(mtime, atime)`) directly during the existing `fstatat` pass (zero extra syscalls) across the Overview strip, App Detail card, and `--json` / `--markdown` CLI output. Automatically distinguishes write-once immutable model weights (`30d+ On Disk` with APFS lazy-`atime` note) from rolling caches (`30d+ Inactive`) without ever changing protection rules.
 - **Desktop Model Layer Inspector (`Ollama` & `Hugging Face Hub`)**: Surfaces shared layers, zero-ref orphaned blobs, interrupted downloads, and detached-snapshot exclusive bytes right inside the macOS App Detail view with one-click copyable official CLI guidance (`ollama list`, `huggingface-cli scan-cache` / `delete-cache`) and `0 B freed · Read-only` accounting.
@@ -101,7 +103,7 @@ open "dist/AI Storage Map.app" --args --demo
 Both `storage-map-check` and the bundled `AIStorageMap` binary support zero-dependency headless reporting (`--json`, `--markdown`, `--model-layers`, `--diff`, `--largest-files`, `--duplicates`, `--tm-audit`, `--worktrees`, `--runtime-versions`, `--max-gb`, `--max-previewable-gb`, `--anonymize`, `--include-paths`, `--app`, `--top`) for terminal pipelines and local coding agents (see [`llms.txt`](llms.txt)):
 
 ```bash
-# Run all 338 isolated unit tests
+# Run all 342 isolated unit tests
 swift test
 
 # Start the built-in 100% read-only MCP stdio server for coding agents (see llms.txt for mcpServers config)
@@ -154,7 +156,7 @@ See [windows/README.md](windows/README.md) for isolated NTFS test suites.
 - `Sources/StorageMapApp/` — Native SwiftUI/AppKit macOS desktop interface
 - `Sources/StorageMapCheck/` — Read-only CLI summary executable
 - `Resources/` — `Info.plist`, vector-generated `AppIcon.icns`, and 9 `.lproj` localization tables
-- `Tests/StorageCoreTests/` — 338 isolated unit tests
+- `Tests/StorageCoreTests/` — 342 isolated unit tests
 - `llms.txt` — Read-only headless CLI reference for Claude Code, Codex, Cursor, and Gemini CLI agents
 - `windows/` — Native C# / WinForms client and isolated NTFS transaction tests
 - `scripts/` — Build, localization audit, synthetic storage benchmark, notarized packaging, and clean open-source snapshot export scripts

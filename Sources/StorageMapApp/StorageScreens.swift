@@ -2101,6 +2101,8 @@ struct AppStorageGlyph: View {
         case "amp": "waveform.path.ecg"
         case "qwen-code": "chevron.left.slash.chevron.right"
         case "warp": "terminal.fill"
+        case "claude-mem": "brain.head.profile"
+        case "embedding-cache": "cylinder.split.1x2"
         default: "app"
         }
     }

@@ -89,6 +89,10 @@ enum StorageTheme {
             adaptive(0x4338CA, 0xA5B4FC)
         case "warp":
             adaptive(0x0369A1, 0x7DD3FC)
+        case "claude-mem":
+            adaptive(0x9A3412, 0xFDBA74)
+        case "embedding-cache":
+            adaptive(0x0F766E, 0x5EEAD4)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

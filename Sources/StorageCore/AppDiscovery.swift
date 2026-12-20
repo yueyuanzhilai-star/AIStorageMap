@@ -71,7 +71,9 @@ public struct AppDiscovery: Sendable {
             kiloCodeAgent(under: home),
             pytorchWhisperCache(under: home, env: env),
             ampAgent(under: home),
-            qwenCodeAgent(under: home, env: env)
+            qwenCodeAgent(under: home, env: env),
+            claudeMem(under: home),
+            embeddingCache(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -100,6 +102,8 @@ public struct AppDiscovery: Sendable {
         case "pytorch-cache": return "PyTorch / Whisper Cache"
         case "amp": return "Amp"
         case "qwen-code": return "Qwen Code"
+        case "claude-mem": return "Claude-Mem"
+        case "embedding-cache": return "FastEmbed / Chroma Cache"
         default: return appID
         }
     }
@@ -114,12 +118,18 @@ public struct AppDiscovery: Sendable {
             Location(".claude/remote/ccd-cli", .environment, .runtime),
             Location(".claude/debug", .logs, .diagnosticLog),
             Location(".claude/shell-snapshots", .cache, .temporary),
-            Location(".local/share/claude/versions", .environment, .runtime)
+            Location(".local/share/claude/versions", .environment, .runtime),
+            Location("Library/Caches/claude-cli-nodejs", .logs, .diagnosticLog),
+            Location(".cache/claude-cli-nodejs", .logs, .diagnosticLog)
         ]
         let state = Location(".claude", .appData, .appState)
-        let extra = env.claudeConfigDirURL().map {
-            [ScanRoot(url: $0, category: .appData, role: .appState, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR))]
-        } ?? []
+        var extra: [ScanRoot] = []
+        if let configDir = env.claudeConfigDirURL() {
+            extra.append(ScanRoot(url: configDir, category: .appData, role: .appState, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let cliCache = env.claudeCliCacheURL() {
+            extra.append(ScanRoot(url: cliCache, category: .logs, role: .diagnosticLog, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
         return localData(id: "claude-code", name: L10n.text("Claude Code"), markers: locations,
                          locations: locations + [state], extraRoots: extra, under: home)
     }
@@ -384,6 +394,34 @@ public struct AppDiscovery: Sendable {
             }
         }
         return localData(id: "qwen-code", name: "Qwen Code", markers: locations, locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func claudeMem(under home: URL) -> ScanTarget? {
+        // Strictly scope to known database, vector index, and log paths so ~/.claude-mem/settings.json or .env are never touched.
+        let locations = [
+            Location(".claude-mem/claude-mem.db", .sessions, .workHistory, kind: .file),
+            Location(".claude-mem/claude-mem.db-wal", .sessions, .workHistory, kind: .file),
+            Location(".claude-mem/claude-mem.db-shm", .sessions, .workHistory, kind: .file),
+            Location(".claude-mem/chroma", .cache, .componentCache),
+            Location(".claude-mem/vector-db", .cache, .componentCache),
+            Location(".claude-mem/logs", .logs, .diagnosticLog)
+        ]
+        return localData(id: "claude-mem", name: "Claude-Mem", markers: locations, locations: locations, under: home)
+    }
+
+    private func embeddingCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Local FastEmbed ONNX and ChromaDB embedding model download caches (zero credentials).
+        let locations = [
+            Location(".cache/fastembed", .models, .localModels),
+            Location("Library/Caches/fastembed", .models, .localModels),
+            Location(".cache/chroma", .models, .localModels),
+            Location("Library/Caches/chroma", .models, .localModels)
+        ]
+        let extra = env.fastembedCacheURL().map {
+            [ScanRoot(url: $0, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR))]
+        } ?? []
+        return localData(id: "embedding-cache", name: "FastEmbed / Chroma Cache", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
     }
 
     private func extraEnvironmentRoots(for ruleID: String, resolver: EnvironmentPathResolver) -> [ScanRoot] {
@@ -702,6 +740,7 @@ public struct AppDiscovery: Sendable {
             locations: [
                 Location(".cursor/projects", .appData, .appState),
                 Location(".cursor", .appData, .appState),
+                Location("Library/Application Support/Cursor/User/globalStorage/state.vscdb.backup", .cache, .temporary, kind: .file),
                 Location("Library/Application Support/Cursor/User/globalStorage", .appData, .appState),
                 Location("Library/Application Support/Cursor/User/workspaceStorage", .appData, .appState),
                 Location("Library/Application Support/Cursor/Cache", .cache, .webResponseCache),

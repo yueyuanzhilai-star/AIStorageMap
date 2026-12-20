@@ -5,7 +5,7 @@ import Foundation
 /// (`OLLAMA_MODELS`, `HF_HOME`, `HF_HUB_CACHE`, `HUGGINGFACE_HUB_CACHE`, `HF_DATASETS_CACHE`,
 /// `HF_XET_CACHE`, `HF_ASSETS_CACHE`, `LLAMA_CACHE`, `TORCH_HOME`, `UV_CACHE_DIR`,
 /// `PLAYWRIGHT_BROWSERS_PATH`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `CODEX_HOME`,
-/// `CLAUDE_CONFIG_DIR`, `QWEN_HOME`).
+/// `CLAUDE_CONFIG_DIR`, `QWEN_HOME`, `FASTEMBED_CACHE_PATH`).
 ///
 /// Safety invariants:
 /// - Never follows symlinks (`lstat` checks `S_IFDIR` only; symlinks are rejected).
@@ -109,8 +109,16 @@ public struct EnvironmentPathResolver: Sendable {
         resolveExistingDirectory(environment["CLAUDE_CONFIG_DIR"])
     }
 
+    public func claudeCliCacheURL() -> URL? {
+        resolveExistingDirectory(environment["XDG_CACHE_HOME"], subdirectory: "claude-cli-nodejs")
+    }
+
     public func qwenHomeSubdirectoryURL(_ subdirectory: String) -> URL? {
         resolveExistingDirectory(environment["QWEN_HOME"], subdirectory: subdirectory)
+    }
+
+    public func fastembedCacheURL() -> URL? {
+        resolveExistingDirectory(environment["FASTEMBED_CACHE_PATH"])
     }
 
     public func resolveExistingDirectory(_ rawValue: String?, subdirectory: String? = nil) -> URL? {

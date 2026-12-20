@@ -170,7 +170,9 @@ namespace StorageMap.Windows
             }, new[] { "sessions", "archived_sessions" }, new[] { "history.jsonl" }),
             new Rule("Claude Code", new[] {
                 ".claude",
-                @".local\share\claude\versions"
+                @".local\share\claude\versions",
+                @"AppData\Local\claude-cli-nodejs",
+                @".cache\claude-cli-nodejs"
             }, new[] { "projects", "file-history" }, new[] { "history.jsonl" }),
             new Rule("Claude Desktop", new[] { @"AppData\Local\Claude-Data", @"AppData\Roaming\Claude" },
                 new string[0], new string[0]),
@@ -228,7 +230,15 @@ namespace StorageMap.Windows
                 @".qwen\projects", @".qwen\sessions", @".qwen\logs", @".qwen\cache", @".qwen\tmp"
             }, new string[0], new string[0]),
             new Rule("Warp", new[] { @"AppData\Local\warp\Warp\data", @"AppData\Local\warp\Warp\logs" },
-                new string[0], new string[0])
+                new string[0], new string[0]),
+            // Strictly exclude raw .claude-mem root so settings.json and .env are never touched.
+            new Rule("Claude-Mem", new[] {
+                @".claude-mem\chroma", @".claude-mem\vector-db", @".claude-mem\logs"
+            }, new string[0], new string[0]),
+            new Rule("FastEmbed / Chroma Cache", new[] {
+                @".cache\fastembed", @"AppData\Local\fastembed",
+                @".cache\chroma", @"AppData\Local\chroma"
+            }, new string[0], new string[0])
         };
 
         public static InventoryReport Scan(string profilePath, CancellationToken cancellation)
@@ -380,6 +390,7 @@ namespace StorageMap.Windows
             else if (string.Equals(appName, "Claude Code", StringComparison.Ordinal))
             {
                 AddResolvedEnvPath(results, GetEnvValue("CLAUDE_CONFIG_DIR", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("XDG_CACHE_HOME", overrides), "claude-cli-nodejs", profileFullPath);
             }
             else if (string.Equals(appName, "Qwen Code", StringComparison.Ordinal))
             {
@@ -392,6 +403,10 @@ namespace StorageMap.Windows
                     AddResolvedEnvPath(results, qwenHome, "cache", profileFullPath);
                     AddResolvedEnvPath(results, qwenHome, "tmp", profileFullPath);
                 }
+            }
+            else if (string.Equals(appName, "FastEmbed / Chroma Cache", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("FASTEMBED_CACHE_PATH", overrides), null, profileFullPath);
             }
             return results;
         }

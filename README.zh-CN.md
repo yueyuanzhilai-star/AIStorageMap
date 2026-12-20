@@ -30,11 +30,11 @@
 | **ChatGPT / Codex**（`ChatGPT.app` 及 `~/.codex`） | 占用总览、会话冲突检测、项目级占用归属、已验证 `GPUCache` / `GraphiteDawnCache` / `DawnWebGPUCache` | 只读占用与会话统计（`%USERPROFILE%\.codex`） | 会话与应用状态**建议保留**；已验证图形缓存**可预览清理** |
 | **ChatGPT Classic** | Sparkle 更新下载缓存只读计量与卸载残留识别 | — | **待核实**（只读） |
 | **Claude Desktop**（含 Cowork 虚拟机与任务） | 占用总览、Cowork 稀疏镜像与任务资料拆分计量、已验证 `Code Cache/js`、`wasm`、`GPUCache`、`GraphiteDawnCache` | 只读占用统计（`Local\Claude-Data` 与 `Roaming\Claude`，与 CLI 分离） | Cowork 与状态**建议保留**；已验证缓存**可预览清理** |
-| **Claude Code CLI**（`~/.claude`） | 主会话、直接子会话与工作流子会话只读索引 | 只读会话与应用状态计量 | **建议保留**（只读 + 访达/终端定位） |
+| **Claude Code CLI**（`~/.claude`） | 主/子会话索引 + `Library/Caches/claude-cli-nodejs` 与 `.cache/claude-cli-nodejs` MCP 日志缓存（含 `$XDG_CACHE_HOME`） | 只读会话、CLI 版本与 `AppData\Local\claude-cli-nodejs` MCP 日志 | 会话**建议保留**；MCP/调试日志**待核实** |
 | **Gemini 桌面版 & 网页版** | 原生桌面端目录计量 + Chrome 默认资料 `gemini.google.com` IndexedDB 只读统计 | — | **建议保留** / **待核实**（只读） |
 | **Gemini CLI**（`~/.gemini` 及 `~/.cache/.gemini`） | 主会话与子会话组索引、项目级占用归属、外置盘整组备份与按原层级恢复 | — | **建议保留**（支持外置副本备份与恢复） |
 | **Antigravity & Antigravity IDE** | 双标识独立识别、`brain` 工作记录单列、IDE 已验证 `Code Cache/js` 与 `GPUCache` | 安装包签名核验与隔离探测套件 | 工作记录与状态**建议保留**；已验证 IDE 缓存**可预览清理** |
-| **Cursor / Grok Build** | 会话、全局/工作区状态、已验证 `Code Cache/js` 与 `GPUCache` 手动预览清理 | 只读占用与项目记录统计（`Roaming\Cursor` 与 `.cursor`） | 会话与工作区状态**建议保留** |
+| **Cursor / Grok Build** | 会话、全局/工作区状态、独立拆出 `state.vscdb.backup` 备用副本、已验证 `Code Cache/js` 与 `GPUCache` | 只读占用与项目记录统计（`Roaming\Cursor` 与 `.cursor`） | 会话与主库 `state.vscdb` **建议保留**；`state.vscdb.backup` **待核实** |
 | **Trae**（`Trae.app` 及 `~/.trae`） | 编辑历史、全局/工作区状态、组件/网页缓存、诊断日志只读计量与残留检查 | 只读占用统计（`Roaming\Trae` 与 `.trae`） | 历史与状态**建议保留**；缓存与日志**待核实** |
 | **Zed**（`Zed.app`） | AI 对话与线程、Copilot/语言运行时、扩展、系统缓存与日志只读计量及残留检查 | — | 对话与状态**建议保留**；缓存与日志**待核实** |
 | **Continue**（`~/.continue`） | 会话记录、代码索引缓存、日志与配置文件只读拆分计量 | 只读会话与状态统计（`.continue`） | 会话与配置**建议保留**；索引与日志**待核实** |
@@ -59,6 +59,8 @@
 | **Amp** | `.local/share/amp/threads`、`.cache/amp` 与 `.cache/amp-desktop-updater`（严格排除 `secrets.json`） | 只读 `.local\share\amp\threads`、`.cache\amp` 与 `.cache\amp-desktop-updater`（排除 `secrets.json`） | 会话线程**建议保留**；缓存**待核实** |
 | **Qwen Code**（支持 `QWEN_HOME`） | 严格限定 `.qwen/{projects,sessions,logs,cache,tmp}` 及 `QWEN_HOME` 覆盖（绝不触碰 `.env`、`oauth_creds.json`、`settings.json`） | 只读 `.qwen\{projects,sessions,logs,cache,tmp}` 及 `QWEN_HOME` 覆盖 | 会话**建议保留**；缓存与日志**待核实** |
 | **Warp**（`dev.warp.Warp-Stable`） | `Application Support/dev.warp.Warp-Stable`、`Caches/dev.warp.Warp-Stable` 与 `Logs/warp.log` 及卸载残留检查 | 只读 `AppData\Local\warp\Warp\{data,logs}` | 应用状态**建议保留**；缓存与日志**待核实** |
+| **Claude-Mem**（`~/.claude-mem`） | 严格限定 `claude-mem.db{,-wal,-shm}` + `chroma`/`vector-db` 与 `logs`（绝不触碰 `settings.json` 与 `.env`） | 只读 `.claude-mem\{chroma,vector-db,logs}`（排除 `settings.json` 与 `.env`） | SQLite 主库**建议保留**；ChromaDB/日志**待核实** |
+| **FastEmbed / Chroma Cache** | `.cache/fastembed`、`Library/Caches/fastembed`、`.cache/chroma`、`Library/Caches/chroma` 及 `FASTEMBED_CACHE_PATH` | 只读 `.cache\fastembed`、`AppData\Local\fastembed`、`.cache\chroma`、`AppData\Local\chroma` 及 `FASTEMBED_CACHE_PATH` | 本地嵌入模型**建议保留**（只读） |
 
 ## 可视化交互与内置脱敏演示模式
 
@@ -67,7 +69,7 @@
 - **清理演练（Cleanup Practice）**：在系统临时目录生成专用合成缓存样本，零风险体验「预览 → 确认暂存/清理 → 内容校验恢复」全流程。
 - **项目级占用与关联并行 Git Worktree 透视**：选择任意本地开发目录，除了汇总构建产物、依赖、`.git` 体积与关联的 Codex / Gemini CLI 会话占用外，还支持一键只读核查挂载在该仓库 `.git/worktrees/*` 下的全部并行链接 Worktree（含仓库内 `.claude/worktrees` 与仓库外 `~/.codex/worktrees` / `~/.cursor/worktrees` / `~/conductor/workspaces` 等），直接拆出重复依赖/构建膨胀字节与未推送保护盾牌。
 - **外置硬盘归档与导出包转移**：支持将会话组或最多 32 个 `ZIP` / 未压缩 POSIX `ustar` `TAR` 导出包备份至外置 APFS、HFS+ 或 exFAT 磁盘（exFAT 采用单文件 `.asmarchive` 格式并逐项回读校验），校验通过后方可暂存或释放本机原件。
-- **本机趋势、快照对比（`--diff`）与菜单栏监控**：每日最多保存一份覆盖全部 34 类 AI/MCP 工具的不含路径匿名摘要（上限 365 天），支持在界面「存储趋势」或命令行 `--diff` 中对比任意两份快照，一眼定位最大增长工具、新增/移除工具与日均增幅，并可选开启菜单栏剩余空间显示与显著增长通知提醒。
+- **本机趋势、快照对比（`--diff`）与菜单栏监控**：每日最多保存一份覆盖全部 36 类 AI/MCP 工具的不含路径匿名摘要（上限 365 天），支持在界面「存储趋势」或命令行 `--diff` 中对比任意两份快照，一眼定位最大增长工具、新增/移除工具与日均增幅，并可选开启菜单栏剩余空间显示与显著增长通知提醒。
 - **隐私分级报告**：支持导出「标准报告」（省略原始路径）与「匿名报告」（同时隐去应用名称、版本与具体特征提示）。
 - **活跃度感知数据账龄分层（`max(mtime, atime)` `7 天内` / `7–30 天` / `30–90 天` / `90 天以上`）**：复用扫描期 `fstatat` 元数据（零额外系统调用），按实际占用磁盘块的文件最近活动时间分层，并在总览条、应用详情页与 `--json` / `--markdown` 报告中自动区分不可变模型权重（「存盘超 30 天」并注明 APFS 延迟更新 `atime`）与滚动缓存（「30 天以上未活动」），仅作参考绝不改变保护规则。
 - **桌面端只读模型层审计面板（Ollama & Hugging Face Hub）**：在 macOS 应用详情页直接可视化展示共享层、0 引用孤儿权重块、中断下载残留与游离快照独占体积，并提供一键复制官方 CLI 指引命令（`ollama list`、`huggingface-cli scan-cache` / `delete-cache`），严格坚持只读且 `已释放 0 B`。
@@ -97,7 +99,7 @@ open "dist/AI Storage Map.app" --args --demo
 > 说明：本地构建脚本默认使用临时自签名（`codesign --sign -`），无需付费 Apple Developer ID 证书即可直接编译运行。
 
 ```bash
-# 运行全部 338 项隔离样本单元测试
+# 运行全部 342 项隔离样本单元测试
 swift test
 
 # 启动内置纯只读 MCP stdio 服务端供编程 Agent 原生调用（配置见 llms.txt）

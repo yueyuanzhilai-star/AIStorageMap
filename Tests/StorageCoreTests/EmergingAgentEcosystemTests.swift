@@ -132,8 +132,8 @@ final class EmergingAgentEcosystemTests: XCTestCase {
         XCTAssertEqual(usage.status, .complete)
     }
 
-    func testStorageHistorySupportsAll34BuiltInToolIDs() {
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 34)
+    func testStorageHistorySupportsAll36BuiltInToolIDs() {
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 36)
         for id in ["kiro-ide", "amp", "qwen-code", "warp"] {
             XCTAssertTrue(StorageHistory.supportedIDs.contains(id), "StorageHistory.supportedIDs missing \(id)")
         }

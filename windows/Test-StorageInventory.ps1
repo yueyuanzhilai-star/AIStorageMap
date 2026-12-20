@@ -241,6 +241,26 @@ try {
     $warp = $emergingReport.Apps | Where-Object Name -eq 'Warp'
     Assert-Equal $warp.Bytes 450 'Warp local data should be measured on Windows.'
 
+    $bloatProfile = Join-Path $fixture 'runaway-bloat-profile'
+    $fastembedCustom = Join-Path $fixture 'fastembed-custom'
+    [void] [IO.Directory]::CreateDirectory($bloatProfile)
+    Add-FixtureFile (Join-Path $bloatProfile 'AppData\Local\claude-cli-nodejs\proj-a\mcp-logs-github\2026.jsonl') 2048
+    Add-FixtureFile (Join-Path $bloatProfile '.claude-mem\chroma\index.bin') 1024
+    Add-FixtureFile (Join-Path $bloatProfile '.claude-mem\logs\worker.log') 256
+    Add-FixtureFile (Join-Path $bloatProfile '.claude-mem\settings.json') 9999
+    Add-FixtureFile (Join-Path $bloatProfile '.cache\chroma\onnx\model.onnx') 512
+    Add-FixtureFile (Join-Path $fastembedCustom 'bge-small\model.onnx') 768
+    $bloatEnv = [Collections.Generic.Dictionary[string, string]]::new()
+    $bloatEnv['FASTEMBED_CACHE_PATH'] = $fastembedCustom
+    $bloatReport = [StorageMap.Windows.Scanner]::Scan($bloatProfile, $cancellation, $bloatEnv)
+    Assert-Equal $bloatReport.Apps.Count 3 'Claude MCP logs, Claude-Mem, and FastEmbed/Chroma should be discovered on Windows.'
+    $bloatClaude = $bloatReport.Apps | Where-Object Name -eq 'Claude Code'
+    Assert-Equal $bloatClaude.Bytes 2048 'Claude Code AppData\Local\claude-cli-nodejs MCP logs should be measured.'
+    $bloatMem = $bloatReport.Apps | Where-Object Name -eq 'Claude-Mem'
+    Assert-Equal $bloatMem.Bytes 1280 'Claude-Mem should measure chroma/logs while strictly excluding settings.json.'
+    $bloatEmbed = $bloatReport.Apps | Where-Object Name -eq 'FastEmbed / Chroma Cache'
+    Assert-Equal $bloatEmbed.Bytes 1280 'FastEmbed/Chroma should combine default cache and FASTEMBED_CACHE_PATH.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {
