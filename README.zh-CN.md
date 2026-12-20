@@ -73,7 +73,8 @@
 - **官方 AI 环境变量自定义目录自动发现（`OLLAMA_MODELS`、`HF_HOME`/`HF_HUB_CACHE`、`LLAMA_CACHE`、`TORCH_HOME`、`UV_CACHE_DIR`、`PLAYWRIGHT_BROWSERS_PATH`、`XDG_*`）**：双端（macOS 含 `--model-layers` 与桌面模型层审计面板 + Windows）自动追踪外置 SSD 或自定义目录下的模型与缓存，同时严格拒绝符号链接、宽泛系统根目录及 `$HF_HOME/token` 凭据文件。
 - **只读 Time Machine 备份膨胀与排除属性审计（`--tm-audit` & 总览页桌面卡片）**：基于零依赖 Darwin POSIX `getxattr(..., XATTR_NOFOLLOW)` 检查 `com.apple.metadata:com_apple_backup_excludeItem` 及其父目录继承状态，同时覆盖 macOS 液态玻璃总览页**「时间机器备份审计」**卡片（支持单条与一键**复制全部 tmutil 命令**）及终端 `--tm-audit`，自动识别暴露在时间机器备份中的多 GB 可重下模型权重、缓存、日志与虚拟机运行镜像（`>= 10 MiB`），同时严格保留用户会话与应用状态不被建议排除（`freedBytes` 恒为 `0`，绝不自动执行 `tmutil`）。
 - **只读 AI Agent Git Worktree 专项审计（`--worktrees`、总览页卡片与项目级透视）**：零依赖 Darwin POSIX（`lstat` / `openat(O_NOFOLLOW)` / `fstatat` / `libproc`）原生覆盖 **Codex**（`~/.codex/worktrees` 与 `$CODEX_HOME/worktrees`）、**Claude Code**（`~/.claude/worktrees` 及通过 `.git/worktrees/*/gitdir` 反向发现的仓库内 `<repo>/.claude/worktrees`）、**Cursor**（`~/.cursor/worktrees`）、**Conductor**（`~/conductor/workspaces`）与 **Windsurf**（`~/.windsurf/worktrees`）。零额外系统调用精确统计重复 `node_modules` / `.build` / `target` / `.venv` 的**依赖与构建膨胀字节**，支持**按代码仓库 / 按工作树**双视图透视，纯 POSIX 解析 Git `DIRC` v2/v3/v4 索引检测未提交改动（绝不触发 `git status` 改写索引时间）、零内容读取保护本地 `.env`/`.pem`/`.key` 凭据、通过 Darwin `proc_pidinfo` 识别活跃进程占用与近期孤儿工作树，自动屏蔽高风险工作树清理命令并彻底杜绝 `rm -rf` 与 `--force`（`freedBytes` 恒为 `0`）。
-- **只读 AI 运行时暂存残留、CLI 旧版自动更新与 Crashpad 膨胀审计（`--runtime-versions` + macOS/Windows 双端同步）**：零依赖 Darwin POSIX + `libproc`（`proc_pidpath`）原生巡检 `~/.local/share/claude/versions/*`、`~/.claude/remote/ccd-cli/*`、`~/.codex/computer-use/.refresh-*`（含 `$CODEX_HOME`）与 `~/.cache/codex-runtimes/*`，自动保护活跃软链、运行中进程、最新版本与 24 小时内暂存目录，仅对陈旧版本与暂存残留输出非破坏性 `ls -ldh` 核查命令（绝不输出 `rm -rf`，`freedBytes` 恒为 `0`）；同步补全 macOS/Windows Codex `Crashpad`、Windows `%LOCALAPPDATA%\OpenAI\Codex\runtimes` 及 `CODEX_HOME` / `CLAUDE_CONFIG_DIR` 环境变量支持。
+- **只读 AI 运行时暂存残留、CLI 旧版自动更新与 Crashpad 膨胀审计（`--runtime-versions` + 总览页卡片与 macOS/Windows 双端同步）**：零依赖 Darwin POSIX + `libproc`（`proc_pidpath`）原生巡检 `~/.local/share/claude/versions/*`、`~/.claude/remote/ccd-cli/*`、`~/.codex/computer-use/.refresh-*`（含 `$CODEX_HOME`）与 `~/.cache/codex-runtimes/*`，同步集成至液态玻璃总览卡片（支持一键**复制 Agent Markdown**），自动保护活跃软链、运行中进程、最新版本与 24 小时内暂存目录，绝不输出 `rm -rf`（`freedBytes` 恒为 `0`）；同步补全 macOS/Windows Codex `Crashpad`、Windows `%LOCALAPPDATA%\OpenAI\Codex\runtimes` 及 `CODEX_HOME` / `CLAUDE_CONFIG_DIR` 环境变量支持。
+- **内置零依赖只读 MCP 服务端（`--mcp` / `--mcp-server`）**：原生实现 stdio JSON-RPC 2.0 Model Context Protocol 服务端，暴露 5 个严格只读工具（`scan_ai_storage`、`audit_model_layers`、`audit_git_worktrees`、`audit_runtime_versions`、`audit_time_machine`，全部标注 `readOnlyHint: true`、`destructiveHint: false`、`freedBytes: 0`），可直接接入 Claude Desktop、Claude Code、Codex、Cursor、Windsurf 与 Antigravity（配置示例见 [`llms.txt`](llms.txt)）。
 - **9 种语言原生本地化**：内置简体中文、繁体中文、英语、日语、韩语、德语、法语、西班牙语与巴西葡萄牙语（每种语言 `751` 条完整校验文案）。
 
 ## 从源码构建与验证（macOS）
@@ -91,8 +92,11 @@ open "dist/AI Storage Map.app" --args --demo
 > 说明：本地构建脚本默认使用临时自签名（`codesign --sign -`），无需付费 Apple Developer ID 证书即可直接编译运行。
 
 ```bash
-# 运行全部 321 项隔离样本单元测试
+# 运行全部 328 项隔离样本单元测试
 swift test
+
+# 启动内置纯只读 MCP stdio 服务端供编程 Agent 原生调用（配置见 llms.txt）
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --mcp
 
 # 终端无头输出结构化 JSON 或 Markdown 拆账报告（纯只读，支持 Coding Agent 直接调用，详见 llms.txt）
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --json --include-paths

@@ -5,6 +5,9 @@ import SwiftUI
 @main
 enum StorageMapLauncher {
     static func main() {
+        if MCPServer.shouldRunMCP(arguments: CommandLine.arguments) {
+            Foundation.exit(MCPServer().runStdio())
+        }
         if HeadlessCLIOptions.shouldRunHeadless(arguments: CommandLine.arguments) {
             let result = HeadlessReportFormatter.execute(
                 arguments: CommandLine.arguments,

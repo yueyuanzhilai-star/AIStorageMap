@@ -1,6 +1,10 @@
 import Foundation
 import StorageCore
 
+if MCPServer.shouldRunMCP(arguments: CommandLine.arguments) {
+    Foundation.exit(MCPServer().runStdio())
+}
+
 let result = HeadlessReportFormatter.execute(
     arguments: CommandLine.arguments,
     executableName: "storage-map-check"

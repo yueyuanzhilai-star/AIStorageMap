@@ -338,7 +338,7 @@ public struct HeadlessDiagnosticPayload: Codable, Equatable, Sendable {
 }
 
 public enum HeadlessReportFormatter {
-    public static let toolVersion = "0.54.0"
+    public static let toolVersion = "0.55.0"
     public static let accountingContract =
         "Read-only metadata scan. previewableEstimateAllocatedBytes is an unfreed preview estimate and never represents freed disk space."
 
@@ -429,6 +429,7 @@ public enum HeadlessReportFormatter {
           --tm-audit             Include read-only Time Machine xattr exclusion audit with copyable tmutil commands (0 B freed)
           --worktrees            Include read-only AI agent linked git worktree audit (Codex/Claude/Cursor/Conductor/Windsurf; 0 B freed)
           --runtime-versions     Include read-only Claude Code CLI old versions & Codex helper/runtime staging audit (0 B freed)
+          --mcp, --mcp-server    Start a 100% read-only Model Context Protocol (MCP) stdio JSON-RPC 2.0 server for coding agents
           --max-gb <N>           Read-only total AI storage budget in GiB (exits 3 if exceeded; still emits report)
           --max-previewable-gb <N> Read-only previewable cache budget in GiB (exits 3 if exceeded)
           --anonymize            Mask app identifiers, names, versions, cleanup targets, and paths

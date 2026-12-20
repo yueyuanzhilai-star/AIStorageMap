@@ -2,6 +2,13 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.55.0 (Build 58)
+
+- **Built-In Zero-Dependency Read-Only MCP Server (`--mcp` / `--mcp-server` · `Sources/StorageCore/MCPServer.swift`, `StorageMapApp.swift`, `StorageMapCheck/main.swift`)**: Benchmarked agent-native macOS disk tools (`AlxGolubev/discky` and `JubaKitiashvili/mac-storage-cleaner`) so any Model Context Protocol client (Claude Desktop, Claude Code, Codex, Cursor, Windsurf, Antigravity, Zed, Cline, Roo Code) can query AI Storage Map natively over stdio JSON-RPC 2.0 without installing Node/Python runtimes or third-party Swift packages:
+  - **5 Strictly Read-Only MCP Tools (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`)**: Exposes `scan_ai_storage`, `audit_model_layers`, `audit_git_worktrees`, `audit_runtime_versions` (JSON or Agent Markdown summary), and `audit_time_machine`, all supporting `demo` and zero-PII `anonymize` parameters while strictly enforcing `freedBytes: 0` and zero `rm -rf`.
+  - **Standard JSON-RPC 2.0 Stdio Transport**: Implements `initialize` (protocol negotiation `2024-11-05` / `2025-03-26` / `2025-06-18`), silent JSON-RPC notifications (`notifications/initialized`), `ping`, `tools/list`, `tools/call`, and spec-compliant error codes (`-32700`, `-32600`, `-32601`, `-32602`).
+- **End-to-End CI Stdio Smoke & Unit Tests**: Added `Tests/StorageCoreTests/MCPServerTests.swift` (5 isolated unit tests → `328` total isolated tests; `751` verified strings × 9 locales) and wired a real multi-request stdio JSON-RPC smoke test into `.github/workflows/macos-verify.yml`.
+
 ## 0.54.0 (Build 57)
 
 - **Desktop Liquid Glass AI Runtime & Auto-Updater Audit Card (`Sources/StorageMapApp/RuntimeVersionAuditCard.swift`, `StorageScreens.swift`)**: Benchmarked `tw93/Mole-App` (v1.16.0+ AI Cleanup & Care + *"Copy List for Agent"* Markdown clipboard workflow) and `jithin-sabu/purge-app` (explicit per-row safety badges) to bring `v0.53.0`'s zero-dependency `--runtime-versions` auditor directly onto the macOS Storage Overview dashboard:

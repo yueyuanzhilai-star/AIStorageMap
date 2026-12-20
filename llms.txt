@@ -54,9 +54,34 @@ bash scripts/build-app.sh
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --max-gb 100 --max-previewable-gb 10 --json
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --max-gb 50 --largest-files --duplicates --json
 
+# Start the built-in 100% read-only MCP stdio JSON-RPC 2.0 server (for Claude Code, Codex, Cursor, Windsurf, Antigravity)
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --mcp
+
 # Test pipelines deterministically without reading the local disk
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --json
 ```
+
+## Model Context Protocol (MCP) Integration (`--mcp`)
+
+Add this read-only server entry to Claude Desktop, Claude Code, Codex, Cursor, Windsurf, or Antigravity (`mcpServers`):
+
+```json
+{
+  "mcpServers": {
+    "ai-storage-map": {
+      "command": "/Applications/AI Storage Map.app/Contents/MacOS/AIStorageMap",
+      "args": ["--mcp"]
+    }
+  }
+}
+```
+
+Exposed tools (all annotated `readOnlyHint: true`, `destructiveHint: false`, `freedBytes: 0`):
+- `scan_ai_storage` — 30-tool metadata scan with optional `demo`, `anonymize`, `include_paths`, `include_largest_files`, `include_duplicates`, `include_diff`, `apps`, `top`, `max_gb`, `max_previewable_gb`, `format`.
+- `audit_model_layers` — Ollama & Hugging Face Hub orphaned blobs / detached snapshots audit.
+- `audit_git_worktrees` — AI agent linked git worktrees audit with DIRC dirty check, `.env` guard, and `libproc` active-process shield.
+- `audit_runtime_versions` — Claude CLI old versions & Codex helper/runtime staging audit (`json` or `markdown` summary).
+- `audit_time_machine` — Darwin POSIX `getxattr` Time Machine exclusion audit.
 
 When running directly via Swift Package Manager with full Xcode:
 
