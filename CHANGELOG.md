@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.68.0 (Build 71)
+
+- **50+ Windows Tools & 40+ Official Env Overrides Milestone — Weights & Biases (`$WANDB_CACHE_DIR` / `$WANDB_DATA_DIR`), FlashInfer / JAX (`$FLASHINFER_WORKSPACE_BASE` / `$JAX_COMPILATION_CACHE_DIR`) & Stanza / Gensim (`$STANZA_RESOURCES_DIR` / `$GENSIM_DATA_DIR`) Coverage (macOS 63 → 66 Tools, Windows 48 → 51 Tools, 35 → 41 Official Env Overrides)**: Benchmarked official W&B artifact storage, FlashInfer JIT GPU kernel caching, JAX persistent XLA compilation caching, and Stanford Stanza / Gensim local NLP model layouts across macOS and Windows with strict credential isolation (`freedBytes: 0`):
+  - **Weights & Biases Cache (`wandb-cache`, macOS + Windows)**: Tracks `~/.cache/wandb` and `~/.cache/wandb-data` plus `WANDB_CACHE_DIR` and `WANDB_DATA_DIR` overrides with strict symlink rejection, never touching `~/.netrc`, `~/.config/wandb/settings`, or `WANDB_API_KEY`.
+  - **FlashInfer / JAX Cache (`flashinfer-jax-cache`, macOS + Windows)**: Tracks `~/.cache/flashinfer` and `~/.cache/jax_cache` plus `FLASHINFER_WORKSPACE_BASE` (strictly scoped to `.cache/flashinfer` with base-directory symlink rejection) and `JAX_COMPILATION_CACHE_DIR` overrides.
+  - **Stanza / Gensim Models (`nlp-models`, macOS + Windows)**: Tracks `~/stanza_resources` and `~/gensim-data` plus `STANZA_RESOURCES_DIR` and `GENSIM_DATA_DIR` overrides with strict symlink rejection.
+- **Verification & CI Fix**: Fixed stale `StorageHistory.supportedIDs.count` assertion in `Tests/StorageCoreTests/SnapshotDiffTests.swift` (`48` → `66`), expanded isolated Swift unit test suite to **382 tests** (+4 in `Tests/StorageCoreTests/WandbFlashInferNlpTests.swift`), and added Windows fixture assertions for all 3 new rules and 6 env overrides.
+
 ## 0.67.0 (Build 70)
 
 - **pip Wheel Cache (`$PIP_CACHE_DIR`), NLTK Data (`$NLTK_DATA`) & TorchInductor / TFHub / Tiktoken Coverage (macOS 60 → 63 Tools, Windows 45 → 48 Tools, 30 → 35 Official Env Overrides)**: Completed the Python AI/ML package cache quartet (`uv` + `Pixi/Rattler` + `Conda/Mamba` + `pip`) and added NLP/compiler runtime cache visibility across macOS and Windows with strict credential isolation (`freedBytes: 0`):

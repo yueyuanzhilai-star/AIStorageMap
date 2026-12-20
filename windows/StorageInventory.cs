@@ -365,6 +365,21 @@ namespace StorageMap.Windows
             new Rule("TorchInductor / TFHub / Tiktoken", new[] {
                 @".cache\tfhub_modules",
                 @".cache\tiktoken"
+            }, new string[0], new string[0]),
+            // Weights & Biases artifact and staging caches ($WANDB_CACHE_DIR / $WANDB_DATA_DIR); excludes .netrc and settings.
+            new Rule("Weights & Biases Cache", new[] {
+                @".cache\wandb",
+                @".cache\wandb-data"
+            }, new string[0], new string[0]),
+            // FlashInfer GPU kernel cache ($FLASHINFER_WORKSPACE_BASE) and JAX persistent XLA compilation cache ($JAX_COMPILATION_CACHE_DIR).
+            new Rule("FlashInfer / JAX Cache", new[] {
+                @".cache\flashinfer",
+                @".cache\jax_cache"
+            }, new string[0], new string[0]),
+            // Stanford Stanza NLP models ($STANZA_RESOURCES_DIR) and Gensim corpora/embeddings ($GENSIM_DATA_DIR).
+            new Rule("Stanza / Gensim Models", new[] {
+                "stanza_resources",
+                "gensim-data"
             }, new string[0], new string[0])
         };
 
@@ -625,6 +640,21 @@ namespace StorageMap.Windows
                 AddResolvedEnvPath(results, GetEnvValue("TFHUB_CACHE_DIR", overrides), null, profileFullPath);
                 AddResolvedEnvPath(results, GetEnvValue("TORCHINDUCTOR_CACHE_DIR", overrides), null, profileFullPath);
                 AddResolvedEnvPath(results, GetEnvValue("TIKTOKEN_CACHE_DIR", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "Weights & Biases Cache", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("WANDB_CACHE_DIR", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("WANDB_DATA_DIR", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "FlashInfer / JAX Cache", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("FLASHINFER_WORKSPACE_BASE", overrides), @".cache\flashinfer", profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("JAX_COMPILATION_CACHE_DIR", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "Stanza / Gensim Models", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("STANZA_RESOURCES_DIR", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("GENSIM_DATA_DIR", overrides), null, profileFullPath);
             }
             return results;
         }

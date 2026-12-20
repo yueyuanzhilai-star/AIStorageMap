@@ -147,6 +147,12 @@ enum StorageTheme {
             adaptive(0x059669, 0x34D399)
         case "ml-compiler-cache":
             adaptive(0xEA580C, 0xFB923C)
+        case "wandb-cache":
+            adaptive(0xD97706, 0xFBBF24)
+        case "flashinfer-jax-cache":
+            adaptive(0x7C3AED, 0xA78BFA)
+        case "nlp-models":
+            adaptive(0x0D9488, 0x2DD4BF)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

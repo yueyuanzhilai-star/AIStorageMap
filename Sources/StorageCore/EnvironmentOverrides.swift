@@ -6,7 +6,7 @@ import Foundation
 /// `HF_XET_CACHE`, `HF_ASSETS_CACHE`, `LLAMA_CACHE`, `TORCH_HOME`, `UV_CACHE_DIR`,
 /// `PLAYWRIGHT_BROWSERS_PATH`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `CODEX_HOME`,
 /// `CLAUDE_CONFIG_DIR`, `QWEN_HOME`, `FASTEMBED_CACHE_PATH`, `OPENCLAW_STATE_DIR`,
-/// `MODELSCOPE_CACHE`, `MODELS_PATH`, `KAGGLEHUB_CACHE`, `VLLM_CACHE_ROOT`, `EXO_DEFAULT_MODELS_DIR`, `TRITON_CACHE_DIR`, `INVOKEAI_ROOT`, `PIXI_CACHE_DIR`, `RATTLER_CACHE_DIR`, `KERAS_HOME`, `CONDA_PKGS_DIRS`, `PADDLE_PDX_CACHE_HOME`, `PIP_CACHE_DIR`, `NLTK_DATA`, `TFHUB_CACHE_DIR`, `TORCHINDUCTOR_CACHE_DIR`, `TIKTOKEN_CACHE_DIR`).
+/// `MODELSCOPE_CACHE`, `MODELS_PATH`, `KAGGLEHUB_CACHE`, `VLLM_CACHE_ROOT`, `EXO_DEFAULT_MODELS_DIR`, `TRITON_CACHE_DIR`, `INVOKEAI_ROOT`, `PIXI_CACHE_DIR`, `RATTLER_CACHE_DIR`, `KERAS_HOME`, `CONDA_PKGS_DIRS`, `PADDLE_PDX_CACHE_HOME`, `PIP_CACHE_DIR`, `NLTK_DATA`, `TFHUB_CACHE_DIR`, `TORCHINDUCTOR_CACHE_DIR`, `TIKTOKEN_CACHE_DIR`, `WANDB_CACHE_DIR`, `WANDB_DATA_DIR`, `FLASHINFER_WORKSPACE_BASE`, `JAX_COMPILATION_CACHE_DIR`, `STANZA_RESOURCES_DIR`, `GENSIM_DATA_DIR`).
 ///
 /// Safety invariants:
 /// - Never follows symlinks (`lstat` checks `S_IFDIR` only; symlinks are rejected).
@@ -224,6 +224,30 @@ public struct EnvironmentPathResolver: Sendable {
 
     public func tiktokenCacheURL() -> URL? {
         resolveExistingDirectory(environment["TIKTOKEN_CACHE_DIR"])
+    }
+
+    public func wandbCacheURL() -> URL? {
+        resolveExistingDirectory(environment["WANDB_CACHE_DIR"])
+    }
+
+    public func wandbDataURL() -> URL? {
+        resolveExistingDirectory(environment["WANDB_DATA_DIR"])
+    }
+
+    public func flashInferCacheURL() -> URL? {
+        resolveExistingDirectory(environment["FLASHINFER_WORKSPACE_BASE"], subdirectory: ".cache/flashinfer")
+    }
+
+    public func jaxCompilationCacheURL() -> URL? {
+        resolveExistingDirectory(environment["JAX_COMPILATION_CACHE_DIR"])
+    }
+
+    public func stanzaResourcesURL() -> URL? {
+        resolveExistingDirectory(environment["STANZA_RESOURCES_DIR"])
+    }
+
+    public func gensimDataURL() -> URL? {
+        resolveExistingDirectory(environment["GENSIM_DATA_DIR"])
     }
 
     public func resolveExistingDirectory(_ rawValue: String?, subdirectory: String? = nil) -> URL? {

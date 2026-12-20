@@ -100,7 +100,10 @@ public struct AppDiscovery: Sendable {
             ocrVisionCache(under: home),
             pipCache(under: home, env: env),
             nltkData(under: home, env: env),
-            mlCompilerCache(under: home, env: env)
+            mlCompilerCache(under: home, env: env),
+            wandbCache(under: home, env: env),
+            flashInferJaxCache(under: home, env: env),
+            nlpModels(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -158,6 +161,9 @@ public struct AppDiscovery: Sendable {
         case "pip-cache": return "pip Wheel Cache"
         case "nltk-data": return "NLTK Data"
         case "ml-compiler-cache": return "TorchInductor / TFHub / Tiktoken"
+        case "wandb-cache": return "Weights & Biases Cache"
+        case "flashinfer-jax-cache": return "FlashInfer / JAX Cache"
+        case "nlp-models": return "Stanza / Gensim Models"
         default: return appID
         }
     }
@@ -867,6 +873,59 @@ public struct AppDiscovery: Sendable {
             extra.append(ScanRoot(url: tiktoken, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
         }
         return localData(id: "ml-compiler-cache", name: "TorchInductor / TFHub / Tiktoken", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func wandbCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Weights & Biases artifact & staging caches (~/.cache/wandb, ~/.cache/wandb-data, $WANDB_CACHE_DIR, $WANDB_DATA_DIR).
+        // Strictly excludes ~/.netrc, ~/.config/wandb/settings, and WANDB_API_KEY credentials.
+        let locations = [
+            Location(".cache/wandb", .cache, .componentCache),
+            Location(".cache/wandb-data", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        if let cacheDir = env.wandbCacheURL() {
+            extra.append(ScanRoot(url: cacheDir, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let dataDir = env.wandbDataURL() {
+            extra.append(ScanRoot(url: dataDir, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "wandb-cache", name: "Weights & Biases Cache", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func flashInferJaxCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // FlashInfer JIT GPU kernel cache (~/.cache/flashinfer, $FLASHINFER_WORKSPACE_BASE/.cache/flashinfer)
+        // and JAX persistent XLA compilation cache (~/.cache/jax_cache, $JAX_COMPILATION_CACHE_DIR).
+        let locations = [
+            Location(".cache/flashinfer", .cache, .componentCache),
+            Location(".cache/jax_cache", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        if let flashInfer = env.flashInferCacheURL() {
+            extra.append(ScanRoot(url: flashInfer, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let jaxCache = env.jaxCompilationCacheURL() {
+            extra.append(ScanRoot(url: jaxCache, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "flashinfer-jax-cache", name: "FlashInfer / JAX Cache", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func nlpModels(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Stanford Stanza NLP models (~/stanza_resources, $STANZA_RESOURCES_DIR) and Gensim corpora/embeddings (~/gensim-data, $GENSIM_DATA_DIR).
+        let locations = [
+            Location("stanza_resources", .models, .localModels),
+            Location("gensim-data", .models, .localModels)
+        ]
+        var extra: [ScanRoot] = []
+        if let stanza = env.stanzaResourcesURL() {
+            extra.append(ScanRoot(url: stanza, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let gensim = env.gensimDataURL() {
+            extra.append(ScanRoot(url: gensim, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "nlp-models", name: "Stanza / Gensim Models", markers: locations,
                          locations: locations, extraRoots: extra, under: home)
     }
 

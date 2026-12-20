@@ -460,6 +460,44 @@ try {
     $rMl = $r36Report.Apps | Where-Object Name -eq 'TorchInductor / TFHub / Tiktoken'
     Assert-Equal $rMl.Bytes 1536 'TorchInductor / TFHub / Tiktoken should combine .cache\tfhub_modules and TORCHINDUCTOR_CACHE_DIR.'
 
+        # Round 37: Weights & Biases Cache ($WANDB_CACHE_DIR/$WANDB_DATA_DIR), FlashInfer/JAX ($FLASHINFER_WORKSPACE_BASE/$JAX_COMPILATION_CACHE_DIR) & Stanza/Gensim ($STANZA_RESOURCES_DIR/$GENSIM_DATA_DIR)
+    $r37Profile = Join-Path $fixture 'wandb-flashinfer-nlp-profile'
+    $wandbCacheCustom = Join-Path $fixture 'custom-wandb-cache'
+    $wandbDataCustom = Join-Path $fixture 'custom-wandb-data'
+    $fiBaseCustom = Join-Path $fixture 'custom-flashinfer-base'
+    $jaxCustom = Join-Path $fixture 'custom-jax-cache'
+    $stanzaCustom = Join-Path $fixture 'custom-stanza-resources'
+    $gensimCustom = Join-Path $fixture 'custom-gensim-data'
+    Add-FixtureFile (Join-Path $r37Profile '.cache\wandb\artifacts\obj.bin') 1024
+    Add-FixtureFile (Join-Path $r37Profile '.cache\wandb-data\staging.tar') 512
+    Add-FixtureFile (Join-Path $r37Profile '.netrc') 9999
+    Add-FixtureFile (Join-Path $r37Profile '.config\wandb\settings') 8888
+    Add-FixtureFile (Join-Path $wandbCacheCustom 'extra.bin') 256
+    Add-FixtureFile (Join-Path $wandbDataCustom 'upload.bin') 256
+    Add-FixtureFile (Join-Path $r37Profile '.cache\flashinfer\90a\kernel.cubin') 2048
+    Add-FixtureFile (Join-Path $r37Profile '.cache\jax_cache\xla.bin') 1024
+    Add-FixtureFile (Join-Path $fiBaseCustom '.cache\flashinfer\custom.cubin') 512
+    Add-FixtureFile (Join-Path $jaxCustom 'autotune.bin') 512
+    Add-FixtureFile (Join-Path $r37Profile 'stanza_resources\en\model.pt') 1024
+    Add-FixtureFile (Join-Path $r37Profile 'gensim-data\glove.gz') 2048
+    Add-FixtureFile (Join-Path $stanzaCustom 'zh\ner.pt') 512
+    Add-FixtureFile (Join-Path $gensimCustom 'word2vec.bin') 512
+    $r37Env = [Collections.Generic.Dictionary[string, string]]::new()
+    $r37Env['WANDB_CACHE_DIR'] = $wandbCacheCustom
+    $r37Env['WANDB_DATA_DIR'] = $wandbDataCustom
+    $r37Env['FLASHINFER_WORKSPACE_BASE'] = $fiBaseCustom
+    $r37Env['JAX_COMPILATION_CACHE_DIR'] = $jaxCustom
+    $r37Env['STANZA_RESOURCES_DIR'] = $stanzaCustom
+    $r37Env['GENSIM_DATA_DIR'] = $gensimCustom
+    $r37Report = [StorageMap.Windows.Scanner]::Scan($r37Profile, $cancellation, $r37Env)
+    Assert-Equal $r37Report.Apps.Count 3 'Weights & Biases Cache, FlashInfer / JAX Cache, and Stanza / Gensim Models should be discovered on Windows.'
+    $rWandb = $r37Report.Apps | Where-Object Name -eq 'Weights & Biases Cache'
+    Assert-Equal $rWandb.Bytes 2048 'Weights & Biases Cache should combine default and env caches while excluding .netrc and settings.'
+    $rFiJax = $r37Report.Apps | Where-Object Name -eq 'FlashInfer / JAX Cache'
+    Assert-Equal $rFiJax.Bytes 4096 'FlashInfer / JAX Cache should combine default caches, FLASHINFER_WORKSPACE_BASE\.cache\flashinfer, and JAX_COMPILATION_CACHE_DIR.'
+    $rNlp = $r37Report.Apps | Where-Object Name -eq 'Stanza / Gensim Models'
+    Assert-Equal $rNlp.Bytes 4096 'Stanza / Gensim Models should combine default directories with STANZA_RESOURCES_DIR and GENSIM_DATA_DIR.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

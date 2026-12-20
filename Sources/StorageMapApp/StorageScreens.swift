@@ -2130,6 +2130,9 @@ struct AppStorageGlyph: View {
         case "pip-cache": "shippingbox.circle.fill"
         case "nltk-data": "books.vertical.fill"
         case "ml-compiler-cache": "flame.circle.fill"
+        case "wandb-cache": "chart.xyaxis.line"
+        case "flashinfer-jax-cache": "bolt.shield.fill"
+        case "nlp-models": "text.book.closed.fill"
         default: "app"
         }
     }
