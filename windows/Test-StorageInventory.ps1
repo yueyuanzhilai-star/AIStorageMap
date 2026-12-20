@@ -313,6 +313,28 @@ try {
     $rClaw = $runnerReport.Apps | Where-Object Name -eq 'OpenClaw'
     Assert-Equal $rClaw.Bytes 640 'OpenClaw should measure .openclaw\agents traces.'
 
+    $speechRagProfile = Join-Path $fixture 'speech-and-rag-profile'
+    $xdgWhisperCache = Join-Path $fixture 'xdg-whisper-cache'
+    [void] [IO.Directory]::CreateDirectory($speechRagProfile)
+    Add-FixtureFile (Join-Path $speechRagProfile 'AppData\Roaming\CherryStudio\Data\Files\attachment.pdf') 1024
+    Add-FixtureFile (Join-Path $speechRagProfile 'AppData\Roaming\CherryStudio\GPUCache\shader.bin') 512
+    Add-FixtureFile (Join-Path $speechRagProfile '.cherrystudio\bin\uv.exe') 256
+    Add-FixtureFile (Join-Path $speechRagProfile 'AppData\Roaming\CherryStudio\Local Storage\leveldb\000001.ldb') 9999
+    Add-FixtureFile (Join-Path $speechRagProfile 'AppData\Roaming\CherryStudio\config.json') 8888
+    Add-FixtureFile (Join-Path $speechRagProfile 'AppData\Local\nomic.ai\GPT4All\orca-mini.gguf') 4096
+    Add-FixtureFile (Join-Path $speechRagProfile '.cache\gpt4all\embed.gguf') 512
+    Add-FixtureFile (Join-Path $xdgWhisperCache 'whisper\large-v3-turbo.pt') 2048
+    $speechEnv = [Collections.Generic.Dictionary[string, string]]::new()
+    $speechEnv['XDG_CACHE_HOME'] = $xdgWhisperCache
+    $speechReport = [StorageMap.Windows.Scanner]::Scan($speechRagProfile, $cancellation, $speechEnv)
+    Assert-Equal $speechReport.Apps.Count 3 'Cherry Studio, GPT4All, and XDG_CACHE_HOME\whisper should be discovered on Windows.'
+    $rCherry = $speechReport.Apps | Where-Object Name -eq 'Cherry Studio'
+    Assert-Equal $rCherry.Bytes 1792 'Cherry Studio should measure Data\Files, GPUCache, and .cherrystudio while excluding Local Storage and config.json.'
+    $rGpt4All = $speechReport.Apps | Where-Object Name -eq 'GPT4All'
+    Assert-Equal $rGpt4All.Bytes 4608 'GPT4All should combine AppData\Local\nomic.ai\GPT4All and .cache\gpt4all.'
+    $rWhisper = $speechReport.Apps | Where-Object Name -eq 'PyTorch / Whisper Cache'
+    Assert-Equal $rWhisper.Bytes 2048 'PyTorch / Whisper Cache should resolve XDG_CACHE_HOME\whisper on Windows.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

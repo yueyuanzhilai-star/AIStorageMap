@@ -2109,6 +2109,9 @@ struct AppStorageGlyph: View {
         case "draw-things": "paintbrush.pointed.fill"
         case "docker-models": "shippingbox.and.arrow.backward.fill"
         case "anythingllm": "books.vertical.fill"
+        case "cherry-studio": "sparkles.rectangle.stack.fill"
+        case "macwhisper": "waveform.badge.mic"
+        case "gpt4all": "text.bubble.fill"
         default: "app"
         }
     }

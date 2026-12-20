@@ -49,7 +49,7 @@
 | **ComfyUI** | `~/Documents/ComfyUI/{models,output}` 与桌面端缓存/日志（严格排除根目录 `.env`/配置） | 只读 `Documents\ComfyUI\{models,output}`、`AppData\Local\Comfy-Desktop\ComfyUI-Shared` 与 `Roaming\ComfyUI` 缓存/日志 | 模型与输出**建议保留**；缓存与日志**待核实** |
 | **Jan** | `Jan/data/{models,threads,logs}` 与 `jan/{models,threads,logs}`（严格排除 `settings/` 密钥） | 只读 `Roaming\Jan\data\{models,threads,logs}` 与 `jan\{models,threads,logs}`（排除 `settings`） | 模型与对话**建议保留**；日志与缓存**待核实** |
 | **Kilo Code**（`kilocode.kilo-code`） | 精确限定 VS Code/Cursor/Windsurf 扩展 `tasks`、`checkpoints`、`cache` 与配置只读计量 | 只读 `kilocode.kilo-code` 扩展 `tasks`、`checkpoints`、`cache` | 任务与检查点**建议保留**；缓存**待核实** |
-| **PyTorch / Whisper Cache** | `~/.cache/torch`、`~/.cache/whisper` 与 `~/.cache/clip` 本地 ML 模型与 Hub 缓存 | 只读 `.cache\torch`、`.cache\whisper` 与 `.cache\clip` | 模型权重**建议保留**（只读） |
+| **PyTorch / Whisper Cache** | `~/.cache/torch`、`~/.cache/whisper`（含 `$XDG_CACHE_HOME/whisper`）与 `~/.cache/clip` 本地 ML 模型与 Hub 缓存 | 只读 `.cache\torch`、`.cache\whisper`（含 `%XDG_CACHE_HOME%\whisper`）与 `.cache\clip` | 模型权重**建议保留**（只读） |
 | **Goose** | 会话、本地 Whisper 模型、日志与桌面端缓存（严格排除 `~/.config/goose` 与 `Block/goose/config` 密钥目录） | 只读 `Block\goose\data`、`Goose` 与 `.local\share\goose`（排除 `config`） | 会话与模型**建议保留**；缓存与日志**待核实** |
 | **Playwright / Browser MCP** | `~/Library/Caches/ms-playwright` 与 `~/.cache/ms-playwright` 无头浏览器及 MCP 配置缓存 | 只读 `AppData\Local\ms-playwright` | **待核实**（只读） |
 | **uv Cache**（`uv` / `uvx` MCP） | `~/Library/Caches/uv` 与 `~/.cache/uv` 的 MCP 隔离环境与 Python AI 依赖缓存 | 只读 `AppData\Local\uv\cache` | **待核实**（只读） |
@@ -67,6 +67,9 @@
 | **Draw Things** | 沙盒容器 `Containers/com.liuliu.draw-things/Data/{Documents/Models,Library/Caches}`（严格排除 `Preferences` 与凭据） | — | 模型权重**建议保留**；缓存**待核实** |
 | **Docker Model Runner**（支持 `MODELS_PATH`） | `.docker/models` 及 `MODELS_PATH` 覆盖（严格排除 `.docker/config.json` 镜像仓库鉴权） | 只读 `.docker\models` 及 `MODELS_PATH` 覆盖（排除 `.docker\config.json`） | 本地 GGUF OCI 模型**建议保留**（只读） |
 | **AnythingLLM** | 严格限定 `anythingllm-desktop/storage/{models,lancedb,documents,direct-uploads,vector-cache,logs}`（绝不触碰 `anythingllm.db` 与 `.env`） | 只读 `AppData\Roaming\anythingllm-desktop\storage\{models,lancedb,documents,direct-uploads,vector-cache,logs}`（排除 `anythingllm.db`） | 模型/向量库/文档**建议保留**；`vector-cache` 与日志**待核实** |
+| **Cherry Studio** | 严格限定 `CherryStudio/Data/Files`、可重建 Electron/WebGPU 缓存、`Library/Logs/CherryStudio` 与隐藏 `~/.cherrystudio` 运行时（绝不触碰 `Local Storage`、`IndexedDB`、`Preferences` 与 `config.json`） | 只读 `AppData\Roaming\CherryStudio\{Data\Files,Cache,Code Cache,GPUCache,DawnGraphiteCache,DawnWebGPUCache,blob_storage,Crashpad,logs}` 与 `.cherrystudio`（排除 `Local Storage` 与 `config.json`） | `Data/Files` 与运行时**建议保留**；缓存与日志**待核实** |
+| **MacWhisper** | 直装版与 App Store 沙盒版 `MacWhisper/models` 及 `Caches/com.goodsnooze.MacWhisper`（严格排除设置、`Preferences` 与转写记录） | — | 转写模型**建议保留**；缓存**待核实** |
+| **GPT4All** | `Library/Application Support/nomic.ai/GPT4All` 与 Python `~/.cache/gpt4all` 本地 GGUF 权重（零凭据） | 只读 `AppData\Local\nomic.ai\GPT4All` 与 `.cache\gpt4all` | 本地 GGUF 模型**建议保留**（只读） |
 
 ## 可视化交互与内置脱敏演示模式
 
@@ -75,7 +78,7 @@
 - **清理演练（Cleanup Practice）**：在系统临时目录生成专用合成缓存样本，零风险体验「预览 → 确认暂存/清理 → 内容校验恢复」全流程。
 - **项目级占用与关联并行 Git Worktree 透视**：选择任意本地开发目录，除了汇总构建产物、依赖、`.git` 体积与关联的 Codex / Gemini CLI 会话占用外，还支持一键只读核查挂载在该仓库 `.git/worktrees/*` 下的全部并行链接 Worktree（含仓库内 `.claude/worktrees` 与仓库外 `~/.codex/worktrees` / `~/.cursor/worktrees` / `~/conductor/workspaces` 等），直接拆出重复依赖/构建膨胀字节与未推送保护盾牌。
 - **外置硬盘归档与导出包转移**：支持将会话组或最多 32 个 `ZIP` / 未压缩 POSIX `ustar` `TAR` 导出包备份至外置 APFS、HFS+ 或 exFAT 磁盘（exFAT 采用单文件 `.asmarchive` 格式并逐项回读校验），校验通过后方可暂存或释放本机原件。
-- **本机趋势、快照对比（`--diff`）与菜单栏监控**：每日最多保存一份覆盖全部 42 类 AI/MCP 工具的不含路径匿名摘要（上限 365 天），支持在界面「存储趋势」或命令行 `--diff` 中对比任意两份快照，一眼定位最大增长工具、新增/移除工具与日均增幅，并可选开启菜单栏剩余空间显示与显著增长通知提醒。
+- **本机趋势、快照对比（`--diff`）与菜单栏监控**：每日最多保存一份覆盖全部 45 类 AI/MCP 工具的不含路径匿名摘要（上限 365 天），支持在界面「存储趋势」或命令行 `--diff` 中对比任意两份快照，一眼定位最大增长工具、新增/移除工具与日均增幅，并可选开启菜单栏剩余空间显示与显著增长通知提醒。
 - **隐私分级报告**：支持导出「标准报告」（省略原始路径）与「匿名报告」（同时隐去应用名称、版本与具体特征提示）。
 - **活跃度感知数据账龄分层（`max(mtime, atime)` `7 天内` / `7–30 天` / `30–90 天` / `90 天以上`）**：复用扫描期 `fstatat` 元数据（零额外系统调用），按实际占用磁盘块的文件最近活动时间分层，并在总览条、应用详情页与 `--json` / `--markdown` 报告中自动区分不可变模型权重（「存盘超 30 天」并注明 APFS 延迟更新 `atime`）与滚动缓存（「30 天以上未活动」），仅作参考绝不改变保护规则。
 - **桌面端只读模型层审计面板（Ollama & Hugging Face Hub）**：在 macOS 应用详情页直接可视化展示共享层、0 引用孤儿权重块、中断下载残留与游离快照独占体积，并提供一键复制官方 CLI 指引命令（`ollama list`、`huggingface-cli scan-cache` / `delete-cache`），严格坚持只读且 `已释放 0 B`。
@@ -105,7 +108,7 @@ open "dist/AI Storage Map.app" --args --demo
 > 说明：本地构建脚本默认使用临时自签名（`codesign --sign -`），无需付费 Apple Developer ID 证书即可直接编译运行。
 
 ```bash
-# 运行全部 350 项隔离样本单元测试
+# 运行全部 354 项隔离样本单元测试
 swift test
 
 # 启动内置纯只读 MCP stdio 服务端供编程 Agent 原生调用（配置见 llms.txt）

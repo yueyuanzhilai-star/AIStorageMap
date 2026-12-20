@@ -79,7 +79,10 @@ public struct AppDiscovery: Sendable {
             modelScopeCache(under: home, env: env),
             drawThings(under: home),
             dockerModelRunner(under: home, env: env),
-            anythingLLMDesktop(under: home)
+            anythingLLMDesktop(under: home),
+            cherryStudio(under: home),
+            macWhisper(under: home),
+            gpt4All(under: home)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -116,6 +119,9 @@ public struct AppDiscovery: Sendable {
         case "draw-things": return "Draw Things"
         case "docker-models": return "Docker Model Runner"
         case "anythingllm": return "AnythingLLM"
+        case "cherry-studio": return "Cherry Studio"
+        case "macwhisper": return "MacWhisper"
+        case "gpt4all": return "GPT4All"
         default: return appID
         }
     }
@@ -369,7 +375,13 @@ public struct AppDiscovery: Sendable {
             Location(".cache/torch", .models, .localModels),
             Location(".cache/whisper", .models, .localModels)
         ]
-        let extra = env.torchHomeURL().map { [ScanRoot(url: $0, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR))] } ?? []
+        var extra: [ScanRoot] = []
+        if let torchHome = env.torchHomeURL() {
+            extra.append(ScanRoot(url: torchHome, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let whisperCache = env.whisperCacheURL() {
+            extra.append(ScanRoot(url: whisperCache, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
         return localData(id: "pytorch-cache", name: "PyTorch / Whisper Cache", markers: locations, locations: locations, extraRoots: extra, under: home)
     }
 
@@ -517,6 +529,47 @@ public struct AppDiscovery: Sendable {
             Location(storage + "/logs", .logs, .diagnosticLog)
         ]
         return localData(id: "anythingllm", name: "AnythingLLM", markers: locations, locations: locations, under: home)
+    }
+
+    private func cherryStudio(under home: URL) -> ScanTarget? {
+        // Strictly scope to uploaded Data/Files, rebuildable Electron/WebGPU caches, logs, and hidden ~/.cherrystudio runtimes;
+        // never touch Local Storage, IndexedDB, Preferences, or config.json where conversations and API keys live.
+        let support = "Library/Application Support/CherryStudio"
+        let locations = [
+            Location(support + "/Data/Files", .appData, .appState),
+            Location(support + "/Cache", .cache, .webResponseCache),
+            Location(support + "/Code Cache", .cache, .componentCache),
+            Location(support + "/GPUCache", .cache, .componentCache),
+            Location(support + "/DawnGraphiteCache", .cache, .componentCache),
+            Location(support + "/DawnWebGPUCache", .cache, .componentCache),
+            Location(support + "/blob_storage", .cache, .componentCache),
+            Location(support + "/Crashpad", .logs, .diagnosticLog),
+            Location("Library/Logs/CherryStudio", .logs, .diagnosticLog),
+            Location(".cherrystudio", .environment, .runtime)
+        ]
+        return localData(id: "cherry-studio", name: "Cherry Studio", markers: locations, locations: locations, under: home)
+    }
+
+    private func macWhisper(under home: URL) -> ScanTarget? {
+        // Strictly scope to downloaded transcription models and system caches (both direct and App Store sandbox containers);
+        // never touch settings, Preferences, or saved transcripts.
+        let container = "Library/Containers/com.goodsnooze.MacWhisper/Data"
+        let locations = [
+            Location("Library/Application Support/MacWhisper/models", .models, .localModels),
+            Location(container + "/Library/Application Support/MacWhisper/models", .models, .localModels),
+            Location("Library/Caches/com.goodsnooze.MacWhisper", .cache, .systemCache),
+            Location(container + "/Library/Caches/com.goodsnooze.MacWhisper", .cache, .systemCache)
+        ]
+        return localData(id: "macwhisper", name: "MacWhisper", markers: locations, locations: locations, under: home)
+    }
+
+    private func gpt4All(under home: URL) -> ScanTarget? {
+        // Local GPT4All GGUF desktop model directory and Python bindings cache (zero credentials).
+        let locations = [
+            Location("Library/Application Support/nomic.ai/GPT4All", .models, .localModels),
+            Location(".cache/gpt4all", .models, .localModels)
+        ]
+        return localData(id: "gpt4all", name: "GPT4All", markers: locations, locations: locations, under: home)
     }
 
     private func extraEnvironmentRoots(for ruleID: String, resolver: EnvironmentPathResolver) -> [ScanRoot] {

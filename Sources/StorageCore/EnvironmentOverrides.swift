@@ -136,6 +136,10 @@ public struct EnvironmentPathResolver: Sendable {
         resolveExistingDirectory(environment["MODELS_PATH"])
     }
 
+    public func whisperCacheURL() -> URL? {
+        resolveExistingDirectory(environment["XDG_CACHE_HOME"], subdirectory: "whisper")
+    }
+
     public func resolveExistingDirectory(_ rawValue: String?, subdirectory: String? = nil) -> URL? {
         guard let rawValue else { return nil }
         let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -155,9 +159,19 @@ public struct EnvironmentPathResolver: Sendable {
         // Preserve `/private/var` and `/private/tmp` prefixes instead of calling
         // `standardizedFileURL`, which strips `/private` on macOS and causes
         // StorageScanner's `O_NOFOLLOW` traversal to fail with ELOOP on `/var`.
-        var candidateURL = URL(fileURLWithPath: expanded, isDirectory: true).standardized
+        let baseURL = URL(fileURLWithPath: expanded, isDirectory: true).standardized
+        let baseNormalizedPath = Self.canonicalDirectoryPath(baseURL.path)
+
+        var candidateURL = baseURL
         if let subdirectory, !subdirectory.isEmpty {
-            candidateURL = candidateURL.appendingPathComponent(subdirectory, isDirectory: true).standardized
+            // Also verify the base directory itself is a real directory (not a symlink)
+            // because POSIX `lstat` on `base/subdir` traverses symlinks in `base`.
+            var baseInfo = stat()
+            guard lstat(baseNormalizedPath, &baseInfo) == 0,
+                  (baseInfo.st_mode & S_IFMT) == S_IFDIR else {
+                return nil
+            }
+            candidateURL = baseURL.appendingPathComponent(subdirectory, isDirectory: true).standardized
         }
 
         let normalizedPath = Self.canonicalDirectoryPath(candidateURL.path)

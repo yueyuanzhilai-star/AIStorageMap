@@ -2,6 +2,15 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.61.0 (Build 64)
+
+- **Cherry Studio, MacWhisper, GPT4All & `XDG_CACHE_HOME/whisper` Coverage (macOS 42 → 45 Tools, Windows 32 → 34 Tools)**: Benchmarked `tw93/Mole` tested-app teardowns (`Cherry Studio`, `MacWhisper`), `CherryHQ/cherry-studio`, `nomic-ai/gpt4all`, and `openai/whisper` official storage layouts to close local desktop AI client, offline speech-to-text, and custom XDG Whisper cache blind spots with strict credential and plaintext isolation (`freedBytes: 0`):
+  - **Cherry Studio (`cherry-studio`)**: Strictly scopes to `Data/Files` (**Keep** `.sessions`), rebuildable Chromium/WebGPU caches (`Cache`, `Code Cache`, `GPUCache`, `DawnGraphiteCache`, `DawnWebGPUCache`, `blob_storage`), `Crashpad` & `Library/Logs/CherryStudio` (`.logs`), and `~/.cherrystudio` downloaded `bun`/`uv` runtimes (`.environment` / `.runtime` — often missed by Homebrew `--zap`) on both macOS and Windows, strictly excluding `Local Storage`, `IndexedDB`, `Preferences`, and `config.json`.
+  - **MacWhisper (`macwhisper`, macOS)**: Tracks both direct/Homebrew (`~/Library/Application Support/MacWhisper/models`) and Mac App Store sandboxed (`~/Library/Containers/com.goodsnooze.MacWhisper/Data/Library/Application Support/MacWhisper/models`) Whisper/WhisperKit models (**Keep** `.models`) plus app caches, strictly excluding settings, preferences, and saved transcripts.
+  - **GPT4All (`gpt4all`)**: Tracks `~/Library/Application Support/nomic.ai/GPT4All` (`%LOCALAPPDATA%\nomic.ai\GPT4All` on Windows) and `~/.cache/gpt4all` (**Keep** `.models`, zero credentials).
+  - **`PyTorch / Whisper Cache` `XDG_CACHE_HOME/whisper` Override**: Adds `EnvironmentPathResolver.whisperCacheURL()` on macOS (with strict `lstat` `S_IFDIR` symlink rejection) and `XDG_CACHE_HOME\whisper` resolution on Windows.
+- **45-Tool History, Adaptive UI Tokens & Isolated Tests**: Expanded `StorageHistory.supportedIDs` to all 45 built-in macOS tools, added adaptive light/dark tints (`StorageMapDesign.swift`) and SF Symbols (`StorageScreens.swift`), added `Tests/StorageCoreTests/DesktopSpeechAndRagEcosystemTests.swift` (4 isolated tests → `354` total isolated tests; `754` verified strings × 9 locales), and added Windows fixture assertions to `windows/Test-StorageInventory.ps1`.
+
 ## 0.60.0 (Build 63)
 
 - **Draw Things Sandboxed Models, Docker Model Runner (`MODELS_PATH`), AnythingLLM Desktop & LM Studio/OpenClaw Trace Coverage (macOS 39 → 42 Tools, Windows 30 → 32 Tools) + 20 Official Env-Var Overrides**: Benchmarked high-impact 2026 local multimodal, container model runner, and desktop RAG disk-bloat blind spots (Draw Things macOS sandbox container growing 150–320 GB with orphaned `.ckpt` / `-tensordata` imports, Docker Model Runner `~/.docker/models` & `MODELS_PATH`, AnythingLLM Desktop local GGUF + LanceDB + vector-cache storage, LM Studio `~/.lmstudio/server-logs`, and OpenClaw `~/.openclaw/agents` traces) across both macOS and Windows with strict credential and database isolation (`freedBytes: 0`):

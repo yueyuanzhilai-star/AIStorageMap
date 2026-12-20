@@ -105,6 +105,12 @@ enum StorageTheme {
             adaptive(0x0284C7, 0x38BDF8)
         case "anythingllm":
             adaptive(0x0D9488, 0x2DD4BF)
+        case "cherry-studio":
+            adaptive(0xE11D48, 0xFB7185)
+        case "macwhisper":
+            adaptive(0x2563EB, 0x60A5FA)
+        case "gpt4all":
+            adaptive(0x16A34A, 0x4ADE80)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

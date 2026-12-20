@@ -262,6 +262,23 @@ namespace StorageMap.Windows
                 @"AppData\Roaming\anythingllm-desktop\storage\direct-uploads",
                 @"AppData\Roaming\anythingllm-desktop\storage\vector-cache",
                 @"AppData\Roaming\anythingllm-desktop\storage\logs"
+            }, new string[0], new string[0]),
+            // Strictly scope to Data\Files, rebuildable Chromium/WebGPU caches, logs, and .cherrystudio runtimes; never touch Local Storage or config.json.
+            new Rule("Cherry Studio", new[] {
+                @"AppData\Roaming\CherryStudio\Data\Files",
+                @"AppData\Roaming\CherryStudio\Cache",
+                @"AppData\Roaming\CherryStudio\Code Cache\js",
+                @"AppData\Roaming\CherryStudio\GPUCache",
+                @"AppData\Roaming\CherryStudio\DawnGraphiteCache",
+                @"AppData\Roaming\CherryStudio\DawnWebGPUCache",
+                @"AppData\Roaming\CherryStudio\Crashpad",
+                @"AppData\Roaming\CherryStudio\blob_storage",
+                @"AppData\Roaming\CherryStudio\logs",
+                ".cherrystudio"
+            }, new string[0], new string[0]),
+            new Rule("GPT4All", new[] {
+                @"AppData\Local\nomic.ai\GPT4All",
+                @".cache\gpt4all"
             }, new string[0], new string[0])
         };
 
@@ -391,6 +408,7 @@ namespace StorageMap.Windows
             else if (string.Equals(appName, "PyTorch / Whisper Cache", StringComparison.Ordinal))
             {
                 AddResolvedEnvPath(results, GetEnvValue("TORCH_HOME", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("XDG_CACHE_HOME", overrides), "whisper", profileFullPath);
             }
             else if (string.Equals(appName, "uv Cache", StringComparison.Ordinal))
             {
