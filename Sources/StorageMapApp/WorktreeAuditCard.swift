@@ -75,7 +75,20 @@ struct WorktreeAuditCard: View {
 
             kpiStrip(audit)
 
-            if audit.actionableItems.isEmpty {
+            if audit.protectedCount > 0 {
+                HStack(spacing: 6) {
+                    Image(systemName: "lock.shield.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(StorageTheme.accent)
+                        .accessibilityHidden(true)
+                    Text(L10n.text("%lld worktrees protected (unpushed, detached HEAD, or locked) — omitted from cleanup commands.", Int64(audit.protectedCount)))
+                        .font(.caption)
+                        .foregroundStyle(StorageTheme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            if audit.actionableItems.isEmpty && audit.protectedCount == 0 {
                 HStack(spacing: 6) {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.caption.weight(.semibold))
@@ -198,6 +211,14 @@ struct WorktreeAuditCard: View {
                         .padding(.horizontal, 5.5)
                         .padding(.vertical, 1.5)
                         .background(statusTint.opacity(0.14), in: Capsule())
+                    if let protectionBadge = protectionBadgeText(for: item) {
+                        Label(protectionBadge, systemImage: "lock.shield.fill")
+                            .font(.system(size: 9.5, weight: .semibold))
+                            .foregroundStyle(StorageTheme.accent)
+                            .padding(.horizontal, 5.5)
+                            .padding(.vertical, 1.5)
+                            .background(StorageTheme.accentWash, in: Capsule())
+                    }
                     Text(verbatim: item.tool.displayName)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(StorageTheme.ink)
@@ -250,7 +271,7 @@ struct WorktreeAuditCard: View {
 
             Text(storageSize(item.allocatedBytes))
                 .font(.caption.monospacedDigit().weight(.semibold))
-                .foregroundStyle(item.status == .active ? StorageTheme.ink : StorageTheme.warning)
+                .foregroundStyle(item.status == .active || item.isProtectedFromCleanup ? StorageTheme.ink : StorageTheme.warning)
                 .fixedSize()
 
             if let command = item.recommendedCommand {
@@ -271,6 +292,20 @@ struct WorktreeAuditCard: View {
         .padding(.horizontal, 8)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("overview-wt-item-\(index)")
+    }
+
+    private func protectionBadgeText(for item: WorktreeAuditItem) -> String? {
+        if item.isLocked {
+            return L10n.text("Locked")
+        }
+        switch item.pushSafety {
+        case .unpushed:
+            return L10n.text("Unpushed")
+        case .detachedHead:
+            return L10n.text("Detached HEAD")
+        case .pushed, .unknown:
+            return nil
+        }
     }
 
     private func batchCopyFooter(script: String) -> some View {

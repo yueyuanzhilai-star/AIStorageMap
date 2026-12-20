@@ -27,6 +27,13 @@ public enum WorktreeStatus: String, Codable, Equatable, Sendable {
     case active = "active"
 }
 
+public enum WorktreePushSafety: String, Codable, Equatable, Sendable {
+    case pushed = "pushed"
+    case unpushed = "unpushed"
+    case detachedHead = "detached_head"
+    case unknown = "unknown"
+}
+
 public struct WorktreeAuditItem: Codable, Equatable, Identifiable, Sendable {
     public let tool: WorktreeToolSource
     public let name: String
@@ -34,6 +41,8 @@ public struct WorktreeAuditItem: Codable, Equatable, Identifiable, Sendable {
     public let branch: String?
     public let parentRepoName: String?
     public let status: WorktreeStatus
+    public let pushSafety: WorktreePushSafety
+    public let isLocked: Bool
     public let allocatedBytes: Int64
     public let logicalBytes: Int64
     public let inactiveDays: Int
@@ -42,6 +51,10 @@ public struct WorktreeAuditItem: Codable, Equatable, Identifiable, Sendable {
 
     public var id: String { "\(tool.rawValue)::\(path)" }
 
+    public var isProtectedFromCleanup: Bool {
+        isLocked || pushSafety == .unpushed || pushSafety == .detachedHead
+    }
+
     public init(
         tool: WorktreeToolSource,
         name: String,
@@ -49,6 +62,8 @@ public struct WorktreeAuditItem: Codable, Equatable, Identifiable, Sendable {
         branch: String? = nil,
         parentRepoName: String? = nil,
         status: WorktreeStatus,
+        pushSafety: WorktreePushSafety = .unknown,
+        isLocked: Bool = false,
         allocatedBytes: Int64,
         logicalBytes: Int64,
         inactiveDays: Int,
@@ -61,6 +76,8 @@ public struct WorktreeAuditItem: Codable, Equatable, Identifiable, Sendable {
         self.branch = branch
         self.parentRepoName = parentRepoName
         self.status = status
+        self.pushSafety = pushSafety
+        self.isLocked = isLocked
         self.allocatedBytes = allocatedBytes
         self.logicalBytes = logicalBytes
         self.inactiveDays = inactiveDays
@@ -72,7 +89,7 @@ public struct WorktreeAuditItem: Codable, Equatable, Identifiable, Sendable {
 public struct WorktreeAuditReport: Codable, Equatable, Sendable {
     public static let defaultStaleThresholdDays = 30
     public static let defaultAccountingContract =
-        "Read-only POSIX metadata audit of AI coding-agent linked git worktrees (~/.codex/worktrees, ~/.claude/worktrees, ~/.cursor/worktrees, ~/conductor/workspaces, ~/.windsurf/worktrees). Inspects .git gitdir pointers and HEAD refs via O_NOFOLLOW without running git, reading source files, or modifying disk state; freedBytes is always 0."
+        "Read-only POSIX metadata audit of AI coding-agent linked git worktrees (~/.codex/worktrees, ~/.claude/worktrees, ~/.cursor/worktrees, ~/conductor/workspaces, ~/.windsurf/worktrees). Inspects .git gitdir pointers, HEAD, refs/remotes, packed-refs, and lock files via O_NOFOLLOW without running git or reading source files; shields unpushed branches, detached HEADs, and locked worktrees from cleanup commands, never emits destructive shell removal commands, and freedBytes is always 0."
 
     public let accountingContract: String
     public let staleThresholdDays: Int
@@ -80,9 +97,11 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
     public let orphanedCount: Int
     public let staleCount: Int
     public let activeCount: Int
+    public let protectedCount: Int
     public let totalAllocatedBytes: Int64
     public let orphanedAllocatedBytes: Int64
     public let staleAllocatedBytes: Int64
+    public let protectedAllocatedBytes: Int64
     public let freedBytes: Int64
     public let items: [WorktreeAuditItem]
 
@@ -93,9 +112,11 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
         orphanedCount: Int,
         staleCount: Int,
         activeCount: Int,
+        protectedCount: Int = 0,
         totalAllocatedBytes: Int64,
         orphanedAllocatedBytes: Int64,
         staleAllocatedBytes: Int64,
+        protectedAllocatedBytes: Int64 = 0,
         items: [WorktreeAuditItem]
     ) {
         self.accountingContract = accountingContract
@@ -104,15 +125,17 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
         self.orphanedCount = orphanedCount
         self.staleCount = staleCount
         self.activeCount = activeCount
+        self.protectedCount = protectedCount
         self.totalAllocatedBytes = totalAllocatedBytes
         self.orphanedAllocatedBytes = orphanedAllocatedBytes
         self.staleAllocatedBytes = staleAllocatedBytes
+        self.protectedAllocatedBytes = protectedAllocatedBytes
         self.freedBytes = 0
         self.items = items
     }
 
     public var actionableItems: [WorktreeAuditItem] {
-        items.filter { $0.status != .active }
+        items.filter { $0.recommendedCommand != nil }
     }
 
     public var recommendedCommandsScript: String? {
@@ -129,6 +152,8 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
                 branch: item.branch == nil ? nil : "branch-\(index + 1)",
                 parentRepoName: item.parentRepoName == nil ? nil : "repo-\(index + 1)",
                 status: item.status,
+                pushSafety: item.pushSafety,
+                isLocked: item.isLocked,
                 allocatedBytes: item.allocatedBytes,
                 logicalBytes: item.logicalBytes,
                 inactiveDays: item.inactiveDays,
@@ -143,9 +168,11 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
             orphanedCount: orphanedCount,
             staleCount: staleCount,
             activeCount: activeCount,
+            protectedCount: protectedCount,
             totalAllocatedBytes: totalAllocatedBytes,
             orphanedAllocatedBytes: orphanedAllocatedBytes,
             staleAllocatedBytes: staleAllocatedBytes,
+            protectedAllocatedBytes: protectedAllocatedBytes,
             items: masked
         )
     }
@@ -163,11 +190,13 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
                 branch: "codex/feat-billing-v2",
                 parentRepoName: "demo-web-app",
                 status: .orphaned,
+                pushSafety: .unknown,
+                isLocked: false,
                 allocatedBytes: 3 * gib + 420 * mib,
                 logicalBytes: 3 * gib + 450 * mib,
                 inactiveDays: 47,
                 heavyArtifactDirs: ["node_modules", ".next"],
-                recommendedCommand: #"git worktree prune && rm -rf "$HOME/.codex/worktrees/feat-billing-v2""#
+                recommendedCommand: #"git worktree prune --dry-run && ls -la "$HOME/.codex/worktrees/feat-billing-v2""#
             ),
             WorktreeAuditItem(
                 tool: .claudeCode,
@@ -176,6 +205,8 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
                 branch: "claude/refactor-auth-middleware",
                 parentRepoName: "demo-api-service",
                 status: .stale,
+                pushSafety: .pushed,
+                isLocked: false,
                 allocatedBytes: 2 * gib + 640 * mib,
                 logicalBytes: 2 * gib + 680 * mib,
                 inactiveDays: 38,
@@ -189,11 +220,13 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
                 branch: "cursor/swift-treemap-experiment",
                 parentRepoName: "demo-desktop-app",
                 status: .stale,
+                pushSafety: .unpushed,
+                isLocked: false,
                 allocatedBytes: 1 * gib + 890 * mib,
                 logicalBytes: 1 * gib + 920 * mib,
                 inactiveDays: 34,
                 heavyArtifactDirs: [".build"],
-                recommendedCommand: #"git worktree remove "$HOME/.cursor/worktrees/swift-treemap-experiment""#
+                recommendedCommand: nil
             ),
             WorktreeAuditItem(
                 tool: .conductor,
@@ -202,6 +235,8 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
                 branch: "conductor/docs-localization-sync",
                 parentRepoName: "demo-web-app",
                 status: .active,
+                pushSafety: .pushed,
+                isLocked: false,
                 allocatedBytes: 1 * gib + 120 * mib,
                 logicalBytes: 1 * gib + 140 * mib,
                 inactiveDays: 2,
@@ -217,12 +252,18 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
         var orphanedCount = 0
         var staleCount = 0
         var activeCount = 0
+        var protectedCount = 0
         var totalAllocated: Int64 = 0
         var orphanedAllocated: Int64 = 0
         var staleAllocated: Int64 = 0
+        var protectedAllocated: Int64 = 0
 
         for item in items {
             totalAllocated = safeAdd(totalAllocated, item.allocatedBytes)
+            if item.isProtectedFromCleanup {
+                protectedCount += 1
+                protectedAllocated = safeAdd(protectedAllocated, item.allocatedBytes)
+            }
             switch item.status {
             case .orphaned:
                 orphanedCount += 1
@@ -241,9 +282,11 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
             orphanedCount: orphanedCount,
             staleCount: staleCount,
             activeCount: activeCount,
+            protectedCount: protectedCount,
             totalAllocatedBytes: totalAllocated,
             orphanedAllocatedBytes: orphanedAllocated,
             staleAllocatedBytes: staleAllocated,
+            protectedAllocatedBytes: protectedAllocated,
             items: items
         )
     }
@@ -256,7 +299,8 @@ public struct WorktreeAuditReport: Codable, Equatable, Sendable {
 
 /// Zero-dependency, 100% read-only POSIX auditor for AI coding-agent linked git worktrees.
 /// Never executes `git`, never follows symlinks (`O_NOFOLLOW` / `AT_SYMLINK_NOFOLLOW`),
-/// never reads source code or credential files, and never modifies disk state.
+/// never reads source code or credential files, never emits `rm -rf`, shields unpushed branches,
+/// detached HEADs, and locked worktrees from cleanup commands, and never modifies disk state.
 public struct WorktreeAuditor: Sendable {
     public struct SearchRoot: Sendable {
         public let tool: WorktreeToolSource
@@ -281,7 +325,9 @@ public struct WorktreeAuditor: Sendable {
     ]
     private static let maxPointerFileBytes = 4_096
     private static let maxHeadFileBytes = 256
+    private static let maxPackedRefsBytes = 2 * 1024 * 1024
     private static let maxScanDepth = 48
+    private static let maxRefWalkDepth = 8
     private static let directoryFlags = O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC
 
     public init() {}
@@ -296,6 +342,8 @@ public struct WorktreeAuditor: Sendable {
         let nowSeconds = Int64(now.timeIntervalSince1970)
         var items: [WorktreeAuditItem] = []
         var seenWorktreePaths: Set<String> = []
+        var remoteSHACache: [String: Set<String>] = [:]
+        var packedRefsCache: [String: [String: String]] = [:]
 
         for searchRoot in roots {
             let rootURL = homeDirectory.appendingPathComponent(searchRoot.relativePath, isDirectory: true)
@@ -312,6 +360,8 @@ public struct WorktreeAuditor: Sendable {
                 staleThresholdDays: staleThresholdDays,
                 nowSeconds: nowSeconds,
                 seenPaths: &seenWorktreePaths,
+                remoteSHACache: &remoteSHACache,
+                packedRefsCache: &packedRefsCache,
                 into: &items
             )
         }
@@ -335,6 +385,8 @@ public struct WorktreeAuditor: Sendable {
         staleThresholdDays: Int,
         nowSeconds: Int64,
         seenPaths: inout Set<String>,
+        remoteSHACache: inout [String: Set<String>],
+        packedRefsCache: inout [String: [String: String]],
         into items: inout [WorktreeAuditItem]
     ) {
         guard depthRemaining > 0 else { return }
@@ -348,7 +400,9 @@ public struct WorktreeAuditor: Sendable {
                 tool: tool,
                 homePath: homePath,
                 staleThresholdDays: staleThresholdDays,
-                nowSeconds: nowSeconds
+                nowSeconds: nowSeconds,
+                remoteSHACache: &remoteSHACache,
+                packedRefsCache: &packedRefsCache
             ) {
                 items.append(item)
             } else if depthRemaining > 1 {
@@ -360,6 +414,8 @@ public struct WorktreeAuditor: Sendable {
                     staleThresholdDays: staleThresholdDays,
                     nowSeconds: nowSeconds,
                     seenPaths: &seenPaths,
+                    remoteSHACache: &remoteSHACache,
+                    packedRefsCache: &packedRefsCache,
                     into: &items
                 )
             }
@@ -372,7 +428,9 @@ public struct WorktreeAuditor: Sendable {
         tool: WorktreeToolSource,
         homePath: String,
         staleThresholdDays: Int,
-        nowSeconds: Int64
+        nowSeconds: Int64,
+        remoteSHACache: inout [String: Set<String>],
+        packedRefsCache: inout [String: [String: String]]
     ) -> WorktreeAuditItem? {
         let dotGitPath = worktreePath + "/.git"
         var dotGitStat = stat()
@@ -393,13 +451,34 @@ public struct WorktreeAuditor: Sendable {
         } else {
             let combined = URL(fileURLWithPath: worktreePath, isDirectory: true)
                 .appendingPathComponent(gitDirRaw)
-                .standardizedFileURL.path
+                .standardized.path
             resolvedGitDir = normalizedPath(combined)
         }
 
         let gitDirExists = isRealDirectory(at: resolvedGitDir)
-        let branch: String? = gitDirExists ? readBranchName(gitDirPath: resolvedGitDir) : nil
+        let isLocked = gitDirExists && isRegularFile(at: resolvedGitDir + "/locked")
+        let headInfo = gitDirExists ? readHeadInfo(gitDirPath: resolvedGitDir) : nil
+        let branch = headInfo?.displayBranch
         let parentRepoName = inferParentRepoName(fromGitDir: resolvedGitDir)
+
+        let pushSafety: WorktreePushSafety
+        if gitDirExists, let headInfo, let commonGitDir = resolveCommonGitDir(fromGitDir: resolvedGitDir) {
+            let packedRefs = loadPackedRefs(commonGitDir: commonGitDir, cache: &packedRefsCache)
+            let remoteSHAs = loadRemoteSHAs(commonGitDir: commonGitDir, packedRefs: packedRefs, cache: &remoteSHACache)
+            if let commitSHA = resolveCommitSHA(headInfo: headInfo, commonGitDir: commonGitDir, packedRefs: packedRefs) {
+                if remoteSHAs.contains(commitSHA) {
+                    pushSafety = .pushed
+                } else if headInfo.isDetached {
+                    pushSafety = .detachedHead
+                } else {
+                    pushSafety = .unpushed
+                }
+            } else {
+                pushSafety = headInfo.isDetached ? .detachedHead : .unknown
+            }
+        } else {
+            pushSafety = .unknown
+        }
 
         var seenInodes: Set<WorktreeInode> = []
         var heavyArtifacts: Set<String> = []
@@ -423,7 +502,13 @@ public struct WorktreeAuditor: Sendable {
         }
 
         let displayPath = abbreviate(worktreePath, homePath: homePath)
-        let command = Self.recommendedCommand(for: worktreePath, homePath: homePath, status: status)
+        let command = Self.recommendedCommand(
+            for: worktreePath,
+            homePath: homePath,
+            status: status,
+            pushSafety: pushSafety,
+            isLocked: isLocked
+        )
 
         return WorktreeAuditItem(
             tool: tool,
@@ -432,6 +517,8 @@ public struct WorktreeAuditor: Sendable {
             branch: branch,
             parentRepoName: parentRepoName,
             status: status,
+            pushSafety: pushSafety,
+            isLocked: isLocked,
             allocatedBytes: stats.allocatedBytes,
             logicalBytes: stats.logicalBytes,
             inactiveDays: inactiveDays,
@@ -443,17 +530,198 @@ public struct WorktreeAuditor: Sendable {
     public static func recommendedCommand(
         for path: String,
         homePath: String,
-        status: WorktreeStatus
+        status: WorktreeStatus,
+        pushSafety: WorktreePushSafety = .pushed,
+        isLocked: Bool = false
     ) -> String? {
         guard status != .active else { return nil }
+        // Never emit removal commands for locked worktrees, unpushed branches, or unpushed detached HEADs.
+        guard !isLocked, pushSafety != .unpushed, pushSafety != .detachedHead else { return nil }
+
         let quoted = shellSafeQuotedPath(path, homePath: homePath)
         switch status {
         case .orphaned:
-            return "git worktree prune && rm -rf \(quoted)"
+            // Strictly non-destructive inspection command — never emit `rm -rf`.
+            return "git worktree prune --dry-run && ls -la \(quoted)"
         case .stale:
+            guard pushSafety == .pushed else { return nil }
+            // Strictly omit `--force` so Git itself blocks uncommitted or untracked changes.
             return "git worktree remove \(quoted)"
         case .active:
             return nil
+        }
+    }
+
+    private struct HeadInfo {
+        let displayBranch: String
+        let refName: String?
+        let directSHA: String?
+        let isDetached: Bool
+    }
+
+    private func readHeadInfo(gitDirPath: String) -> HeadInfo? {
+        let headPath = gitDirPath + "/HEAD"
+        guard let raw = readSmallRegularFile(at: headPath, maxBytes: Self.maxHeadFileBytes) else {
+            return nil
+        }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+
+        let headsPrefix = "ref: refs/heads/"
+        if trimmed.hasPrefix(headsPrefix) {
+            let branchName = String(trimmed.dropFirst(headsPrefix.count))
+            return HeadInfo(
+                displayBranch: branchName,
+                refName: "refs/heads/" + branchName,
+                directSHA: nil,
+                isDetached: false
+            )
+        }
+        let genericRefPrefix = "ref: "
+        if trimmed.hasPrefix(genericRefPrefix) {
+            let refName = String(trimmed.dropFirst(genericRefPrefix.count))
+            return HeadInfo(
+                displayBranch: refName,
+                refName: refName,
+                directSHA: nil,
+                isDetached: false
+            )
+        }
+        if isHexSHA(trimmed) {
+            return HeadInfo(
+                displayBranch: "detached@" + String(trimmed.prefix(7)),
+                refName: nil,
+                directSHA: trimmed.lowercased(),
+                isDetached: true
+            )
+        }
+        return HeadInfo(displayBranch: trimmed, refName: nil, directSHA: nil, isDetached: true)
+    }
+
+    private func resolveCommonGitDir(fromGitDir gitDirPath: String) -> String? {
+        if let commondirRaw = readSmallRegularFile(at: gitDirPath + "/commondir", maxBytes: Self.maxPointerFileBytes) {
+            let trimmed = commondirRaw.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty {
+                let candidate = trimmed.hasPrefix("/")
+                    ? normalizedPath(trimmed)
+                    : normalizedPath(URL(fileURLWithPath: gitDirPath, isDirectory: true).appendingPathComponent(trimmed).standardized.path)
+                if isRealDirectory(at: candidate) {
+                    return candidate
+                }
+            }
+        }
+        // Fallback: /path/to/<repo>/.git/worktrees/<name> -> /path/to/<repo>/.git
+        if let range = gitDirPath.range(of: "/.git/worktrees/") {
+            let common = String(gitDirPath[..<range.lowerBound]) + "/.git"
+            if isRealDirectory(at: common) {
+                return common
+            }
+        }
+        return nil
+    }
+
+    private func resolveCommitSHA(
+        headInfo: HeadInfo,
+        commonGitDir: String,
+        packedRefs: [String: String]
+    ) -> String? {
+        if let direct = headInfo.directSHA {
+            return direct
+        }
+        guard let refName = headInfo.refName, !refName.contains("..") else { return nil }
+        let loosePath = commonGitDir + "/" + refName
+        if let raw = readSmallRegularFile(at: loosePath, maxBytes: Self.maxHeadFileBytes) {
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            if isHexSHA(trimmed) {
+                return trimmed
+            }
+        }
+        return packedRefs[refName]
+    }
+
+    private func loadPackedRefs(
+        commonGitDir: String,
+        cache: inout [String: [String: String]]
+    ) -> [String: String] {
+        if let cached = cache[commonGitDir] {
+            return cached
+        }
+        var refs: [String: String] = [:]
+        if let content = readSmallRegularFile(at: commonGitDir + "/packed-refs", maxBytes: Self.maxPackedRefsBytes) {
+            for line in content.split(whereSeparator: \.isNewline) {
+                let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+                if trimmed.isEmpty || trimmed.hasPrefix("#") || trimmed.hasPrefix("^") { continue }
+                let parts = trimmed.split(separator: " ", maxSplits: 1, omittingEmptySubsequences: true)
+                if parts.count == 2 {
+                    let sha = String(parts[0]).lowercased()
+                    let refName = String(parts[1])
+                    if isHexSHA(sha) {
+                        refs[refName] = sha
+                    }
+                }
+            }
+        }
+        cache[commonGitDir] = refs
+        return refs
+    }
+
+    private func loadRemoteSHAs(
+        commonGitDir: String,
+        packedRefs: [String: String],
+        cache: inout [String: Set<String>]
+    ) -> Set<String> {
+        if let cached = cache[commonGitDir] {
+            return cached
+        }
+        var shas: Set<String> = []
+        for (refName, sha) in packedRefs where refName.hasPrefix("refs/remotes/") {
+            shas.insert(sha)
+        }
+        let remotesDir = commonGitDir + "/refs/remotes"
+        if isRealDirectory(at: remotesDir) {
+            collectLooseRefSHAs(in: remotesDir, depth: 0, into: &shas)
+        }
+        cache[commonGitDir] = shas
+        return shas
+    }
+
+    private func collectLooseRefSHAs(in directoryPath: String, depth: Int, into shas: inout Set<String>) {
+        guard depth <= Self.maxRefWalkDepth else { return }
+        let fd = Darwin.open(directoryPath, Self.directoryFlags)
+        guard fd >= 0 else { return }
+        guard let dir = fdopendir(fd) else {
+            _ = Darwin.close(fd)
+            return
+        }
+        defer { _ = closedir(dir) }
+
+        while let entry = readdir(dir) {
+            let capacity = MemoryLayout.size(ofValue: entry.pointee.d_name)
+            let name = withUnsafePointer(to: &entry.pointee.d_name) {
+                $0.withMemoryRebound(to: CChar.self, capacity: capacity) { String(validatingUTF8: $0) }
+            }
+            guard let name, name != ".", name != ".." else { continue }
+            var info = stat()
+            guard fstatat(fd, name, &info, AT_SYMLINK_NOFOLLOW) == 0 else { continue }
+            let kind = info.st_mode & S_IFMT
+            let childPath = directoryPath + "/" + name
+            if kind == S_IFREG {
+                if let raw = readSmallRegularFile(at: childPath, maxBytes: Self.maxHeadFileBytes) {
+                    let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                    if isHexSHA(trimmed) {
+                        shas.insert(trimmed)
+                    }
+                }
+            } else if kind == S_IFDIR {
+                collectLooseRefSHAs(in: childPath, depth: depth + 1, into: &shas)
+            }
+        }
+    }
+
+    private func isHexSHA(_ value: String) -> Bool {
+        guard value.count == 40 || value.count == 64 else { return false }
+        return value.utf8.allSatisfy { b in
+            (b >= 48 && b <= 57) || (b >= 97 && b <= 102) || (b >= 65 && b <= 70)
         }
     }
 
@@ -466,27 +734,6 @@ public struct WorktreeAuditor: Sendable {
             }
         }
         return nil
-    }
-
-    private func readBranchName(gitDirPath: String) -> String? {
-        let headPath = gitDirPath + "/HEAD"
-        guard let raw = readSmallRegularFile(at: headPath, maxBytes: Self.maxHeadFileBytes) else {
-            return nil
-        }
-        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return nil }
-        let refPrefix = "ref: refs/heads/"
-        if trimmed.hasPrefix(refPrefix) {
-            return String(trimmed.dropFirst(refPrefix.count))
-        }
-        let genericRefPrefix = "ref: "
-        if trimmed.hasPrefix(genericRefPrefix) {
-            return String(trimmed.dropFirst(genericRefPrefix.count))
-        }
-        if trimmed.count >= 7 {
-            return "detached@" + String(trimmed.prefix(7))
-        }
-        return trimmed
     }
 
     private func inferParentRepoName(fromGitDir gitDirPath: String) -> String? {
@@ -618,10 +865,22 @@ public struct WorktreeAuditor: Sendable {
         return (info.st_mode & S_IFMT) == S_IFDIR
     }
 
+    private func isRegularFile(at path: String) -> Bool {
+        var info = stat()
+        guard lstat(path, &info) == 0 else { return false }
+        return (info.st_mode & S_IFMT) == S_IFREG
+    }
+
     private func normalizedPath(_ raw: String) -> String {
-        var result = URL(fileURLWithPath: raw).standardizedFileURL.path
+        var result = URL(fileURLWithPath: raw).standardized.path
         while result.count > 1 && result.hasSuffix("/") {
             result.removeLast()
+        }
+        if result.hasPrefix("/var/") {
+            return "/private" + result
+        }
+        if result.hasPrefix("/tmp/") {
+            return "/private" + result
         }
         return result
     }

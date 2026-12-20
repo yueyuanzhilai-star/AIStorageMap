@@ -72,8 +72,8 @@
 - **零额外系统调用跨工具疑似重复文件雷达（`--duplicates`）**：复用扫描期 `fstatat` 元数据，自动识别跨工具精确字节大小一致的不同 inode 文件（例如 LM Studio、Ollama、Hugging Face 重复存放的多 GB 模型权重），自动排除 POSIX 硬链接、绝不读取或哈希文件内容，且 `freedBytes` 恒为 `0`。
 - **官方 AI 环境变量自定义目录自动发现（`OLLAMA_MODELS`、`HF_HOME`/`HF_HUB_CACHE`、`LLAMA_CACHE`、`TORCH_HOME`、`UV_CACHE_DIR`、`PLAYWRIGHT_BROWSERS_PATH`、`XDG_*`）**：双端（macOS 含 `--model-layers` 与桌面模型层审计面板 + Windows）自动追踪外置 SSD 或自定义目录下的模型与缓存，同时严格拒绝符号链接、宽泛系统根目录及 `$HF_HOME/token` 凭据文件。
 - **只读 Time Machine 备份膨胀与排除属性审计（`--tm-audit` & 总览页桌面卡片）**：基于零依赖 Darwin POSIX `getxattr(..., XATTR_NOFOLLOW)` 检查 `com.apple.metadata:com_apple_backup_excludeItem` 及其父目录继承状态，同时覆盖 macOS 液态玻璃总览页**「时间机器备份审计」**卡片（支持单条与一键**复制全部 tmutil 命令**）及终端 `--tm-audit`，自动识别暴露在时间机器备份中的多 GB 可重下模型权重、缓存、日志与虚拟机运行镜像（`>= 10 MiB`），同时严格保留用户会话与应用状态不被建议排除（`freedBytes` 恒为 `0`，绝不自动执行 `tmutil`）。
-- **只读 AI Agent Git Worktree 专项审计（`--worktrees` & 总览页桌面卡片）**：零依赖 Darwin POSIX（`lstat` / `openat(O_NOFOLLOW)` / `fstatat`）原生扫描 **Codex**（`~/.codex/worktrees`）、**Claude Code**（`~/.claude/worktrees`）、**Cursor**（`~/.cursor/worktrees`）、**Conductor**（`~/conductor/workspaces`）与 **Windsurf**（`~/.windsurf/worktrees`）留下的并行链接 Git Worktree，同时覆盖 macOS 液态玻璃总览页**「AI Agent Git Worktree 审计」**卡片（支持单条与一键**复制全部清理命令**）及终端 `--worktrees`。绝不调用 `git` 子进程、绝不跟随符号链接、绝不读取源码或凭据，精准区分孤儿（`.git` 指向已失效）/ 沉睡（`30 天+`）/ 活跃状态，统计 `node_modules` / `.build` / `target` / `.venv` / `DerivedData` / `Pods` 等重复构建产物，并生成可手动复制的 `git worktree remove` / `git worktree prune` 建议命令（`freedBytes` 恒为 `0`，`--anonymize` 下自动脱敏）。
-- **9 种语言原生本地化**：内置简体中文、繁体中文、英语、日语、韩语、德语、法语、西班牙语与巴西葡萄牙语（每种语言 `715` 条完整校验文案）。
+- **只读 AI Agent Git Worktree 专项审计（`--worktrees` & 总览页桌面卡片）**：零依赖 Darwin POSIX（`lstat` / `openat(O_NOFOLLOW)` / `fstatat`）原生扫描 **Codex**（`~/.codex/worktrees`）、**Claude Code**（`~/.claude/worktrees`）、**Cursor**（`~/.cursor/worktrees`）、**Conductor**（`~/conductor/workspaces`）与 **Windsurf**（`~/.windsurf/worktrees`）留下的并行链接 Git Worktree，同时覆盖 macOS 液态玻璃总览页**「AI Agent Git Worktree 审计」**卡片（带「已锁定 / 未推送 / 游离 HEAD」保护盾牌标签、保护提示横幅与单条/一键复制按钮）及终端 `--worktrees`。绝不调用 `git` 子进程、绝不跟随符号链接、绝不读取源码或凭据，纯 POSIX 核对 `refs/heads`、`refs/remotes`、`packed-refs` 与 `locked` 文件以自动保护未推送分支、游离 HEAD 与已锁定工作树不被纳入清理建议，彻底杜绝 `rm -rf` 与 `--force`，且 `freedBytes` 恒为 `0`（`--anonymize` 下自动脱敏）。
+- **9 种语言原生本地化**：内置简体中文、繁体中文、英语、日语、韩语、德语、法语、西班牙语与巴西葡萄牙语（每种语言 `719` 条完整校验文案）。
 
 ## 从源码构建与验证（macOS）
 
@@ -90,7 +90,7 @@ open "dist/AI Storage Map.app" --args --demo
 > 说明：本地构建脚本默认使用临时自签名（`codesign --sign -`），无需付费 Apple Developer ID 证书即可直接编译运行。
 
 ```bash
-# 运行全部 309 项隔离样本单元测试
+# 运行全部 311 项隔离样本单元测试
 swift test
 
 # 终端无头输出结构化 JSON 或 Markdown 拆账报告（纯只读，支持 Coding Agent 直接调用，详见 llms.txt）
@@ -108,7 +108,7 @@ swift test
 # 或通过 SwiftPM 直接运行只读扫描（超预算时仍输出完整报告并返回退出码 3）
 swift run storage-map-check --demo --max-gb 50 --diff --model-layers --largest-files --duplicates --tm-audit --worktrees --json
 
-# 校验源码及应用包内 9 种语言 × 715 条文案的一致性与占位符格式
+# 校验源码及应用包内 9 种语言 × 719 条文案的一致性与占位符格式
 python3 scripts/check-localizations.py "dist/AI Storage Map.app"
 
 # 运行模拟 Developer ID 签名与 Apple 公证全分支测试

@@ -730,3 +730,7 @@
 "Orphaned" = "孤立";
 "Stale" = "古い";
 "Active" = "アクティブ";
+"Locked" = "ロック済み";
+"Unpushed" = "未プッシュ";
+"Detached HEAD" = "デタッチ HEAD";
+"%lld worktrees protected (unpushed, detached HEAD, or locked) — omitted from cleanup commands." = "%lld 件のワークツリーを保護中（未プッシュ・デタッチ HEAD・ロック済み）— クリーンアップコマンドから除外しました。";

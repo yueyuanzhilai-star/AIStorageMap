@@ -730,3 +730,7 @@
 "Orphaned" = "Huérfano";
 "Stale" = "Obsoleto";
 "Active" = "Activo";
+"Locked" = "Bloqueado";
+"Unpushed" = "Sin push";
+"Detached HEAD" = "HEAD desacoplado";
+"%lld worktrees protected (unpushed, detached HEAD, or locked) — omitted from cleanup commands." = "%lld worktrees protegidos (sin push, HEAD desacoplado o bloqueados) — excluidos de los comandos de limpieza.";

@@ -730,3 +730,7 @@
 "Orphaned" = "고아";
 "Stale" = "오래됨";
 "Active" = "활성";
+"Locked" = "잠김";
+"Unpushed" = "미푸시";
+"Detached HEAD" = "분리된 HEAD";
+"%lld worktrees protected (unpushed, detached HEAD, or locked) — omitted from cleanup commands." = "%lld개의 워크트리가 보호되었습니다(미푸시, 분리된 HEAD 또는 잠김) — 정리 명령에서 제외됩니다.";

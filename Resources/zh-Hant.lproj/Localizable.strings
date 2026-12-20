@@ -730,3 +730,7 @@
 "Orphaned" = "孤立";
 "Stale" = "陳舊";
 "Active" = "活躍";
+"Locked" = "已鎖定";
+"Unpushed" = "未推送";
+"Detached HEAD" = "游離 HEAD";
+"%lld worktrees protected (unpushed, detached HEAD, or locked) — omitted from cleanup commands." = "已自動保護 %lld 個 Worktree（存在未推送分支、游離 HEAD 或已鎖定）— 已從建議清理命令中排除。";
