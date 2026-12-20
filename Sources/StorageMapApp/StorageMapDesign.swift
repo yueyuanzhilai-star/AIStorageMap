@@ -129,6 +129,12 @@ enum StorageTheme {
             adaptive(0xB91C1C, 0xFB7185)
         case "invokeai":
             adaptive(0x6D28D9, 0xC4B5FD)
+        case "pixi-cache":
+            adaptive(0xCA8A04, 0xFACC15)
+        case "keras-cache":
+            adaptive(0xBE123C, 0xFB7185)
+        case "perplexity-desktop":
+            adaptive(0x0D9488, 0x2DD4BF)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

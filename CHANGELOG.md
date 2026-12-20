@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.65.0 (Build 68)
+
+- **Pixi / Rattler (`$PIXI_CACHE_DIR` / `$RATTLER_CACHE_DIR`), Keras (`$KERAS_HOME`) & Perplexity Desktop Coverage (macOS 54 → 57 Tools, Windows 40 → 42 Tools, 25 → 28 Official Env Overrides)**: Benchmarked `prefix-dev/pixi`, Keras 3 cache paths, and Perplexity macOS v3 storage layouts across macOS and Windows with strict config and session isolation (`freedBytes: 0`):
+  - **Pixi / Rattler Cache (`pixi-cache`, macOS + Windows)**: Tracks `~/Library/Caches/rattler` (macOS) and `%LOCALAPPDATA%\rattler` (Windows) plus official `PIXI_CACHE_DIR` and `RATTLER_CACHE_DIR` overrides (and `$XDG_CACHE_HOME/pixi` fallback on macOS) with strict symlink rejection, never touching `~/.pixi/config.toml` or credentials.
+  - **Keras Cache (`keras-cache`, macOS + Windows)**: Tracks `~/.keras/{models,datasets}` plus official `KERAS_HOME` override scoped strictly to `models` and `datasets` subdirectories, never touching `keras.json`.
+  - **Perplexity (`perplexity-desktop`, macOS)**: Tracks rebuildable `~/Library/Caches/ai.perplexity.macv3`, `ai.perplexity.macv3.perplexityd`, and `HTTPStorages/ai.perplexity.macv3`, strictly excluding `Application Support/ai.perplexity.macv3`, Preferences, and auth tokens.
+- **Verification**: Expanded isolated Swift unit test suite to **370 tests** (+4 in `Tests/StorageCoreTests/PixiKerasPerplexityTests.swift`) and added Windows fixture assertions for `Pixi / Rattler Cache` (`PIXI_CACHE_DIR`) and `Keras Cache` (`KERAS_HOME`).
+
 ## 0.64.0 (Build 67)
 
 - **EXO (`$EXO_DEFAULT_MODELS_DIR`), Triton Cache (`$TRITON_CACHE_DIR`) & InvokeAI (`$INVOKEAI_ROOT`) Coverage (macOS 51 → 54 Tools, Windows 38 → 40 Tools, 22 → 25 Official Env Overrides)**: Benchmarked `exo-explore/exo`, Triton compiled GPU kernel caching, and `invoke-ai/InvokeAI` layouts across macOS and Windows with strict user-output, database, and config isolation (`freedBytes: 0`):

@@ -91,7 +91,10 @@ public struct AppDiscovery: Sendable {
             diffusionBee(under: home),
             exo(under: home, env: env),
             tritonCache(under: home, env: env),
-            invokeAI(under: home, env: env)
+            invokeAI(under: home, env: env),
+            pixiCache(under: home, env: env),
+            kerasCache(under: home, env: env),
+            perplexityDesktop(under: home)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -140,6 +143,9 @@ public struct AppDiscovery: Sendable {
         case "exo": return "EXO"
         case "triton-cache": return "Triton Cache"
         case "invokeai": return "InvokeAI"
+        case "pixi-cache": return "Pixi / Rattler Cache"
+        case "keras-cache": return "Keras Cache"
+        case "perplexity-desktop": return "Perplexity"
         default: return appID
         }
     }
@@ -722,6 +728,48 @@ public struct AppDiscovery: Sendable {
         }
         return localData(id: "invokeai", name: "InvokeAI", markers: locations,
                          locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func pixiCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Pixi / Rattler conda & PyPI package cache (~/Library/Caches/rattler, $PIXI_CACHE_DIR, $RATTLER_CACHE_DIR).
+        // Strictly excludes ~/.pixi/config.toml and authentication credentials.
+        let locations = [
+            Location("Library/Caches/rattler", .cache, .componentCache)
+        ]
+        let extra = env.pixiCacheURL().map {
+            [ScanRoot(url: $0, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR))]
+        } ?? []
+        return localData(id: "pixi-cache", name: "Pixi / Rattler Cache", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func kerasCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Scope strictly to Keras models and datasets (~/.keras/{models,datasets} and $KERAS_HOME/{models,datasets}).
+        // Never touch ~/.keras/keras.json configuration.
+        let locations = [
+            Location(".keras/models", .models, .localModels),
+            Location(".keras/datasets", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        if let modelsDir = env.kerasModelsURL() {
+            extra.append(ScanRoot(url: modelsDir, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let datasetsDir = env.kerasDatasetsURL() {
+            extra.append(ScanRoot(url: datasetsDir, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "keras-cache", name: "Keras Cache", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func perplexityDesktop(under home: URL) -> ScanTarget? {
+        // Scope strictly to Perplexity macOS app & daemon rebuildable caches;
+        // strictly exclude ~/Library/Application Support/ai.perplexity.macv3, Preferences, and session tokens.
+        let locations = [
+            Location("Library/Caches/ai.perplexity.macv3", .cache, .systemCache),
+            Location("Library/Caches/ai.perplexity.macv3.perplexityd", .cache, .systemCache),
+            Location("Library/HTTPStorages/ai.perplexity.macv3", .cache, .webResponseCache)
+        ]
+        return localData(id: "perplexity-desktop", name: "Perplexity", markers: locations, locations: locations, under: home)
     }
 
     private func extraEnvironmentRoots(for ruleID: String, resolver: EnvironmentPathResolver) -> [ScanRoot] {

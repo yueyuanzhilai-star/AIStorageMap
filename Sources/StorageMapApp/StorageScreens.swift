@@ -2121,6 +2121,9 @@ struct AppStorageGlyph: View {
         case "exo": "network"
         case "triton-cache": "bolt.horizontal.circle.fill"
         case "invokeai": "paintbrush.pointed.fill"
+        case "pixi-cache": "shippingbox.fill"
+        case "keras-cache": "square.stack.3d.up.fill"
+        case "perplexity-desktop": "magnifyingglass.circle.fill"
         default: "app"
         }
     }

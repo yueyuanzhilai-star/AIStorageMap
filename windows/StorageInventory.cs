@@ -323,6 +323,15 @@ namespace StorageMap.Windows
             new Rule("InvokeAI", new[] {
                 @"invokeai\models",
                 @"invokeai\cache"
+            }, new string[0], new string[0]),
+            // Pixi / Rattler conda & PyPI package cache ($PIXI_CACHE_DIR / $RATTLER_CACHE_DIR supported); excludes .pixi\config.toml.
+            new Rule("Pixi / Rattler Cache", new[] {
+                @"AppData\Local\rattler"
+            }, new string[0], new string[0]),
+            // Scope to Keras models and datasets ($KERAS_HOME); never touch .keras\keras.json.
+            new Rule("Keras Cache", new[] {
+                @".keras\models",
+                @".keras\datasets"
             }, new string[0], new string[0])
         };
 
@@ -530,6 +539,23 @@ namespace StorageMap.Windows
             {
                 AddResolvedEnvPath(results, GetEnvValue("INVOKEAI_ROOT", overrides), "models", profileFullPath);
                 AddResolvedEnvPath(results, GetEnvValue("INVOKEAI_ROOT", overrides), "cache", profileFullPath);
+            }
+            else if (string.Equals(appName, "Pixi / Rattler Cache", StringComparison.Ordinal))
+            {
+                string pixiCache = GetEnvValue("PIXI_CACHE_DIR", overrides);
+                if (!string.IsNullOrWhiteSpace(pixiCache))
+                {
+                    AddResolvedEnvPath(results, pixiCache, null, profileFullPath);
+                }
+                else
+                {
+                    AddResolvedEnvPath(results, GetEnvValue("RATTLER_CACHE_DIR", overrides), null, profileFullPath);
+                }
+            }
+            else if (string.Equals(appName, "Keras Cache", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("KERAS_HOME", overrides), "models", profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("KERAS_HOME", overrides), "datasets", profileFullPath);
             }
             return results;
         }

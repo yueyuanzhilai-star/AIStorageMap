@@ -394,6 +394,25 @@ try {
     $rInvoke = $tiReport.Apps | Where-Object Name -eq 'InvokeAI'
     Assert-Equal $rInvoke.Bytes 2304 'InvokeAI should measure models/cache while excluding outputs and databases.'
 
+        # Round 34: Pixi / Rattler Cache ($PIXI_CACHE_DIR) & Keras Cache ($KERAS_HOME scoped to models/datasets)
+    $pk2Profile = Join-Path $fixture 'pixi-keras-profile'
+    $pixiCustom = Join-Path $fixture 'custom-pixi-cache'
+    $kerasCustom = Join-Path $fixture 'custom-keras-home'
+    Add-FixtureFile (Join-Path $pk2Profile 'AppData\Local\rattler\cache\pkg.conda') 1024
+    Add-FixtureFile (Join-Path $pixiCustom 'pkgs\torch.tar.bz2') 512
+    Add-FixtureFile (Join-Path $pk2Profile '.keras\models\resnet50.h5') 2048
+    Add-FixtureFile (Join-Path $kerasCustom 'datasets\cifar10.tar.gz') 256
+    Add-FixtureFile (Join-Path $kerasCustom 'keras.json') 9999
+    $pk2Env = [Collections.Generic.Dictionary[string, string]]::new()
+    $pk2Env['PIXI_CACHE_DIR'] = $pixiCustom
+    $pk2Env['KERAS_HOME'] = $kerasCustom
+    $pk2Report = [StorageMap.Windows.Scanner]::Scan($pk2Profile, $cancellation, $pk2Env)
+    Assert-Equal $pk2Report.Apps.Count 2 'Pixi / Rattler Cache and Keras Cache should be discovered on Windows.'
+    $rPixi = $pk2Report.Apps | Where-Object Name -eq 'Pixi / Rattler Cache'
+    Assert-Equal $rPixi.Bytes 1536 'Pixi / Rattler Cache should combine LocalAppData\rattler and PIXI_CACHE_DIR.'
+    $rKeras = $pk2Report.Apps | Where-Object Name -eq 'Keras Cache'
+    Assert-Equal $rKeras.Bytes 2304 'Keras Cache should measure models/datasets while excluding keras.json.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {
