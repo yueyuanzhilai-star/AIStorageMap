@@ -76,7 +76,10 @@ public struct AppDiscovery: Sendable {
             embeddingCache(under: home, env: env),
             omlxServer(under: home),
             openClawAgent(under: home, env: env),
-            modelScopeCache(under: home, env: env)
+            modelScopeCache(under: home, env: env),
+            drawThings(under: home),
+            dockerModelRunner(under: home, env: env),
+            anythingLLMDesktop(under: home)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -110,6 +113,9 @@ public struct AppDiscovery: Sendable {
         case "omlx": return "oMLX"
         case "openclaw": return "OpenClaw"
         case "modelscope-cache": return "ModelScope Cache"
+        case "draw-things": return "Draw Things"
+        case "docker-models": return "Docker Model Runner"
+        case "anythingllm": return "AnythingLLM"
         default: return appID
         }
     }
@@ -440,8 +446,9 @@ public struct AppDiscovery: Sendable {
     }
 
     private func openClawAgent(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
-        // Strictly scope to sessions, logs, tmp, and cache so ~/.openclaw/openclaw.json and secrets are never touched.
+        // Strictly scope to agents, sessions, logs, tmp, and cache so ~/.openclaw/openclaw.json and secrets are never touched.
         let locations = [
+            Location(".openclaw/agents", .sessions, .workHistory),
             Location(".openclaw/sessions", .sessions, .workHistory),
             Location(".openclaw/logs", .logs, .diagnosticLog),
             Location(".openclaw/tmp", .cache, .temporary),
@@ -449,6 +456,7 @@ public struct AppDiscovery: Sendable {
         ]
         var extra: [ScanRoot] = []
         let envSpecs: [(String, StorageCategory, StorageRole)] = [
+            ("agents", .sessions, .workHistory),
             ("sessions", .sessions, .workHistory),
             ("logs", .logs, .diagnosticLog),
             ("tmp", .cache, .temporary),
@@ -473,6 +481,42 @@ public struct AppDiscovery: Sendable {
         } ?? []
         return localData(id: "modelscope-cache", name: "ModelScope Cache", markers: locations,
                          locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func drawThings(under home: URL) -> ScanTarget? {
+        // Strictly scope to Draw Things sandboxed model weights and caches; never touch container Preferences or tokens.
+        let container = "Library/Containers/com.liuliu.draw-things/Data"
+        let locations = [
+            Location(container + "/Documents/Models", .models, .localModels),
+            Location(container + "/Library/Caches", .cache, .systemCache)
+        ]
+        return localData(id: "draw-things", name: "Draw Things", markers: locations, locations: locations, under: home)
+    }
+
+    private func dockerModelRunner(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Strictly scope to ~/.docker/models (and MODELS_PATH override) so ~/.docker/config.json registry auth is never touched.
+        let locations = [
+            Location(".docker/models", .models, .localModels)
+        ]
+        let extra = env.dockerModelsPathURL().map {
+            [ScanRoot(url: $0, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR))]
+        } ?? []
+        return localData(id: "docker-models", name: "Docker Model Runner", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func anythingLLMDesktop(under home: URL) -> ScanTarget? {
+        // Strictly scope to models, vector stores, uploaded docs, vector-cache, and logs; never touch anythingllm.db or .env.
+        let storage = "Library/Application Support/anythingllm-desktop/storage"
+        let locations = [
+            Location(storage + "/models", .models, .localModels),
+            Location(storage + "/lancedb", .appData, .appState),
+            Location(storage + "/documents", .appData, .appState),
+            Location(storage + "/direct-uploads", .appData, .appState),
+            Location(storage + "/vector-cache", .cache, .componentCache),
+            Location(storage + "/logs", .logs, .diagnosticLog)
+        ]
+        return localData(id: "anythingllm", name: "AnythingLLM", markers: locations, locations: locations, under: home)
     }
 
     private func extraEnvironmentRoots(for ruleID: String, resolver: EnvironmentPathResolver) -> [ScanRoot] {
@@ -886,6 +930,7 @@ public struct AppDiscovery: Sendable {
                 ".lmstudio/models",
                 ".cache/lm-studio/models",
                 ".lmstudio/conversations",
+                ".lmstudio/server-logs",
                 ".lmstudio/extensions/backends",
                 ".cache/lm-studio/extensions/backends"
             ],
@@ -895,6 +940,7 @@ public struct AppDiscovery: Sendable {
                 Location(".lmstudio/extensions/backends", .environment, .runtime),
                 Location(".cache/lm-studio/extensions/backends", .environment, .runtime),
                 Location(".lmstudio/conversations", .sessions, .workHistory),
+                Location(".lmstudio/server-logs", .logs, .diagnosticLog),
                 Location(".lmstudio/config-presets", .appData, .appState)
             ]
         ),

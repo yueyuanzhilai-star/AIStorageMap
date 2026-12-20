@@ -288,6 +288,31 @@ try {
     $gwComfy = $gatewayReport.Apps | Where-Object Name -eq 'ComfyUI'
     Assert-Equal $gwComfy.Bytes 3072 'ComfyUI should measure AppData\Local\Comfy-Desktop\ComfyUI-Shared.'
 
+    $runnerProfile = Join-Path $fixture 'runner-and-rag-profile'
+    $dockerModelsCustom = Join-Path $fixture 'docker-models-custom'
+    [void] [IO.Directory]::CreateDirectory($runnerProfile)
+    Add-FixtureFile (Join-Path $runnerProfile '.docker\models\blobs\sha256-qwen') 2048
+    Add-FixtureFile (Join-Path $runnerProfile '.docker\config.json') 9999
+    Add-FixtureFile (Join-Path $dockerModelsCustom 'blobs\sha256-llama') 1024
+    Add-FixtureFile (Join-Path $runnerProfile 'AppData\Roaming\anythingllm-desktop\storage\models\downloaded\model.gguf') 4096
+    Add-FixtureFile (Join-Path $runnerProfile 'AppData\Roaming\anythingllm-desktop\storage\lancedb\ws.lance') 512
+    Add-FixtureFile (Join-Path $runnerProfile 'AppData\Roaming\anythingllm-desktop\storage\vector-cache\vec.json') 256
+    Add-FixtureFile (Join-Path $runnerProfile 'AppData\Roaming\anythingllm-desktop\storage\anythingllm.db') 8888
+    Add-FixtureFile (Join-Path $runnerProfile '.lmstudio\server-logs\2026-12.log') 384
+    Add-FixtureFile (Join-Path $runnerProfile '.openclaw\agents\main\trace.jsonl') 640
+    $runnerEnv = [Collections.Generic.Dictionary[string, string]]::new()
+    $runnerEnv['MODELS_PATH'] = $dockerModelsCustom
+    $runnerReport = [StorageMap.Windows.Scanner]::Scan($runnerProfile, $cancellation, $runnerEnv)
+    Assert-Equal $runnerReport.Apps.Count 4 'Docker Model Runner, AnythingLLM, LM Studio server-logs, and OpenClaw agents should be discovered on Windows.'
+    $rDocker = $runnerReport.Apps | Where-Object Name -eq 'Docker Model Runner'
+    Assert-Equal $rDocker.Bytes 3072 'Docker Model Runner should combine .docker\models and MODELS_PATH while excluding .docker\config.json.'
+    $rAnything = $runnerReport.Apps | Where-Object Name -eq 'AnythingLLM'
+    Assert-Equal $rAnything.Bytes 4864 'AnythingLLM should measure models/lancedb/vector-cache while strictly excluding anythingllm.db.'
+    $rLM = $runnerReport.Apps | Where-Object Name -eq 'LM Studio'
+    Assert-Equal $rLM.Bytes 384 'LM Studio should measure .lmstudio\server-logs.'
+    $rClaw = $runnerReport.Apps | Where-Object Name -eq 'OpenClaw'
+    Assert-Equal $rClaw.Bytes 640 'OpenClaw should measure .openclaw\agents traces.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

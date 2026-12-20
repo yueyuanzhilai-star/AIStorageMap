@@ -191,7 +191,7 @@ namespace StorageMap.Windows
             new Rule("LM Studio", new[] {
                 @".lmstudio\models", @".cache\lm-studio\models",
                 @".lmstudio\extensions\backends", @".cache\lm-studio\extensions\backends",
-                @".lmstudio\conversations", @".lmstudio\config-presets"
+                @".lmstudio\conversations", @".lmstudio\server-logs", @".lmstudio\config-presets"
             }, new string[0], new string[0]),
             new Rule("Goose", new[] { @"AppData\Roaming\Block\goose\data", @"AppData\Roaming\Goose", @".local\share\goose" },
                 new[] { "sessions" }, new string[0]),
@@ -245,10 +245,23 @@ namespace StorageMap.Windows
             }, new string[0], new string[0]),
             // Strictly exclude raw .openclaw root so openclaw.json and secrets are never touched.
             new Rule("OpenClaw", new[] {
-                @".openclaw\sessions", @".openclaw\logs", @".openclaw\tmp", @".openclaw\cache"
+                @".openclaw\agents", @".openclaw\sessions", @".openclaw\logs", @".openclaw\tmp", @".openclaw\cache"
             }, new string[0], new string[0]),
             new Rule("ModelScope Cache", new[] {
                 @".cache\modelscope\hub", @".cache\modelscope\datasets"
+            }, new string[0], new string[0]),
+            // Strictly scope to .docker\models (and MODELS_PATH) so .docker\config.json auth tokens are never touched.
+            new Rule("Docker Model Runner", new[] {
+                @".docker\models"
+            }, new string[0], new string[0]),
+            // Strictly scope to models, lancedb, documents, direct-uploads, vector-cache, and logs; never touch anythingllm.db or .env.
+            new Rule("AnythingLLM", new[] {
+                @"AppData\Roaming\anythingllm-desktop\storage\models",
+                @"AppData\Roaming\anythingllm-desktop\storage\lancedb",
+                @"AppData\Roaming\anythingllm-desktop\storage\documents",
+                @"AppData\Roaming\anythingllm-desktop\storage\direct-uploads",
+                @"AppData\Roaming\anythingllm-desktop\storage\vector-cache",
+                @"AppData\Roaming\anythingllm-desktop\storage\logs"
             }, new string[0], new string[0])
         };
 
@@ -424,6 +437,7 @@ namespace StorageMap.Windows
                 string openClawState = GetEnvValue("OPENCLAW_STATE_DIR", overrides);
                 if (openClawState != null)
                 {
+                    AddResolvedEnvPath(results, openClawState, "agents", profileFullPath);
                     AddResolvedEnvPath(results, openClawState, "sessions", profileFullPath);
                     AddResolvedEnvPath(results, openClawState, "logs", profileFullPath);
                     AddResolvedEnvPath(results, openClawState, "tmp", profileFullPath);
@@ -433,6 +447,10 @@ namespace StorageMap.Windows
             else if (string.Equals(appName, "ModelScope Cache", StringComparison.Ordinal))
             {
                 AddResolvedEnvPath(results, GetEnvValue("MODELSCOPE_CACHE", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "Docker Model Runner", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("MODELS_PATH", overrides), null, profileFullPath);
             }
             return results;
         }

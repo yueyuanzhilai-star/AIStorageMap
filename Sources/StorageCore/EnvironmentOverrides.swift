@@ -6,7 +6,7 @@ import Foundation
 /// `HF_XET_CACHE`, `HF_ASSETS_CACHE`, `LLAMA_CACHE`, `TORCH_HOME`, `UV_CACHE_DIR`,
 /// `PLAYWRIGHT_BROWSERS_PATH`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `CODEX_HOME`,
 /// `CLAUDE_CONFIG_DIR`, `QWEN_HOME`, `FASTEMBED_CACHE_PATH`, `OPENCLAW_STATE_DIR`,
-/// `MODELSCOPE_CACHE`).
+/// `MODELSCOPE_CACHE`, `MODELS_PATH`).
 ///
 /// Safety invariants:
 /// - Never follows symlinks (`lstat` checks `S_IFDIR` only; symlinks are rejected).
@@ -16,7 +16,7 @@ import Foundation
 ///   `$HF_HOME/token` and `$HF_HOME/stored_tokens` are never scanned.
 /// - For `QWEN_HOME`, scopes strictly to `projects`, `sessions`, `logs`, `cache`, and `tmp`
 ///   subdirectories so `$QWEN_HOME/.env`, `oauth_creds.json`, and `settings.json` are never scanned.
-/// - For `OPENCLAW_STATE_DIR`, scopes strictly to `sessions`, `logs`, `tmp`, and `cache`
+/// - For `OPENCLAW_STATE_DIR`, scopes strictly to `agents`, `sessions`, `logs`, `tmp`, and `cache`
 ///   subdirectories so `openclaw.json` and gateway credentials are never scanned.
 public struct EnvironmentPathResolver: Sendable {
     private static let unsafeExactRoots: Set<String> = [
@@ -130,6 +130,10 @@ public struct EnvironmentPathResolver: Sendable {
 
     public func modelScopeCacheURL() -> URL? {
         resolveExistingDirectory(environment["MODELSCOPE_CACHE"])
+    }
+
+    public func dockerModelsPathURL() -> URL? {
+        resolveExistingDirectory(environment["MODELS_PATH"])
     }
 
     public func resolveExistingDirectory(_ rawValue: String?, subdirectory: String? = nil) -> URL? {

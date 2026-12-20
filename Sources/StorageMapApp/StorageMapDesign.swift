@@ -99,6 +99,12 @@ enum StorageTheme {
             adaptive(0xB45309, 0xFCD34D)
         case "modelscope-cache":
             adaptive(0x4F46E5, 0xA5B4FC)
+        case "draw-things":
+            adaptive(0xDB2777, 0xF472B6)
+        case "docker-models":
+            adaptive(0x0284C7, 0x38BDF8)
+        case "anythingllm":
+            adaptive(0x0D9488, 0x2DD4BF)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

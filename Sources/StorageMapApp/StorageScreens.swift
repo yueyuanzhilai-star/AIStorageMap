@@ -2106,6 +2106,9 @@ struct AppStorageGlyph: View {
         case "omlx": "cpu.fill"
         case "openclaw": "network"
         case "modelscope-cache": "shippingbox.fill"
+        case "draw-things": "paintbrush.pointed.fill"
+        case "docker-models": "shippingbox.and.arrow.backward.fill"
+        case "anythingllm": "books.vertical.fill"
         default: "app"
         }
     }
