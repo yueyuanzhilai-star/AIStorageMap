@@ -68,9 +68,9 @@ final class SnapshotDiffTests: XCTestCase {
             "omlx", "openclaw", "modelscope-cache",
             "draw-things", "docker-models", "anythingllm",
             "cherry-studio", "macwhisper", "gpt4all",
-            "pinokio", "kagglehub-cache", "superwhisper", "vllm-cache", "msty-studio", "diffusionbee", "exo", "triton-cache", "invokeai", "pixi-cache", "keras-cache", "perplexity-desktop", "conda-cache", "paddle-cache", "ocr-vision-cache", "pip-cache", "nltk-data", "ml-compiler-cache", "wandb-cache", "flashinfer-jax-cache", "nlp-models", "poetry-cache", "tts-models", "bentoml-store"
+            "pinokio", "kagglehub-cache", "superwhisper", "vllm-cache", "msty-studio", "diffusionbee", "exo", "triton-cache", "invokeai", "pixi-cache", "keras-cache", "perplexity-desktop", "conda-cache", "paddle-cache", "ocr-vision-cache", "pip-cache", "nltk-data", "ml-compiler-cache", "wandb-cache", "flashinfer-jax-cache", "nlp-models", "poetry-cache", "tts-models", "bentoml-store", "tabby-ml", "cupy-numba-cache", "flair-allennlp"
         ]
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 69)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 72)
         XCTAssertEqual(StorageHistory.supportedIDs, expected)
     }
 

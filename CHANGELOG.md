@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.70.0 (Build 73)
+
+- **70+ macOS Tools & 50 Official Env Overrides Dual Milestone — Tabby (TabbyML) (`$TABBY_ROOT` / `$TABBY_MODEL_CACHE_ROOT`), CuPy / Numba JIT Cache (`$CUPY_CACHE_DIR` / `$NUMBA_CACHE_DIR` / `$XDG_CACHE_HOME/numba`) & Flair / AllenNLP Models (`$FLAIR_CACHE_ROOT` / `$ALLENNLP_CACHE_ROOT`) Coverage (macOS 69 → 72 Tools, Windows 54 → 57 Tools, 44 → 50 Official Env Overrides)**: Benchmarked official TabbyML self-hosted AI coding assistant storage/backup docs, CuPy GPU kernel cache environment variables, Numba LLVM/JIT disk caching, and Flair/AllenNLP pretrained NLP model directories across macOS and Windows with strict credential and chat-DB isolation (`freedBytes: 0`):
+  - **Tabby (TabbyML) (`tabby-ml`, macOS + Windows)**: Tracks `~/.tabby/models` and `~/.tabby/index` (Tantivy code index) plus `TABBY_ROOT` (strictly scoped to `models` and `index` with base-directory symlink rejection) and `TABBY_MODEL_CACHE_ROOT` overrides. Strictly excludes `~/.tabby/config.toml` (`api_key`), `~/.tabby/ee/db.sqlite` (plaintext auth tokens & chat history), `~/.tabby/events/` (full code/prompt completions), and `~/.tabby-client/agent/config.toml` (`server.token`).
+  - **CuPy / Numba JIT Cache (`cupy-numba-cache`, macOS + Windows)**: Tracks `~/.cupy/kernel_cache` and `~/.cache/numba` plus `CUPY_CACHE_DIR`, `NUMBA_CACHE_DIR`, and `XDG_CACHE_HOME/numba` overrides with strict symlink rejection.
+  - **Flair / AllenNLP Models (`flair-allennlp`, macOS + Windows)**: Tracks `~/.flair` and `~/.allennlp` plus `FLAIR_CACHE_ROOT` and `ALLENNLP_CACHE_ROOT` overrides with strict symlink rejection.
+- **Verification**: Expanded isolated Swift unit test suite to **390 tests** (+4 in `Tests/StorageCoreTests/TabbyCupyFlairTests.swift`), updated `StorageHistory.supportedIDs` assertions to **72**, and added Windows fixture assertions for all 3 new rules and 6 env overrides.
+
 ## 0.69.0 (Build 72)
 
 - **Poetry Cache (`$POETRY_CACHE_DIR`), Coqui TTS / Bark (`$TTS_HOME` / `$XDG_DATA_HOME` / `$XDG_CACHE_HOME`) & BentoML Store (`$BENTOML_HOME`) Coverage (macOS 66 → 69 Tools, Windows 51 → 54 Tools, 41 → 44 Official Env Overrides)**: Benchmarked official Poetry cache configuration, Coqui TTS / Suno Bark speech synthesis weight directories, and BentoML local model/bento store layouts across macOS and Windows with strict credential isolation (`freedBytes: 0`):

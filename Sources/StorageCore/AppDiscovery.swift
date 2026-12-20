@@ -106,7 +106,10 @@ public struct AppDiscovery: Sendable {
             nlpModels(under: home, env: env),
             poetryCache(under: home, env: env),
             ttsModels(under: home, env: env),
-            bentoMLStore(under: home, env: env)
+            bentoMLStore(under: home, env: env),
+            tabbyML(under: home, env: env),
+            cupyNumbaCache(under: home, env: env),
+            flairAllenNLPModels(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -170,6 +173,9 @@ public struct AppDiscovery: Sendable {
         case "poetry-cache": return "Poetry Cache"
         case "tts-models": return "Coqui TTS / Bark"
         case "bentoml-store": return "BentoML Store"
+        case "tabby-ml": return "Tabby (TabbyML)"
+        case "cupy-numba-cache": return "CuPy / Numba JIT Cache"
+        case "flair-allennlp": return "Flair / AllenNLP Models"
         default: return appID
         }
     }
@@ -985,6 +991,65 @@ public struct AppDiscovery: Sendable {
             extra.append(ScanRoot(url: bentos, category: .appData, role: .appState, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
         }
         return localData(id: "bentoml-store", name: "BentoML Store", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func tabbyML(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Tabby (TabbyML) local model weights & Tantivy code index (~/.tabby/{models,index}, $TABBY_ROOT/{models,index}, $TABBY_MODEL_CACHE_ROOT).
+        // Strictly excludes ~/.tabby/config.toml, ~/.tabby/ee/db.sqlite, ~/.tabby/events/, and ~/.tabby-client/agent/config.toml.
+        let locations = [
+            Location(".tabby/models", .models, .localModels),
+            Location(".tabby/index", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        if let models = env.tabbyModelsURL() {
+            extra.append(ScanRoot(url: models, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let index = env.tabbyIndexURL() {
+            extra.append(ScanRoot(url: index, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let modelCache = env.tabbyModelCacheRootURL() {
+            extra.append(ScanRoot(url: modelCache, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "tabby-ml", name: "Tabby (TabbyML)", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func cupyNumbaCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // CuPy compiled GPU kernel cache (~/.cupy/kernel_cache, $CUPY_CACHE_DIR)
+        // and Numba LLVM/JIT compiled function cache (~/.cache/numba, $NUMBA_CACHE_DIR, $XDG_CACHE_HOME/numba).
+        let locations = [
+            Location(".cupy/kernel_cache", .cache, .componentCache),
+            Location(".cache/numba", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        if let cupy = env.cupyCacheURL() {
+            extra.append(ScanRoot(url: cupy, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let numba = env.numbaCacheURL() {
+            extra.append(ScanRoot(url: numba, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let numbaXdg = env.numbaXdgCacheURL() {
+            extra.append(ScanRoot(url: numbaXdg, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "cupy-numba-cache", name: "CuPy / Numba JIT Cache", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func flairAllenNLPModels(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Flair NLP (~/.flair, $FLAIR_CACHE_ROOT) and AllenNLP (~/.allennlp, $ALLENNLP_CACHE_ROOT) local model/dataset caches.
+        let locations = [
+            Location(".flair", .models, .localModels),
+            Location(".allennlp", .models, .localModels)
+        ]
+        var extra: [ScanRoot] = []
+        if let flair = env.flairCacheURL() {
+            extra.append(ScanRoot(url: flair, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let allenNLP = env.allenNLPCacheURL() {
+            extra.append(ScanRoot(url: allenNLP, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "flair-allennlp", name: "Flair / AllenNLP Models", markers: locations,
                          locations: locations, extraRoots: extra, under: home)
     }
 

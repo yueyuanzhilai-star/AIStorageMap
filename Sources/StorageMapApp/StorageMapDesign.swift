@@ -159,6 +159,12 @@ enum StorageTheme {
             adaptive(0xDB2777, 0xF472B6)
         case "bentoml-store":
             adaptive(0x059669, 0x34D399)
+        case "tabby-ml":
+            adaptive(0xB45309, 0xFBBF24)
+        case "cupy-numba-cache":
+            adaptive(0x0284C7, 0x38BDF8)
+        case "flair-allennlp":
+            adaptive(0x7C3AED, 0xA78BFA)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

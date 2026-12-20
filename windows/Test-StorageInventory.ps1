@@ -536,6 +536,50 @@ try {
     $rBento = $r38Report.Apps | Where-Object Name -eq 'BentoML Store'
     Assert-Equal $rBento.Bytes 4096 'BentoML Store should measure models and bentos while excluding .yatai.yaml and configuration.yaml.'
 
+        # Round 39: Tabby (TabbyML) ($TABBY_ROOT, $TABBY_MODEL_CACHE_ROOT), CuPy / Numba JIT Cache ($CUPY_CACHE_DIR, $NUMBA_CACHE_DIR, $XDG_CACHE_HOME\numba) & Flair / AllenNLP Models ($FLAIR_CACHE_ROOT, $ALLENNLP_CACHE_ROOT)
+    $r39Profile = Join-Path $fixture 'tabby-cupy-flair-profile'
+    $tabbyRootCustom = Join-Path $fixture 'custom-tabby-root'
+    $tabbyModelsCustom = Join-Path $fixture 'custom-tabby-models'
+    $cupyCustom = Join-Path $fixture 'custom-cupy-cache'
+    $numbaCustom = Join-Path $fixture 'custom-numba-cache'
+    $xdgNumbaCustom = Join-Path $fixture 'custom-xdg-numba'
+    $flairCustom = Join-Path $fixture 'custom-flair-cache'
+    $allennlpCustom = Join-Path $fixture 'custom-allennlp-cache'
+    Add-FixtureFile (Join-Path $r39Profile '.tabby\models\StarCoder-1B\model.gguf') 2048
+    Add-FixtureFile (Join-Path $r39Profile '.tabby\index\meta.json') 512
+    Add-FixtureFile (Join-Path $r39Profile '.tabby\config.toml') 9999
+    Add-FixtureFile (Join-Path $r39Profile '.tabby\ee\db.sqlite') 8888
+    Add-FixtureFile (Join-Path $r39Profile '.tabby\events\2026.json') 7777
+    Add-FixtureFile (Join-Path $tabbyRootCustom 'models\Qwen\model.gguf') 1024
+    Add-FixtureFile (Join-Path $tabbyRootCustom 'index\seg.store') 256
+    Add-FixtureFile (Join-Path $tabbyRootCustom 'config.toml') 6666
+    Add-FixtureFile (Join-Path $tabbyModelsCustom 'DeepSeek\model.gguf') 256
+    Add-FixtureFile (Join-Path $r39Profile '.cupy\kernel_cache\k1.cubin') 1024
+    Add-FixtureFile (Join-Path $r39Profile '.cache\numba\fn.nbc') 512
+    Add-FixtureFile (Join-Path $cupyCustom 'k2.cubin') 1024
+    Add-FixtureFile (Join-Path $numbaCustom 'jit.nbi') 512
+    Add-FixtureFile (Join-Path $xdgNumbaCustom 'numba\xdg.nbc') 1024
+    Add-FixtureFile (Join-Path $r39Profile '.flair\models\ner.bin') 1024
+    Add-FixtureFile (Join-Path $r39Profile '.allennlp\cache\model.tar.gz') 1024
+    Add-FixtureFile (Join-Path $flairCustom 'embeddings\glove.bin') 1024
+    Add-FixtureFile (Join-Path $allennlpCustom 'datasets\squad.json') 1024
+    $r39Env = [Collections.Generic.Dictionary[string, string]]::new()
+    $r39Env['TABBY_ROOT'] = $tabbyRootCustom
+    $r39Env['TABBY_MODEL_CACHE_ROOT'] = $tabbyModelsCustom
+    $r39Env['CUPY_CACHE_DIR'] = $cupyCustom
+    $r39Env['NUMBA_CACHE_DIR'] = $numbaCustom
+    $r39Env['XDG_CACHE_HOME'] = $xdgNumbaCustom
+    $r39Env['FLAIR_CACHE_ROOT'] = $flairCustom
+    $r39Env['ALLENNLP_CACHE_ROOT'] = $allennlpCustom
+    $r39Report = [StorageMap.Windows.Scanner]::Scan($r39Profile, $cancellation, $r39Env)
+    Assert-Equal $r39Report.Apps.Count 3 'Tabby (TabbyML), CuPy / Numba JIT Cache, and Flair / AllenNLP Models should be discovered on Windows.'
+    $rTabby = $r39Report.Apps | Where-Object Name -eq 'Tabby (TabbyML)'
+    Assert-Equal $rTabby.Bytes 4096 'Tabby (TabbyML) should combine default and env models/index while excluding config.toml, ee\db.sqlite, and events.'
+    $rCupy = $r39Report.Apps | Where-Object Name -eq 'CuPy / Numba JIT Cache'
+    Assert-Equal $rCupy.Bytes 4096 'CuPy / Numba JIT Cache should combine default caches with CUPY_CACHE_DIR, NUMBA_CACHE_DIR, and XDG_CACHE_HOME\numba.'
+    $rFlair = $r39Report.Apps | Where-Object Name -eq 'Flair / AllenNLP Models'
+    Assert-Equal $rFlair.Bytes 4096 'Flair / AllenNLP Models should combine default directories with FLAIR_CACHE_ROOT and ALLENNLP_CACHE_ROOT.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

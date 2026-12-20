@@ -6,7 +6,7 @@ import Foundation
 /// `HF_XET_CACHE`, `HF_ASSETS_CACHE`, `LLAMA_CACHE`, `TORCH_HOME`, `UV_CACHE_DIR`,
 /// `PLAYWRIGHT_BROWSERS_PATH`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `CODEX_HOME`,
 /// `CLAUDE_CONFIG_DIR`, `QWEN_HOME`, `FASTEMBED_CACHE_PATH`, `OPENCLAW_STATE_DIR`,
-/// `MODELSCOPE_CACHE`, `MODELS_PATH`, `KAGGLEHUB_CACHE`, `VLLM_CACHE_ROOT`, `EXO_DEFAULT_MODELS_DIR`, `TRITON_CACHE_DIR`, `INVOKEAI_ROOT`, `PIXI_CACHE_DIR`, `RATTLER_CACHE_DIR`, `KERAS_HOME`, `CONDA_PKGS_DIRS`, `PADDLE_PDX_CACHE_HOME`, `PIP_CACHE_DIR`, `NLTK_DATA`, `TFHUB_CACHE_DIR`, `TORCHINDUCTOR_CACHE_DIR`, `TIKTOKEN_CACHE_DIR`, `WANDB_CACHE_DIR`, `WANDB_DATA_DIR`, `FLASHINFER_WORKSPACE_BASE`, `JAX_COMPILATION_CACHE_DIR`, `STANZA_RESOURCES_DIR`, `GENSIM_DATA_DIR`, `POETRY_CACHE_DIR`, `TTS_HOME`, `BENTOML_HOME`).
+/// `MODELSCOPE_CACHE`, `MODELS_PATH`, `KAGGLEHUB_CACHE`, `VLLM_CACHE_ROOT`, `EXO_DEFAULT_MODELS_DIR`, `TRITON_CACHE_DIR`, `INVOKEAI_ROOT`, `PIXI_CACHE_DIR`, `RATTLER_CACHE_DIR`, `KERAS_HOME`, `CONDA_PKGS_DIRS`, `PADDLE_PDX_CACHE_HOME`, `PIP_CACHE_DIR`, `NLTK_DATA`, `TFHUB_CACHE_DIR`, `TORCHINDUCTOR_CACHE_DIR`, `TIKTOKEN_CACHE_DIR`, `WANDB_CACHE_DIR`, `WANDB_DATA_DIR`, `FLASHINFER_WORKSPACE_BASE`, `JAX_COMPILATION_CACHE_DIR`, `STANZA_RESOURCES_DIR`, `GENSIM_DATA_DIR`, `POETRY_CACHE_DIR`, `TTS_HOME`, `BENTOML_HOME`, `TABBY_ROOT`, `TABBY_MODEL_CACHE_ROOT`, `CUPY_CACHE_DIR`, `NUMBA_CACHE_DIR`, `FLAIR_CACHE_ROOT`, `ALLENNLP_CACHE_ROOT`).
 ///
 /// Safety invariants:
 /// - Never follows symlinks (`lstat` checks `S_IFDIR` only; symlinks are rejected).
@@ -21,6 +21,8 @@ import Foundation
 /// - For `TTS_HOME`, scopes strictly to the `tts` subdirectory; for `BENTOML_HOME`, scopes strictly
 ///   to `models` and `bentos` subdirectories so `.yatai.yaml` and `configuration.yaml` credentials
 ///   are never scanned.
+/// - For `TABBY_ROOT`, scopes strictly to `models` and `index` subdirectories so `config.toml`,
+///   `ee/db.sqlite`, and `events/` are never scanned.
 public struct EnvironmentPathResolver: Sendable {
     private static let unsafeExactRoots: Set<String> = [
         "/", "/System", "/Library", "/Applications", "/Users", "/Volumes",
@@ -275,6 +277,38 @@ public struct EnvironmentPathResolver: Sendable {
 
     public func bentoMLBentosURL() -> URL? {
         resolveExistingDirectory(environment["BENTOML_HOME"], subdirectory: "bentos")
+    }
+
+    public func tabbyModelsURL() -> URL? {
+        resolveExistingDirectory(environment["TABBY_ROOT"], subdirectory: "models")
+    }
+
+    public func tabbyIndexURL() -> URL? {
+        resolveExistingDirectory(environment["TABBY_ROOT"], subdirectory: "index")
+    }
+
+    public func tabbyModelCacheRootURL() -> URL? {
+        resolveExistingDirectory(environment["TABBY_MODEL_CACHE_ROOT"])
+    }
+
+    public func cupyCacheURL() -> URL? {
+        resolveExistingDirectory(environment["CUPY_CACHE_DIR"])
+    }
+
+    public func numbaCacheURL() -> URL? {
+        resolveExistingDirectory(environment["NUMBA_CACHE_DIR"])
+    }
+
+    public func numbaXdgCacheURL() -> URL? {
+        resolveExistingDirectory(environment["XDG_CACHE_HOME"], subdirectory: "numba")
+    }
+
+    public func flairCacheURL() -> URL? {
+        resolveExistingDirectory(environment["FLAIR_CACHE_ROOT"])
+    }
+
+    public func allenNLPCacheURL() -> URL? {
+        resolveExistingDirectory(environment["ALLENNLP_CACHE_ROOT"])
     }
 
     public func resolveExistingDirectory(_ rawValue: String?, subdirectory: String? = nil) -> URL? {

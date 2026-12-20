@@ -395,6 +395,21 @@ namespace StorageMap.Windows
             new Rule("BentoML Store", new[] {
                 @"bentoml\models",
                 @"bentoml\bentos"
+            }, new string[0], new string[0]),
+            // Tabby (TabbyML) local models & Tantivy code index ($TABBY_ROOT\{models,index}, $TABBY_MODEL_CACHE_ROOT); excludes config.toml, ee\db.sqlite & events.
+            new Rule("Tabby (TabbyML)", new[] {
+                @".tabby\models",
+                @".tabby\index"
+            }, new string[0], new string[0]),
+            // CuPy compiled GPU kernel cache ($CUPY_CACHE_DIR) & Numba LLVM/JIT cache ($NUMBA_CACHE_DIR, $XDG_CACHE_HOME\numba).
+            new Rule("CuPy / Numba JIT Cache", new[] {
+                @".cupy\kernel_cache",
+                @".cache\numba"
+            }, new string[0], new string[0]),
+            // Flair NLP ($FLAIR_CACHE_ROOT) & AllenNLP ($ALLENNLP_CACHE_ROOT) local model/dataset caches.
+            new Rule("Flair / AllenNLP Models", new[] {
+                ".flair",
+                ".allennlp"
             }, new string[0], new string[0])
         };
 
@@ -685,6 +700,23 @@ namespace StorageMap.Windows
             {
                 AddResolvedEnvPath(results, GetEnvValue("BENTOML_HOME", overrides), "models", profileFullPath);
                 AddResolvedEnvPath(results, GetEnvValue("BENTOML_HOME", overrides), "bentos", profileFullPath);
+            }
+            else if (string.Equals(appName, "Tabby (TabbyML)", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("TABBY_ROOT", overrides), "models", profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("TABBY_ROOT", overrides), "index", profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("TABBY_MODEL_CACHE_ROOT", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "CuPy / Numba JIT Cache", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("CUPY_CACHE_DIR", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("NUMBA_CACHE_DIR", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("XDG_CACHE_HOME", overrides), "numba", profileFullPath);
+            }
+            else if (string.Equals(appName, "Flair / AllenNLP Models", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("FLAIR_CACHE_ROOT", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("ALLENNLP_CACHE_ROOT", overrides), null, profileFullPath);
             }
             return results;
         }

@@ -2136,6 +2136,9 @@ struct AppStorageGlyph: View {
         case "poetry-cache": "shippingbox.and.arrow.backward"
         case "tts-models": "waveform.and.mic"
         case "bentoml-store": "cube.transparent.fill"
+        case "tabby-ml": "terminal.fill"
+        case "cupy-numba-cache": "cpu.fill"
+        case "flair-allennlp": "text.book.closed"
         default: "app"
         }
     }
