@@ -42,6 +42,10 @@ bash scripts/build-app.sh
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --tm-audit --markdown
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --tm-audit --json
 
+# Audit AI coding-agent linked git worktrees (Codex/Claude/Cursor/Conductor/Windsurf; read-only, never runs git, freedBytes: 0)
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --worktrees --markdown
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --worktrees --json
+
 # Enforce a read-only storage budget gate (exits 3 if exceeded; still emits full JSON/Markdown report, freedBytes: 0)
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --max-gb 100 --max-previewable-gb 10 --json
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --max-gb 50 --largest-files --duplicates --json
@@ -76,3 +80,4 @@ swift run storage-map-check --markdown --model-layers --diff --top 10
 - `modelLayers` *(present when `--model-layers` is passed)* — Read-only Ollama (`manifests/` + `manifests-v2/` vs. `blobs/`) and Hugging Face Hub (`refs/` + `snapshots/` vs. `blobs/`) audit with `orphanedAllocatedBytes`, `sharedAllocatedBytes`, `detachedOnlyAllocatedBytes`, and `freedBytes: 0`.
 - `snapshotDiff` *(present when `--diff` is passed and a prior snapshot exists, or with `--demo`)* — Read-only local metadata diff comparing current usage against the best prior daily snapshot (~7d lookback), reporting `totalDeltaBytes`, `averageDailyDeltaBytes`, `biggestGrower`, `addedAppCount`, `removedAppCount`, per-app statuses (`grown`/`shrunk`/`added`/`removed`/`unchanged`), and `freedBytes: 0`.
 - `timeMachineAudit` *(present when `--tm-audit` is passed; also surfaced visually in the macOS Overview Time Machine Backup Audit card)* — Read-only Darwin POSIX `getxattr(..., XATTR_NOFOLLOW)` audit of `com.apple.metadata:com_apple_backup_excludeItem` across re-downloadable AI models, caches, logs, and runtime images (`>= 10 MiB`), reporting `exposedAllocatedBytes`, `excludedAllocatedBytes`, `protectedSessionLocationCount` (sessions/app state intentionally kept backed up), shell-safe copyable `tmutil addexclusion` commands (stripped under `--anonymize`), and `freedBytes: 0`.
+- `worktreeAudit` *(present when `--worktrees` is passed)* — Read-only POSIX `lstat`/`openat(O_NOFOLLOW)` audit of AI coding-agent linked git worktrees (`~/.codex/worktrees`, `~/.claude/worktrees`, `~/.cursor/worktrees`, `~/conductor/workspaces`, `~/.windsurf/worktrees`). Classifies each worktree as `orphaned`, `stale` (`30d+` inactive), or `active`, detects heavy build artifacts (`node_modules`, `.build`, `target`, `.venv`, `.next`, `DerivedData`, `Pods`), parses branch/detached refs from `<gitdir>/HEAD` without invoking `git`, emits shell-safe manual `git worktree remove` / `git worktree prune` commands (stripped under `--anonymize`), and enforces `freedBytes: 0`.

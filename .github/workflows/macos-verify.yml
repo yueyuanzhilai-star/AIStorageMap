@@ -22,7 +22,14 @@ jobs:
         with:
           persist-credentials: false
       - name: Run Swift unit tests
-        run: swift test
+        run: |
+          set -o pipefail
+          if ! swift test 2>&1 | tee /tmp/swift-test.log; then
+            grep -E "Test Case .* failed|error:" /tmp/swift-test.log | head -n 20 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            exit 1
+          fi
       - name: Verify localization strings in source
         run: python3 scripts/check-localizations.py
       - name: Build universal macOS app bundle
@@ -35,6 +42,8 @@ jobs:
           python3 -c 'import json; d=json.load(open("/tmp/demo-report.json")); assert d["summary"]["freedBytes"]==0 and d["summary"]["scannedAppCount"]==10'
           "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --model-layers --json > /tmp/demo-layers.json
           python3 -c 'import json; d=json.load(open("/tmp/demo-layers.json")); assert d["modelLayers"]["freedBytes"]==0 and d["modelLayers"]["ollama"]["orphanedBlobCount"]==2 and d["modelLayers"]["huggingFace"]["detachedSnapshotCount"]==2'
+          "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --worktrees --json > /tmp/demo-worktrees.json
+          python3 -c 'import json; d=json.load(open("/tmp/demo-worktrees.json")); assert d["worktreeAudit"]["freedBytes"]==0 and d["worktreeAudit"]["totalWorktreeCount"]==4 and d["worktreeAudit"]["orphanedCount"]==1'
           "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --demo --model-layers --markdown --top 3 | grep -q "Model Layer Audit"
       - name: Run notarized packaging fixture tests
         run: bash scripts/test-package-notarized-macos.sh

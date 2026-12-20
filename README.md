@@ -72,6 +72,7 @@ Modern AI workflows silently accumulate tens of gigabytes across Electron/Chromi
 - **Zero-Syscall Cross-Tool Duplicate Candidate Radar (`--duplicates`)**: Spots multi-GB exact-size duplicate candidates across distinct inodes (e.g., the same GGUF model stored separately in LM Studio, Ollama, and Hugging Face Cache) during the existing `fstatat` scan pass while skipping POSIX hard links, never reading/hashing file contents, and keeping `freedBytes: 0`.
 - **Official AI Environment Variable Overrides (`OLLAMA_MODELS`, `HF_HOME`, `LLAMA_CACHE`, `TORCH_HOME`, `UV_CACHE_DIR`, `PLAYWRIGHT_BROWSERS_PATH`, `XDG_*`)**: Automatically discovers custom or external-SSD model and cache directories across both macOS (including `--model-layers` & desktop Model Layers Inspector) and Windows while rejecting symlinks, broad OS roots, and `$HF_HOME/token` credentials.
 - **Read-Only Time Machine Backup Bloat & Exclusion Audit (`--tm-audit` & Overview Desktop Card)**: Inspects Darwin POSIX `com.apple.metadata:com_apple_backup_excludeItem` xattrs (`getxattr` with `XATTR_NOFOLLOW`, walking ancestors safely) across re-downloadable AI models, caches, logs, and VM runtime images (`>= 10 MiB`) in both the macOS Liquid Glass **Time Machine Backup Audit** Overview card (with per-row and batch **Copy All tmutil Commands** buttons) and headless CLI `--tm-audit`, keeping user sessions and app state backed up (`freedBytes: 0`, never auto-runs `tmutil`).
+- **Read-Only AI Agent Git Worktree Audit (`--worktrees`)**: Pure zero-dependency Darwin POSIX (`lstat` / `openat(O_NOFOLLOW)` / `fstatat`) auditor for linked git worktrees created by **Codex** (`~/.codex/worktrees`), **Claude Code** (`~/.claude/worktrees`), **Cursor** (`~/.cursor/worktrees`), **Conductor** (`~/conductor/workspaces`), and **Windsurf** (`~/.windsurf/worktrees`). Never invokes `git`, never follows symlinks, never reads source/credential files, classifies `orphaned` (broken `.git` pointer) vs. `stale` (`30d+`) vs. `active`, highlights heavy build artifacts (`node_modules`, `.build`, `target`, `.venv`, `DerivedData`, `Pods`), and emits copyable manual `git worktree remove` / `git worktree prune` commands (`freedBytes: 0`, redacted under `--anonymize`).
 - **9 Built-In Languages**: English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French, Spanish, and Brazilian Portuguese (`700` verified strings per locale).
 
 ## Quick Start (macOS)
@@ -88,12 +89,12 @@ open "dist/AI Storage Map.app" --args --demo
 
 > Note: Locally built bundles use ad-hoc code signing (`codesign --sign -`) so anyone can build and run from source without a paid Apple Developer ID certificate.
 
-### CLI Diagnostics, Time Machine Audit (`--tm-audit`), Duplicate Radar (`--duplicates`), Storage Budget Gate (`--max-gb`), Model Layer Audit (`--model-layers`), Snapshot Diff (`--diff`), Largest Files (`--largest-files`), Agent Integration (`llms.txt`) & Test Suite
+### CLI Diagnostics, AI Agent Worktree Audit (`--worktrees`), Time Machine Audit (`--tm-audit`), Duplicate Radar (`--duplicates`), Storage Budget Gate (`--max-gb`), Model Layer Audit (`--model-layers`), Snapshot Diff (`--diff`), Largest Files (`--largest-files`), Agent Integration (`llms.txt`) & Test Suite
 
-Both `storage-map-check` and the bundled `AIStorageMap` binary support zero-dependency headless reporting (`--json`, `--markdown`, `--model-layers`, `--diff`, `--largest-files`, `--duplicates`, `--tm-audit`, `--max-gb`, `--max-previewable-gb`, `--anonymize`, `--include-paths`, `--app`, `--top`) for terminal pipelines and local coding agents (see [`llms.txt`](llms.txt)):
+Both `storage-map-check` and the bundled `AIStorageMap` binary support zero-dependency headless reporting (`--json`, `--markdown`, `--model-layers`, `--diff`, `--largest-files`, `--duplicates`, `--tm-audit`, `--worktrees`, `--max-gb`, `--max-previewable-gb`, `--anonymize`, `--include-paths`, `--app`, `--top`) for terminal pipelines and local coding agents (see [`llms.txt`](llms.txt)):
 
 ```bash
-# Run all 303 isolated unit tests
+# Run all 307 isolated unit tests
 swift test
 
 # Emit structured JSON or GitHub-ready Markdown reports (100% read-only, freedBytes = 0)
@@ -104,11 +105,12 @@ swift test
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --largest-files
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --duplicates
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --tm-audit
+"dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --worktrees
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --max-gb 100 --max-previewable-gb 10
 "dist/AI Storage Map.app/Contents/MacOS/AIStorageMap" --markdown --anonymize
 
 # Or invoke via SwiftPM (exits 3 when budget is exceeded, still emits full report)
-swift run storage-map-check --demo --max-gb 50 --diff --model-layers --largest-files --duplicates --tm-audit --json
+swift run storage-map-check --demo --max-gb 50 --diff --model-layers --largest-files --duplicates --tm-audit --worktrees --json
 
 # Validate all 700 localized strings across 9 languages (source + built .app)
 python3 scripts/check-localizations.py "dist/AI Storage Map.app"
@@ -141,7 +143,7 @@ See [windows/README.md](windows/README.md) for isolated NTFS test suites.
 - `Sources/StorageMapApp/` — Native SwiftUI/AppKit macOS desktop interface
 - `Sources/StorageMapCheck/` — Read-only CLI summary executable
 - `Resources/` — `Info.plist`, vector-generated `AppIcon.icns`, and 9 `.lproj` localization tables
-- `Tests/StorageCoreTests/` — 303 isolated unit tests
+- `Tests/StorageCoreTests/` — 307 isolated unit tests
 - `llms.txt` — Read-only headless CLI reference for Claude Code, Codex, Cursor, and Gemini CLI agents
 - `windows/` — Native C# / WinForms client and isolated NTFS transaction tests
 - `scripts/` — Build, localization audit, synthetic storage benchmark, notarized packaging, and clean open-source snapshot export scripts

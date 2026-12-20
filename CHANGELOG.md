@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.48.0 (Build 51)
+
+- **Read-Only AI Agent Linked Git Worktree Audit (`--worktrees` · `Sources/StorageCore/WorktreeAudit.swift` & `HeadlessDiagnostics.swift`)**: Benchmarked late-2026 macOS coding-agent storage analyzers (`ludwig-pro/lu-cleaner`) to uncover one of the largest hidden disk drains in parallel AI development—abandoned linked `git worktree` working copies duplicating full checkouts plus `node_modules`, `.build`, `target`, `.venv`, `.next`, `DerivedData`, and `Pods`:
+  - Uses pure zero-dependency Darwin POSIX `lstat` / `openat(O_NOFOLLOW)` / `fstatat(AT_SYMLINK_NOFOLLOW)` to audit `~/.codex/worktrees`, `~/.claude/worktrees`, `~/.cursor/worktrees`, `~/conductor/workspaces`, and `~/.windsurf/worktrees` (handling both `<root>/<worktree>` and nested `<root>/<repo>/<worktree>` layouts) without ever invoking `git`, following symlinks, reading source code, or modifying files (`freedBytes: 0`).
+  - Parses each linked worktree's `.git` `gitdir:` pointer and `<gitdir>/HEAD` ref/detached SHA (bounded 256-byte read), deduplicates hard-linked inodes, detects heavy build artifact directories, and classifies every worktree as `orphaned` (missing `gitdir`), `stale` (`30d+` inactive via `max(mtime, atime)`), or `active`.
+  - Emits shell-safe copyable manual `git worktree remove` / `git worktree prune` commands for orphaned and stale worktrees (automatically stripped under `--anonymize`) across `--json`, `--markdown`, `--text`, and `--demo`.
+- **CI Diagnostics & Unit Tests (`Tests/StorageCoreTests/WorktreeAuditTests.swift` & `.github/workflows/macos-verify.yml`)**: Added 4 isolated unit tests covering orphaned/stale/active classification, `HEAD` branch/detached parsing, symlink rejection, nested Conductor layout, and CLI `--demo --worktrees --json/--markdown/--text/--anonymize` parity (`307` total isolated tests), plus `--demo --worktrees --json` smoke verification and automatic `::error::` test-failure annotations in `macos-verify.yml`.
+
 ## 0.47.0 (Build 50)
 
 - **CI Isolation Fix (`TimeMachineAudit.swift` & `TimeMachineAuditTests.swift`)**: Added an optional `stopAtAncestor` boundary to `TimeMachineAuditor.inspectExclusion(at:stopAtAncestor:)` and `audit(report:homeDirectory:minimumAllocatedBytes:stopAtAncestor:)` (defaulting to `nil` in production so full ancestor chains are always inspected, and bounded to the fixture root in unit tests). Prevents host macOS `macos-15` CI runner temp directories under `/private/var/folders/...` carrying inherited `com.apple.metadata:com_apple_backup_excludeItem` xattrs from causing false `.excludedInherited` assertions in `swift test`.
