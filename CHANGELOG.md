@@ -2,6 +2,16 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.79.0 (Build 82)
+
+- **CI Green Restoration (`Tests/StorageCoreTests/FlowiseLettaOpenWebUITests.swift` & `EmergingAgentEcosystemTests.swift`)**: Fixed both root causes behind the GitHub Actions `macos-verify` Swift unit test failure: replaced non-existent `usage.logicalBytes` with `usage.bytes` and safely unwrapped optional `usage.locations` in `FlowiseLettaOpenWebUITests`, and corrected the Kiro fixture sum typo (`15_932` → `15_872`) in `EmergingAgentEcosystemTests`.
+- **100 macOS Tools & 80 Official Env Overrides Milestone — Microsoft Foundry Local, RamaLama (`$RAMALAMA_STORE` / `$XDG_DATA_HOME/ramalama`), Krita AI Diffusion & Podman AI Lab Coverage (macOS 96 → 100 Tools, Windows 80 → 84 Tools, 79 → 80 Official Env Overrides)**: Benchmarked official Microsoft Foundry Local CLI docs, `containers/ramalama`, `Acly/krita-ai-diffusion`, and `containers/podman-desktop-extension-ai-lab` storage layouts across macOS and Windows with 100% read-only symlink-safe traversal and strict credential/config isolation (`freedBytes: 0`):
+  - **Foundry Local (`foundry-local`, macOS + Windows)**: Tracks `~/.foundry/cache/models` (`.models`), strictly excluding CLI config/tokens outside `cache/models`.
+  - **RamaLama (`ramalama`, macOS + Windows)**: Tracks `~/.local/share/ramalama` (`.models`; plus `%LOCALAPPDATA%\ramalama` on Windows) and official `RAMALAMA_STORE` & `XDG_DATA_HOME/ramalama` overrides (with strict POSIX `lstat` / Win32 `OpenReparsePoint` symlink rejection), strictly excluding `~/.config/ramalama/ramalama.conf`.
+  - **Krita AI Diffusion (`krita-ai-diffusion`, macOS + Windows)**: Tracks `~/Library/Application Support/krita/ai_diffusion/{server,logs}` (`%APPDATA%\krita\ai_diffusion\{server,logs}` on Windows), strictly excluding `settings.json` (cloud tokens & server URLs), custom `styles/`, and `pykrita/ai_diffusion`.
+  - **Podman AI Lab (`podman-ai-lab`, macOS + Windows)**: Tracks `~/.local/share/containers/podman-desktop/extensions-storage/redhat.ai-lab/models` (`.models`), strictly excluding `user-catalog.json` and extension settings.
+- **Verification**: Expanded `StorageHistory.supportedIDs` to all **100** built-in macOS rules, added 4 isolated Swift unit tests (`FoundryRamaLamaKritaPodmanTests`, **426** total), and added Windows fixture assertions for all 4 tools and `RAMALAMA_STORE` / `XDG_DATA_HOME\ramalama`.
+
 ## 0.78.0 (Build 81)
 
 - **80 Windows Tools Milestone — Flowise (`$BLOB_STORAGE_PATH` / `$LOG_PATH`), Letta / MemGPT (`$LETTA_DIR`) & Open WebUI (`$DATA_DIR`) Coverage (macOS 93 → 96 Tools, Windows 77 → 80 Tools, 75 → 79 Official Env Overrides)**: Benchmarked official `FlowiseAI/Flowise`, `letta-ai/letta`, and `open-webui/open-webui` storage and backup layouts across macOS and Windows with 100% read-only symlink-safe traversal and strict credential/database isolation (`freedBytes: 0`):

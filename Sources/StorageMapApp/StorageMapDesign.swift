@@ -213,6 +213,14 @@ enum StorageTheme {
             adaptive(0x7C3AED, 0xA78BFA)
         case "open-webui":
             adaptive(0x0284C7, 0x38BDF8)
+        case "foundry-local":
+            adaptive(0x0078D4, 0x60A5FA)
+        case "ramalama":
+            adaptive(0xB45309, 0xFBBF24)
+        case "krita-ai-diffusion":
+            adaptive(0xC026D3, 0xE879F9)
+        case "podman-ai-lab":
+            adaptive(0x7E22CE, 0xC084FC)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

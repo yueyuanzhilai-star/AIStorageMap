@@ -525,6 +525,24 @@ namespace StorageMap.Windows
                 @".open-webui\cache",
                 @".open-webui\uploads",
                 @".open-webui\vector_db"
+            }, new string[0], new string[0]),
+            // Microsoft Foundry Local model cache (.foundry\cache\models); excludes CLI config/tokens outside cache\models.
+            new Rule("Foundry Local", new[] {
+                @".foundry\cache\models"
+            }, new string[0], new string[0]),
+            // RamaLama container/OCI local model store ($RAMALAMA_STORE, $XDG_DATA_HOME\ramalama); excludes .config\ramalama\ramalama.conf.
+            new Rule("RamaLama", new[] {
+                @".local\share\ramalama",
+                @"AppData\Local\ramalama"
+            }, new string[0], new string[0]),
+            // Krita AI Diffusion bundled ComfyUI server weights & logs; excludes settings.json, styles, and pykrita\ai_diffusion.
+            new Rule("Krita AI Diffusion", new[] {
+                @"AppData\Roaming\krita\ai_diffusion\server",
+                @"AppData\Roaming\krita\ai_diffusion\logs"
+            }, new string[0], new string[0]),
+            // Podman AI Lab local model weights; excludes user-catalog.json and extension settings.
+            new Rule("Podman AI Lab", new[] {
+                @".local\share\containers\podman-desktop\extensions-storage\redhat.ai-lab\models"
             }, new string[0], new string[0])
         };
 
@@ -948,6 +966,11 @@ namespace StorageMap.Windows
                 AddResolvedEnvPath(results, dataDir, "cache", profileFullPath);
                 AddResolvedEnvPath(results, dataDir, "uploads", profileFullPath);
                 AddResolvedEnvPath(results, dataDir, "vector_db", profileFullPath);
+            }
+            else if (string.Equals(appName, "RamaLama", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("RAMALAMA_STORE", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("XDG_DATA_HOME", overrides), "ramalama", profileFullPath);
             }
             return results;
         }

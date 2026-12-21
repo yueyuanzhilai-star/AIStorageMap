@@ -851,6 +851,37 @@ try {
     $rOWUI = $r47Report.Apps | Where-Object Name -eq 'Open WebUI'
     Assert-Equal $rOWUI.Bytes 2560 'Open WebUI should combine default and DATA_DIR subdirectories while excluding webui.db, .webui_secret_key, and config.json.'
 
+    # Round 48: Foundry Local, RamaLama ($RAMALAMA_STORE, $XDG_DATA_HOME\ramalama), Krita AI Diffusion & Podman AI Lab
+    $r48Profile = Join-Path $fixture 'foundry-ramalama-krita-podman-profile'
+    $ramalamaStoreCustom = Join-Path $fixture 'custom-ramalama-store'
+    $ramalamaXdgCustom = Join-Path $fixture 'custom-ramalama-xdg'
+    Add-FixtureFile (Join-Path $r48Profile '.foundry\cache\models\phi-4\model.onnx') 2048
+    Add-FixtureFile (Join-Path $r48Profile '.foundry\config.json') 9999
+    Add-FixtureFile (Join-Path $r48Profile '.local\share\ramalama\store\llama.gguf') 1024
+    Add-FixtureFile (Join-Path $r48Profile 'AppData\Local\ramalama\store\qwen.gguf') 512
+    Add-FixtureFile (Join-Path $r48Profile '.config\ramalama\ramalama.conf') 9999
+    Add-FixtureFile (Join-Path $ramalamaStoreCustom 'models\mistral.gguf') 512
+    Add-FixtureFile (Join-Path $ramalamaXdgCustom 'ramalama\store\gemma.gguf') 512
+    Add-FixtureFile (Join-Path $r48Profile 'AppData\Roaming\krita\ai_diffusion\server\ComfyUI\models\flux.safetensors') 2048
+    Add-FixtureFile (Join-Path $r48Profile 'AppData\Roaming\krita\ai_diffusion\logs\client.log') 512
+    Add-FixtureFile (Join-Path $r48Profile 'AppData\Roaming\krita\ai_diffusion\settings.json') 9999
+    Add-FixtureFile (Join-Path $r48Profile 'AppData\Roaming\krita\ai_diffusion\styles\custom.json') 8888
+    Add-FixtureFile (Join-Path $r48Profile '.local\share\containers\podman-desktop\extensions-storage\redhat.ai-lab\models\granite.gguf') 2048
+    Add-FixtureFile (Join-Path $r48Profile '.local\share\containers\podman-desktop\extensions-storage\redhat.ai-lab\user-catalog.json') 9999
+    $r48Env = [Collections.Generic.Dictionary[string, string]]::new()
+    $r48Env['RAMALAMA_STORE'] = $ramalamaStoreCustom
+    $r48Env['XDG_DATA_HOME'] = $ramalamaXdgCustom
+    $r48Report = [StorageMap.Windows.Scanner]::Scan($r48Profile, $cancellation, $r48Env)
+    Assert-Equal $r48Report.Apps.Count 4 'Foundry Local, RamaLama, Krita AI Diffusion, and Podman AI Lab should be discovered on Windows.'
+    $rFoundry = $r48Report.Apps | Where-Object Name -eq 'Foundry Local'
+    Assert-Equal $rFoundry.Bytes 2048 'Foundry Local should scope strictly to .foundry\cache\models while excluding .foundry\config.json.'
+    $rRama = $r48Report.Apps | Where-Object Name -eq 'RamaLama'
+    Assert-Equal $rRama.Bytes 2560 'RamaLama should combine default stores with RAMALAMA_STORE and XDG_DATA_HOME\ramalama while excluding ramalama.conf.'
+    $rKrita = $r48Report.Apps | Where-Object Name -eq 'Krita AI Diffusion'
+    Assert-Equal $rKrita.Bytes 2560 'Krita AI Diffusion should measure server and logs while excluding settings.json and styles.'
+    $rPodman = $r48Report.Apps | Where-Object Name -eq 'Podman AI Lab'
+    Assert-Equal $rPodman.Bytes 2048 'Podman AI Lab should measure models while excluding user-catalog.json.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

@@ -2163,6 +2163,10 @@ struct AppStorageGlyph: View {
         case "flowise": "point.3.connected.trianglepath.dotted"
         case "letta": "brain.head.profile.fill"
         case "open-webui": "bubble.left.and.text.bubble.right.fill"
+        case "foundry-local": "cube.transparent.fill"
+        case "ramalama": "shippingbox.fill"
+        case "krita-ai-diffusion": "paintbrush.pointed.fill"
+        case "podman-ai-lab": "shippingbox.and.arrow.backward.fill"
         default: "app"
         }
     }

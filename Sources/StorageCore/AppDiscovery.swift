@@ -133,7 +133,11 @@ public struct AppDiscovery: Sendable {
             langflow(under: home, env: env),
             flowise(under: home, env: env),
             letta(under: home, env: env),
-            openWebUI(under: home, env: env)
+            openWebUI(under: home, env: env),
+            foundryLocal(under: home),
+            ramalama(under: home, env: env),
+            kritaAIDiffusion(under: home),
+            podmanAILab(under: home)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -224,6 +228,10 @@ public struct AppDiscovery: Sendable {
         case "flowise": return "Flowise"
         case "letta": return "Letta"
         case "open-webui": return "Open WebUI"
+        case "foundry-local": return "Foundry Local"
+        case "ramalama": return "RamaLama"
+        case "krita-ai-diffusion": return "Krita AI Diffusion"
+        case "podman-ai-lab": return "Podman AI Lab"
         default: return appID
         }
     }
@@ -1523,6 +1531,55 @@ public struct AppDiscovery: Sendable {
         }
         return localData(id: "open-webui", name: "Open WebUI", markers: locations,
                          locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func foundryLocal(under home: URL) -> ScanTarget? {
+        // Microsoft Foundry Local model cache (~/.foundry/cache/models).
+        // Strictly scoped to cache/models so CLI config or tokens outside cache/models are never touched.
+        let locations = [
+            Location(".foundry/cache/models", .models, .localModels)
+        ]
+        return localData(id: "foundry-local", name: "Foundry Local", markers: locations,
+                         locations: locations, under: home)
+    }
+
+    private func ramalama(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // RamaLama container/OCI local model store (~/.local/share/ramalama, $RAMALAMA_STORE, $XDG_DATA_HOME/ramalama).
+        // Strictly excludes ~/.config/ramalama/ramalama.conf.
+        let locations = [
+            Location(".local/share/ramalama", .models, .localModels)
+        ]
+        var extra: [ScanRoot] = []
+        if let store = env.ramalamaStoreURL() {
+            extra.append(ScanRoot(url: store, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let xdg = env.ramalamaXdgDataURL() {
+            extra.append(ScanRoot(url: xdg, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "ramalama", name: "RamaLama", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func kritaAIDiffusion(under home: URL) -> ScanTarget? {
+        // Krita AI Diffusion bundled ComfyUI server weights & logs.
+        // Strictly excludes settings.json (cloud API tokens/server URLs), styles/, and pykrita/ai_diffusion.
+        let base = "Library/Application Support/krita/ai_diffusion"
+        let locations = [
+            Location(base + "/server", .models, .localModels),
+            Location(base + "/logs", .logs, .diagnosticLog)
+        ]
+        return localData(id: "krita-ai-diffusion", name: "Krita AI Diffusion", markers: locations,
+                         locations: locations, under: home)
+    }
+
+    private func podmanAILab(under home: URL) -> ScanTarget? {
+        // Podman AI Lab local GGUF/model weights under Podman Desktop extension storage.
+        // Strictly excludes user-catalog.json and extension settings.
+        let locations = [
+            Location(".local/share/containers/podman-desktop/extensions-storage/redhat.ai-lab/models", .models, .localModels)
+        ]
+        return localData(id: "podman-ai-lab", name: "Podman AI Lab", markers: locations,
+                         locations: locations, under: home)
     }
 
     private func extraEnvironmentRoots(for ruleID: String, resolver: EnvironmentPathResolver) -> [ScanRoot] {

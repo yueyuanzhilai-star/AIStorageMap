@@ -115,7 +115,7 @@ final class TfdsOnnxClearMlTests: XCTestCase {
     }
 
     func testStorageHistorySupportsAll93BuiltInTools() {
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 96)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 100)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("tfds-data"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("onnx-pyg-cache"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("clearml-cache"))

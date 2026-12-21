@@ -51,8 +51,8 @@ final class FlowiseLettaOpenWebUITests: XCTestCase {
         XCTAssertEqual(flowise.name, "Flowise")
         let report = StorageScanner().scan([flowise])
         let usage = try XCTUnwrap(report.apps.first)
-        XCTAssertEqual(usage.logicalBytes, 2560)
-        XCTAssertFalse(usage.locations.contains(where: { $0.path.contains("encryption.key") || $0.path.contains("database.sqlite") }))
+        XCTAssertEqual(usage.bytes, 2560)
+        XCTAssertFalse((usage.locations ?? []).contains(where: { $0.path.contains("encryption.key") || $0.path.contains("database.sqlite") }))
     }
 
     func testLettaDefaultAndLettaDirExcludeCredentialsAndDB() throws {
@@ -84,8 +84,8 @@ final class FlowiseLettaOpenWebUITests: XCTestCase {
         XCTAssertEqual(letta.name, "Letta")
         let report = StorageScanner().scan([letta])
         let usage = try XCTUnwrap(report.apps.first)
-        XCTAssertEqual(usage.logicalBytes, 2560)
-        XCTAssertFalse(usage.locations.contains(where: { $0.path.contains("credentials") || $0.path.contains("pg_uri") || $0.path.contains("sqlite.db") }))
+        XCTAssertEqual(usage.bytes, 2560)
+        XCTAssertFalse((usage.locations ?? []).contains(where: { $0.path.contains("credentials") || $0.path.contains("pg_uri") || $0.path.contains("sqlite.db") }))
     }
 
     func testOpenWebUIDefaultAndDataDirExcludeWebUIDBAndSecretKey() throws {
@@ -115,8 +115,8 @@ final class FlowiseLettaOpenWebUITests: XCTestCase {
         XCTAssertEqual(openWebUI.name, "Open WebUI")
         let report = StorageScanner().scan([openWebUI])
         let usage = try XCTUnwrap(report.apps.first)
-        XCTAssertEqual(usage.logicalBytes, 2560)
-        XCTAssertFalse(usage.locations.contains(where: { $0.path.contains("webui.db") || $0.path.contains(".webui_secret_key") || $0.path.contains("config.json") }))
+        XCTAssertEqual(usage.bytes, 2560)
+        XCTAssertFalse((usage.locations ?? []).contains(where: { $0.path.contains("webui.db") || $0.path.contains(".webui_secret_key") || $0.path.contains("config.json") }))
     }
 
     func testSymlinkRejectionAndHistorySupportedIDsCount() throws {
@@ -142,7 +142,7 @@ final class FlowiseLettaOpenWebUITests: XCTestCase {
         XCTAssertNil(resolver.lettaSubdirectoryURL("logs"))
         XCTAssertNil(resolver.openWebUIDataSubdirectoryURL("cache"))
 
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 96)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 100)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("flowise"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("letta"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("open-webui"))
