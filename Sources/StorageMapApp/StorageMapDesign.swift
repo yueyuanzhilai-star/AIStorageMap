@@ -299,6 +299,12 @@ enum StorageTheme {
             adaptive(0x059669, 0x34D399)
         case "shell-gpt":
             adaptive(0xD97706, 0xFBBF24)
+        case "deepseek-harness":
+            adaptive(0x1D4ED8, 0x60A5FA)
+        case "chromadb-cache":
+            adaptive(0xE11D48, 0xFB7185)
+        case "litellm-cache":
+            adaptive(0x0284C7, 0x38BDF8)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

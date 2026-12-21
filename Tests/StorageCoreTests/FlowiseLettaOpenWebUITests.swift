@@ -142,7 +142,7 @@ final class FlowiseLettaOpenWebUITests: XCTestCase {
         XCTAssertNil(resolver.lettaSubdirectoryURL("logs"))
         XCTAssertNil(resolver.openWebUIDataSubdirectoryURL("cache"))
 
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 139)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 142)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("flowise"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("letta"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("open-webui"))

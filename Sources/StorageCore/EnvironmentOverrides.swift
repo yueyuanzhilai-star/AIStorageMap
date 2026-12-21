@@ -661,6 +661,22 @@ public struct EnvironmentPathResolver: Sendable {
         resolveExistingDirectory(environment["CACHE_PATH"])
     }
 
+    public func dshHomeSubdirectoryURL(_ subdirectory: String) -> URL? {
+        resolveExistingDirectory(environment["DSH_HOME"], subdirectory: subdirectory)
+    }
+
+    public func chromaXdgOnnxModelsURL() -> URL? {
+        resolveExistingDirectory(environment["XDG_CACHE_HOME"], subdirectory: "chroma/onnx_models")
+    }
+
+    public func litellmCacheDirURL() -> URL? {
+        resolveExistingDirectory(environment["LITELLM_CACHE_DIR"])
+    }
+
+    public func litellmXdgCacheURL() -> URL? {
+        resolveExistingDirectory(environment["XDG_CACHE_HOME"], subdirectory: "litellm")
+    }
+
     public func resolveExistingDirectory(_ rawValue: String?, subdirectory: String? = nil) -> URL? {
         guard let rawValue else { return nil }
         let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)

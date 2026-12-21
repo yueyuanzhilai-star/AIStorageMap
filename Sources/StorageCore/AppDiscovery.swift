@@ -176,7 +176,10 @@ public struct AppDiscovery: Sendable {
             llmCLI(under: home, env: env),
             mempalace(under: home, env: env),
             agentmemory(under: home, env: env),
-            shellGPT(under: home, env: env)
+            shellGPT(under: home, env: env),
+            deepseekHarness(under: home, env: env),
+            chromadbCache(under: home, env: env),
+            litellmCache(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -310,6 +313,9 @@ public struct AppDiscovery: Sendable {
         case "mempalace": return "MemPalace"
         case "agentmemory": return "AgentMemory"
         case "shell-gpt": return "Shell-GPT"
+        case "deepseek-harness": return "DeepSeek Harness"
+        case "chromadb-cache": return "ChromaDB Cache"
+        case "litellm-cache": return "LiteLLM Cache"
         default: return appID
         }
     }
@@ -2439,6 +2445,63 @@ public struct AppDiscovery: Sendable {
             extra.append(ScanRoot(url: url, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
         }
         return localData(id: "shell-gpt", name: "Shell-GPT", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func deepseekHarness(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // DeepSeek Harness (deepseek-ai/deepseek-harness, dsh) session logs and caches (~/.dsh/{sessions,cache,logs} and $DSH_HOME).
+        // Strictly excludes profiles/ (cordis.patch.yml & provider secrets), storages/workspace.json, auth.json, and .env.
+        let locations = [
+            Location(".dsh/sessions", .sessions, .workHistory),
+            Location(".dsh/cache", .cache, .componentCache),
+            Location(".dsh/logs", .logs, .diagnosticLog)
+        ]
+        var extra: [ScanRoot] = []
+        let envSpecs: [(String, StorageCategory, StorageRole)] = [
+            ("sessions", .sessions, .workHistory),
+            ("cache", .cache, .componentCache),
+            ("logs", .logs, .diagnosticLog)
+        ]
+        for (subdir, category, role) in envSpecs {
+            if let url = env.dshHomeSubdirectoryURL(subdir) {
+                extra.append(ScanRoot(url: url, category: category, role: role, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+            }
+        }
+        return localData(id: "deepseek-harness", name: "DeepSeek Harness", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func chromadbCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // ChromaDB local ONNX embedding model cache (~/.cache/chroma/onnx_models, Library/Caches/chroma, $XDG_CACHE_HOME/chroma/onnx_models).
+        // Strictly excludes user vector databases (chroma.sqlite3) and .env.
+        let locations = [
+            Location(".cache/chroma/onnx_models", .models, .localModels),
+            Location("Library/Caches/chroma", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        if let url = env.chromaXdgOnnxModelsURL() {
+            extra.append(ScanRoot(url: url, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "chromadb-cache", name: "ChromaDB Cache", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func litellmCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // LiteLLM (BerriAI/litellm) local diskcache directories (~/.cache/litellm, ~/.litellm_cache, $LITELLM_CACHE_DIR, $XDG_CACHE_HOME/litellm).
+        // Strictly excludes ~/.config/litellm/config.yaml (master & provider API keys) and .env.
+        let locations = [
+            Location(".cache/litellm", .cache, .componentCache),
+            Location(".litellm_cache", .cache, .componentCache),
+            Location("Library/Caches/litellm", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        if let url = env.litellmCacheDirURL() {
+            extra.append(ScanRoot(url: url, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let url = env.litellmXdgCacheURL() {
+            extra.append(ScanRoot(url: url, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "litellm-cache", name: "LiteLLM Cache", markers: locations,
                          locations: locations, extraRoots: extra, under: home)
     }
 

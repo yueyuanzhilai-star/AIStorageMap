@@ -114,7 +114,7 @@ final class DevinCodyPlandexTests: XCTestCase {
         }
     }
 
-    func testRound59SymlinkOverridesRejectedAndHistorySupports139Tools() throws {
+    func testRound59SymlinkOverridesRejectedAndHistorySupports142Tools() throws {
         let root = try makeRealTempDir(prefix: "r59-symlink-test")
         defer { try? FileManager.default.removeItem(at: root) }
         let home = root.appendingPathComponent("home", isDirectory: true)
@@ -137,7 +137,7 @@ final class DevinCodyPlandexTests: XCTestCase {
         XCTAssertNil(resolver.devinXdgCacheURL())
         XCTAssertNil(resolver.plandexHomeSubdirectoryURL("cache"))
 
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 139)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 142)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("devin-cli"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("sourcegraph-cody"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("plandex"))

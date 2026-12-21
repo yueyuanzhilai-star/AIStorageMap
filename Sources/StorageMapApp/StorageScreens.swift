@@ -2206,6 +2206,9 @@ struct AppStorageGlyph: View {
         case "mempalace": "building.columns.fill"
         case "agentmemory": "memorychip.fill"
         case "shell-gpt": "chevron.left.forwardslash.chevron.right"
+        case "deepseek-harness": "sparkles.rectangle.stack.fill"
+        case "chromadb-cache": "cube.transparent.fill"
+        case "litellm-cache": "arrow.triangle.branch"
         default: "app"
         }
     }

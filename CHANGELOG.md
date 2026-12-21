@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.93.0 (Build 96)
+
+- **140+ macOS Tools Milestone — DeepSeek Harness (`$DSH_HOME`), ChromaDB ONNX Cache (`$XDG_CACHE_HOME/chroma/onnx_models`) & LiteLLM Cache (`$LITELLM_CACHE_DIR`) Coverage (macOS 139 → 142 Tools, Windows 123 → 126 Tools, 114 → 116 Official Env Overrides, 478 → 482 Tests)**: Benchmarked `deepseek-ai/deepseek-harness` (`dsh`) session/log layouts, `chroma-core/chroma` local ONNX embedding caches, and `BerriAI/litellm` diskcache directories across macOS and Windows with 100% read-only symlink-safe traversal (`freedBytes: 0`):
+  - **DeepSeek Harness (`deepseek-harness`, macOS + Windows)**: Tracks `~/.dsh/{sessions,cache,logs}` plus official `DSH_HOME/{sessions,cache,logs}` override (base-dir symlink-rejected), strictly excluding `profiles/` (`cordis.patch.yml` & provider credentials), `storages/workspace.json`, `auth.json`, and `.env`.
+  - **ChromaDB Cache (`chromadb-cache`, macOS + Windows)**: Tracks `~/.cache/chroma/onnx_models`, `Library/Caches/chroma` (`AppData\Local\chroma\cache` on Windows), and `$XDG_CACHE_HOME/chroma/onnx_models`, strictly excluding user vector databases (`chroma.sqlite3`) and `.env`.
+  - **LiteLLM Cache (`litellm-cache`, macOS + Windows)**: Tracks `~/.cache/litellm`, `~/.litellm_cache`, `Library/Caches/litellm` (`AppData\Local\litellm\cache` on Windows), plus official `LITELLM_CACHE_DIR` and `$XDG_CACHE_HOME/litellm` overrides (base-dir symlink-rejected), strictly excluding `~/.config/litellm/config.yaml` (master & provider API keys) and `.env`.
+- **Verification**: Expanded `StorageHistory.supportedIDs` and `SnapshotDiffTests` `expected` set in lockstep to all **142** built-in macOS rules, reached **126** native Windows inventory rules, added 4 isolated Swift unit tests (`DeepSeekHarnessChromaLiteLlmTests`, **482** total), and added Round 62 Windows fixture assertions.
+
 ## 0.92.0 (Build 95)
 
 - **CI Green Restoration (`Tests/StorageCoreTests/SnapshotDiffTests.swift`)**: Synced the explicit `expected` tool ID set in `testStorageHistorySupportsAll42BuiltInToolIDs` with Round 60 (`aichat`, `gptme`, `llm-cli`) and Round 61 (`mempalace`, `agentmemory`, `shell-gpt`) built-in IDs, resolving the `StorageHistory.supportedIDs` set-equality failure on GitHub Actions `macos-15`.

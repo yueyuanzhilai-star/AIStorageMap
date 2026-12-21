@@ -110,7 +110,7 @@ final class VoidOmpZCodeTests: XCTestCase {
         }
     }
 
-    func testHistorySupports139ToolsAndRejectsSymlinkedRound56Roots() throws {
+    func testHistorySupports142ToolsAndRejectsSymlinkedRound56Roots() throws {
         let root = try makeRealTempDir(prefix: "r56-symlink-test")
         defer { try? FileManager.default.removeItem(at: root) }
         let home = root.appendingPathComponent("home", isDirectory: true)
@@ -132,7 +132,7 @@ final class VoidOmpZCodeTests: XCTestCase {
             XCTAssertEqual(report.apps.first?.bytes ?? 0, 0)
         }
 
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 139)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 142)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("void-editor"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("oh-my-pi"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("zcode-cli"))

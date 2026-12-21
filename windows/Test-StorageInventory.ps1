@@ -1406,6 +1406,42 @@ try {
     $rShellGpt = $r61Report.Apps | Where-Object Name -eq 'Shell-GPT'
     Assert-Equal $rShellGpt.Bytes 2048 'Shell-GPT should measure chat_cache, CHAT_CACHE_PATH, and CACHE_PATH while excluding .sgptrc.'
 
+    # Round 62: DeepSeek Harness, ChromaDB Cache, LiteLLM Cache (140+ macOS Tools Milestone)
+    $r62Profile = Join-Path $fixture 'r62-profile'
+    $r62DshHome = Join-Path $fixture 'r62-dsh-home'
+    $r62XdgCache = Join-Path $fixture 'r62-xdg-cache'
+    $r62LitellmCache = Join-Path $fixture 'r62-litellm-cache'
+
+    Add-FixtureFile (Join-Path $r62Profile '.dsh\sessions\s1\session.jsonl') 1024
+    Add-FixtureFile (Join-Path $r62Profile '.dsh\profiles\web\cordis.patch.yml') 9999
+    Add-FixtureFile (Join-Path $r62Profile '.dsh\auth.json') 9999
+    Add-FixtureFile (Join-Path $r62DshHome 'logs\dsh.log') 1024
+    Add-FixtureFile (Join-Path $r62DshHome 'auth.json') 9999
+
+    Add-FixtureFile (Join-Path $r62Profile '.cache\chroma\onnx_models\all-MiniLM-L6-v2\model.onnx') 1024
+    Add-FixtureFile (Join-Path $r62Profile '.cache\chroma\chroma.sqlite3') 9999
+    Add-FixtureFile (Join-Path $r62XdgCache 'chroma\onnx_models\m2.onnx') 1024
+
+    Add-FixtureFile (Join-Path $r62Profile '.litellm_cache\cache.db') 512
+    Add-FixtureFile (Join-Path $r62Profile '.config\litellm\config.yaml') 9999
+    Add-FixtureFile (Join-Path $r62LitellmCache 'c2.bin') 1024
+    Add-FixtureFile (Join-Path $r62XdgCache 'litellm\c3.bin') 512
+
+    $r62Env = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+    $r62Env['DSH_HOME'] = $r62DshHome
+    $r62Env['XDG_CACHE_HOME'] = $r62XdgCache
+    $r62Env['LITELLM_CACHE_DIR'] = $r62LitellmCache
+    $r62Report = [StorageMap.Windows.Scanner]::Scan($r62Profile, $cancellation, $r62Env)
+
+    $rDsh = $r62Report.Apps | Where-Object Name -eq 'DeepSeek Harness'
+    Assert-Equal $rDsh.Bytes 2048 'DeepSeek Harness should measure sessions and DSH_HOME logs while excluding profiles and auth.json.'
+
+    $rChroma = $r62Report.Apps | Where-Object Name -eq 'ChromaDB Cache'
+    Assert-Equal $rChroma.Bytes 2048 'ChromaDB Cache should measure onnx_models and XDG_CACHE_HOME while excluding chroma.sqlite3.'
+
+    $rLitellm = $r62Report.Apps | Where-Object Name -eq 'LiteLLM Cache'
+    Assert-Equal $rLitellm.Bytes 2048 'LiteLLM Cache should measure .litellm_cache, LITELLM_CACHE_DIR, and XDG_CACHE_HOME while excluding config.yaml.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

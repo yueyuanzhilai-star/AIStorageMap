@@ -145,7 +145,7 @@ final class JuniePiChatboxTests: XCTestCase {
         XCTAssertNil(resolver.piAgentSessionsURL())
         XCTAssertNil(resolver.piSessionDirURL())
 
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 139)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 142)
         for id in ["jetbrains-junie", "pi-agent", "chatbox"] {
             XCTAssertTrue(StorageHistory.supportedIDs.contains(id), "Missing \(id)")
         }

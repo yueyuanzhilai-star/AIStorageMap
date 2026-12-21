@@ -813,6 +813,23 @@ namespace StorageMap.Windows
                 @".config\shell_gpt\chat_cache",
                 @".config\shell_gpt\cache",
                 @"AppData\Local\shell_gpt\cache"
+            }, new string[0], new string[0]),
+            // DeepSeek Harness (dsh) sessions, cache, and logs; strictly excludes profiles (cordis.patch.yml) and auth.json.
+            new Rule("DeepSeek Harness", new[] {
+                @".dsh\sessions",
+                @".dsh\cache",
+                @".dsh\logs"
+            }, new string[0], new string[0]),
+            // ChromaDB local ONNX embedding model cache; strictly excludes chroma.sqlite3 and project vector stores.
+            new Rule("ChromaDB Cache", new[] {
+                @".cache\chroma\onnx_models",
+                @"AppData\Local\chroma\cache"
+            }, new string[0], new string[0]),
+            // LiteLLM local diskcache; strictly excludes config.yaml (master/provider API keys) and .env.
+            new Rule("LiteLLM Cache", new[] {
+                @".cache\litellm",
+                @".litellm_cache",
+                @"AppData\Local\litellm\cache"
             }, new string[0], new string[0])
         };
 
@@ -1417,6 +1434,24 @@ namespace StorageMap.Windows
             {
                 AddResolvedEnvPath(results, GetEnvValue("CHAT_CACHE_PATH", overrides), null, profileFullPath);
                 AddResolvedEnvPath(results, GetEnvValue("CACHE_PATH", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "DeepSeek Harness", StringComparison.Ordinal))
+            {
+                string dshHome = GetEnvValue("DSH_HOME", overrides);
+                AddResolvedEnvPath(results, dshHome, "sessions", profileFullPath);
+                AddResolvedEnvPath(results, dshHome, "cache", profileFullPath);
+                AddResolvedEnvPath(results, dshHome, "logs", profileFullPath);
+            }
+            else if (string.Equals(appName, "ChromaDB Cache", StringComparison.Ordinal))
+            {
+                string xdgCache = GetEnvValue("XDG_CACHE_HOME", overrides);
+                AddResolvedEnvPath(results, xdgCache, @"chroma\onnx_models", profileFullPath);
+            }
+            else if (string.Equals(appName, "LiteLLM Cache", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("LITELLM_CACHE_DIR", overrides), null, profileFullPath);
+                string xdgCache = GetEnvValue("XDG_CACHE_HOME", overrides);
+                AddResolvedEnvPath(results, xdgCache, "litellm", profileFullPath);
             }
             return results;
         }

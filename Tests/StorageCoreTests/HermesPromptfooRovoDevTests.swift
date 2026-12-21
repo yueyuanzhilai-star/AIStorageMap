@@ -156,7 +156,7 @@ final class HermesPromptfooRovoDevTests: XCTestCase {
         XCTAssertNil(resolver.promptfooCachePathURL())
         XCTAssertNil(resolver.promptfooConfigCacheURL())
 
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 139)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 142)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("hermes-agent"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("promptfoo"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("rovo-dev"))
