@@ -726,6 +726,36 @@ try {
     $rFastAI = $r43Report.Apps | Where-Object Name -eq 'fastai Data & Models'
     Assert-Equal $rFastAI.Bytes 3072 'fastai Data & Models should scope strictly to archive, data, and models while excluding config.yml.'
 
+    # Round 44: TensorFlow Datasets ($TFDS_DATA_DIR), ONNX Hub / PyG ($ONNX_HOME\hub, $PYG_HOME) & ClearML Cache ($CLEARML_CACHE_DIR)
+    $r44Profile = Join-Path $fixture 'tfds-onnx-clearml-profile'
+    $tfdsCustom = Join-Path $fixture 'custom-tfds'
+    $onnxCustom = Join-Path $fixture 'custom-onnx-home'
+    $pygCustom = Join-Path $fixture 'custom-pyg-home'
+    $clearmlCustom = Join-Path $fixture 'custom-clearml-cache'
+    Add-FixtureFile (Join-Path $r44Profile 'tensorflow_datasets\mnist\train.tfrecord') 1024
+    Add-FixtureFile (Join-Path $tfdsCustom 'cifar10\train.tfrecord') 1024
+    Add-FixtureFile (Join-Path $r44Profile '.cache\onnx\hub\resnet.onnx') 1024
+    Add-FixtureFile (Join-Path $r44Profile '.cache\pyg\cora\data.pt') 512
+    Add-FixtureFile (Join-Path $onnxCustom 'hub\bert.onnx') 1024
+    Add-FixtureFile (Join-Path $onnxCustom 'ignored.txt') 9999
+    Add-FixtureFile (Join-Path $pygCustom 'ogbn\graph.pt') 512
+    Add-FixtureFile (Join-Path $r44Profile '.clearml\cache\d1.zip') 1024
+    Add-FixtureFile (Join-Path $r44Profile 'clearml.conf') 9999
+    Add-FixtureFile (Join-Path $clearmlCustom 'model.bin') 1024
+    $r44Env = [Collections.Generic.Dictionary[string, string]]::new()
+    $r44Env['TFDS_DATA_DIR'] = $tfdsCustom
+    $r44Env['ONNX_HOME'] = $onnxCustom
+    $r44Env['PYG_HOME'] = $pygCustom
+    $r44Env['CLEARML_CACHE_DIR'] = $clearmlCustom
+    $r44Report = [StorageMap.Windows.Scanner]::Scan($r44Profile, $cancellation, $r44Env)
+    Assert-Equal $r44Report.Apps.Count 3 'TensorFlow Datasets, ONNX Hub / PyG, and ClearML Cache should be discovered on Windows.'
+    $rTfds = $r44Report.Apps | Where-Object Name -eq 'TensorFlow Datasets'
+    Assert-Equal $rTfds.Bytes 2048 'TensorFlow Datasets should combine tensorflow_datasets with TFDS_DATA_DIR.'
+    $rOnnx = $r44Report.Apps | Where-Object Name -eq 'ONNX Hub / PyG'
+    Assert-Equal $rOnnx.Bytes 3072 'ONNX Hub / PyG should combine default caches with ONNX_HOME\hub and PYG_HOME while excluding ONNX_HOME root files.'
+    $rClearML = $r44Report.Apps | Where-Object Name -eq 'ClearML Cache'
+    Assert-Equal $rClearML.Bytes 2048 'ClearML Cache should combine .clearml\cache with CLEARML_CACHE_DIR while excluding clearml.conf.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

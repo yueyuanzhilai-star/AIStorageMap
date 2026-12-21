@@ -121,7 +121,10 @@ public struct AppDiscovery: Sendable {
             sklearnData(under: home, env: env),
             fiftyOneZoo(under: home, env: env),
             argosTranslate(under: home, env: env),
-            fastAICache(under: home, env: env)
+            fastAICache(under: home, env: env),
+            tfdsData(under: home, env: env),
+            onnxPygCache(under: home, env: env),
+            clearMLCache(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -200,6 +203,9 @@ public struct AppDiscovery: Sendable {
         case "fiftyone-zoo": return "FiftyOne Zoo"
         case "argos-translate": return "Argos Translate"
         case "fastai-cache": return "fastai Data & Models"
+        case "tfds-data": return "TensorFlow Datasets"
+        case "onnx-pyg-cache": return "ONNX Hub / PyG"
+        case "clearml-cache": return "ClearML Cache"
         default: return appID
         }
     }
@@ -1287,6 +1293,50 @@ public struct AppDiscovery: Sendable {
             extra.append(ScanRoot(url: modelsDir, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
         }
         return localData(id: "fastai-cache", name: "fastai Data & Models", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func tfdsData(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // TensorFlow Datasets local cache (~/tensorflow_datasets, $TFDS_DATA_DIR).
+        let locations = [
+            Location("tensorflow_datasets", .models, .localModels)
+        ]
+        var extra: [ScanRoot] = []
+        if let dataDir = env.tfdsDataURL() {
+            extra.append(ScanRoot(url: dataDir, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "tfds-data", name: "TensorFlow Datasets", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func onnxPygCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // ONNX Model Hub (~/.cache/onnx/hub, $ONNX_HOME/hub) and PyTorch Geometric (~/.cache/pyg, $PYG_HOME).
+        let locations = [
+            Location(".cache/onnx/hub", .models, .localModels),
+            Location(".cache/pyg", .models, .localModels)
+        ]
+        var extra: [ScanRoot] = []
+        if let onnxHub = env.onnxHubURL() {
+            extra.append(ScanRoot(url: onnxHub, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let pygHome = env.pygHomeURL() {
+            extra.append(ScanRoot(url: pygHome, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "onnx-pyg-cache", name: "ONNX Hub / PyG", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func clearMLCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // ClearML local downloaded dataset/artifact cache (~/.clearml/cache, $CLEARML_CACHE_DIR).
+        // Strictly excludes ~/clearml.conf which holds API credentials.
+        let locations = [
+            Location(".clearml/cache", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        if let cacheDir = env.clearMLCacheURL() {
+            extra.append(ScanRoot(url: cacheDir, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "clearml-cache", name: "ClearML Cache", markers: locations,
                          locations: locations, extraRoots: extra, under: home)
     }
 

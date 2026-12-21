@@ -189,6 +189,12 @@ enum StorageTheme {
             adaptive(0x0284C7, 0x38BDF8)
         case "fastai-cache":
             adaptive(0x059669, 0x34D399)
+        case "tfds-data":
+            adaptive(0xEA580C, 0xFB923C)
+        case "onnx-pyg-cache":
+            adaptive(0x2563EB, 0x60A5FA)
+        case "clearml-cache":
+            adaptive(0x7C3AED, 0xA78BFA)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

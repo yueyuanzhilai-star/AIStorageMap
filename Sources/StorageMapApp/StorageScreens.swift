@@ -2151,6 +2151,9 @@ struct AppStorageGlyph: View {
         case "fiftyone-zoo": "photo.stack.fill"
         case "argos-translate": "character.book.closed.fill"
         case "fastai-cache": "hare.fill"
+        case "tfds-data": "cylinder.split.1x2.fill"
+        case "onnx-pyg-cache": "point.3.connected.trianglepath.dotted"
+        case "clearml-cache": "tray.full.fill"
         default: "app"
         }
     }

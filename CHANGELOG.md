@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.75.0 (Build 78)
+
+- **70+ Windows Tools & 70 Official Env Overrides Dual Milestone — TensorFlow Datasets (`$TFDS_DATA_DIR`), ONNX Hub / PyTorch Geometric (`$ONNX_HOME` / `$PYG_HOME`) & ClearML (`$CLEARML_CACHE_DIR`) Coverage (macOS 84 → 87 Tools, Windows 69 → 72 Tools, 66 → 70 Official Env Overrides)**: Benchmarked official `tensorflow/datasets`, `onnx/onnx` Model Hub, `pyg-team/pytorch_geometric`, and `allegroai/clearml` local cache layouts across macOS and Windows with 100% read-only symlink-safe traversal and strict credential isolation (`freedBytes: 0`):
+  - **TensorFlow Datasets (`tfds-data`, macOS + Windows)**: Tracks `~/tensorflow_datasets` plus `TFDS_DATA_DIR` override with strict `lstat` `S_IFDIR` symlink rejection.
+  - **ONNX Hub / PyG (`onnx-pyg-cache`, macOS + Windows)**: Tracks `~/.cache/onnx/hub` and `~/.cache/pyg` plus `ONNX_HOME` (strictly scoped to `hub` with base-directory symlink rejection) and `PYG_HOME`.
+  - **ClearML Cache (`clearml-cache`, macOS + Windows)**: Tracks `~/.clearml/cache` plus `CLEARML_CACHE_DIR` override while strictly excluding `~/clearml.conf` (API credentials).
+- **Verification**: Expanded isolated Swift unit test suite to **410 tests** (+4 in `Tests/StorageCoreTests/TfdsOnnxClearMlTests.swift`), updated `StorageHistory.supportedIDs` assertions to **87**, and added Windows fixture assertions for all 3 new rules and 4 env overrides.
+
 ## 0.74.0 (Build 77)
 
 - **FiftyOne Zoo (`$FIFTYONE_MODEL_ZOO_DIR` / `$FIFTYONE_DATASET_ZOO_DIR`), Argos Translate (`$ARGOS_PACKAGES_DIR` / `$XDG_DATA_HOME/argos-translate/packages` / `$XDG_CACHE_HOME/argos-translate/downloads`) & fastai (`$FASTAI_HOME`) Coverage (macOS 81 → 84 Tools, Windows 66 → 69 Tools, 62 → 66 Official Env Overrides)**: Benchmarked official Voxel51 FiftyOne Model/Dataset Zoo configuration, `argosopentech/argos-translate` offline NMT package/download paths, and `fastai` pretrained model/dataset cache layouts across macOS and Windows with 100% read-only symlink-safe traversal and strict config/credential isolation (`freedBytes: 0`):

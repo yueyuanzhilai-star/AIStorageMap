@@ -468,6 +468,19 @@ namespace StorageMap.Windows
                 @".fastai\archive",
                 @".fastai\data",
                 @".fastai\models"
+            }, new string[0], new string[0]),
+            // TensorFlow Datasets local cache ($TFDS_DATA_DIR).
+            new Rule("TensorFlow Datasets", new[] {
+                "tensorflow_datasets"
+            }, new string[0], new string[0]),
+            // ONNX Model Hub ($ONNX_HOME\hub) & PyTorch Geometric ($PYG_HOME) caches.
+            new Rule("ONNX Hub / PyG", new[] {
+                @".cache\onnx\hub",
+                @".cache\pyg"
+            }, new string[0], new string[0]),
+            // ClearML local downloaded artifact/dataset cache ($CLEARML_CACHE_DIR; excludes clearml.conf).
+            new Rule("ClearML Cache", new[] {
+                @".clearml\cache"
             }, new string[0], new string[0])
         };
 
@@ -836,6 +849,19 @@ namespace StorageMap.Windows
                 AddResolvedEnvPath(results, GetEnvValue("FASTAI_HOME", overrides), "archive", profileFullPath);
                 AddResolvedEnvPath(results, GetEnvValue("FASTAI_HOME", overrides), "data", profileFullPath);
                 AddResolvedEnvPath(results, GetEnvValue("FASTAI_HOME", overrides), "models", profileFullPath);
+            }
+            else if (string.Equals(appName, "TensorFlow Datasets", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("TFDS_DATA_DIR", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "ONNX Hub / PyG", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("ONNX_HOME", overrides), "hub", profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("PYG_HOME", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "ClearML Cache", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("CLEARML_CACHE_DIR", overrides), null, profileFullPath);
             }
             return results;
         }
