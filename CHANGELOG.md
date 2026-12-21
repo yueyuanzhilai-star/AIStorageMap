@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.73.0 (Build 76)
+
+- **80+ macOS Tools, 60+ Official Env Overrides & 400+ Unit Tests Triple Milestone — LlamaIndex (`$LLAMA_INDEX_CACHE_DIR` / `$XDG_CACHE_HOME/llama_index`), Crawl4AI (`$CRAWL4_AI_BASE_DIRECTORY`) & scikit-learn Datasets (`$SCIKIT_LEARN_DATA`) Coverage (macOS 78 → 81 Tools, Windows 63 → 66 Tools, 59 → 62 Official Env Overrides)**: Benchmarked official `run-llama/llama_index` embedding/model cache paths, `unclecode/crawl4ai` local crawler cache & model directories, and `scikit-learn` `get_data_home()` dataset caches across macOS and Windows with 100% read-only symlink-safe traversal (`freedBytes: 0`):
+  - **LlamaIndex Cache (`llamaindex-cache`, macOS + Windows)**: Tracks `~/.cache/llama_index` and `~/Library/Caches/llama_index` (`%LOCALAPPDATA%\llama_index` on Windows) plus `LLAMA_INDEX_CACHE_DIR` and `XDG_CACHE_HOME/llama_index` overrides with strict `lstat` `S_IFDIR` symlink rejection.
+  - **Crawl4AI Cache (`crawl4ai-cache`, macOS + Windows)**: Tracks `~/.crawl4ai/cache` and `~/.crawl4ai/models` plus `CRAWL4_AI_BASE_DIRECTORY` (strictly scoped to `.crawl4ai/cache` and `.crawl4ai/models` with base-directory symlink rejection so root configs/databases remain isolated).
+  - **scikit-learn Data (`sklearn-data`, macOS + Windows)**: Tracks `~/scikit_learn_data` plus `SCIKIT_LEARN_DATA` override with strict symlink rejection.
+- **Verification**: Crossed **402 isolated Swift unit tests** (+4 in `Tests/StorageCoreTests/LlamaIndexCrawl4AiSklearnTests.swift`), updated `StorageHistory.supportedIDs` assertions to **81**, and added Windows fixture assertions for all 3 new rules and 3 env overrides (+1 XDG override).
+
 ## 0.72.0 (Build 75)
 
 - **SGLang (`$SGLANG_DG_CACHE_DIR` / `$XDG_CACHE_HOME/sglang`), DSPy (`$DSPY_CACHEDIR`) & Detectron2 / fvcore (`$FVCORE_CACHE`) Coverage (macOS 75 → 78 Tools, Windows 60 → 63 Tools, 56 → 59 Official Env Overrides)**: Benchmarked official `sgl-project/sglang` unified JIT/DeepGEMM cache layout, `stanfordnlp/dspy` local diskcache directory, and Meta `facebookresearch/detectron2` & `iopath`/`fvcore` model weight cache paths across macOS and Windows with 100% read-only symlink-safe traversal (`freedBytes: 0`):

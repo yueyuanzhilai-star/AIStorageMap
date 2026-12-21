@@ -439,6 +439,20 @@ namespace StorageMap.Windows
             new Rule("Detectron2 / fvcore Cache", new[] {
                 @".torch\iopath_cache",
                 @".torch\fvcore_cache"
+            }, new string[0], new string[0]),
+            // LlamaIndex local embedding & model cache ($LLAMA_INDEX_CACHE_DIR, $XDG_CACHE_HOME\llama_index).
+            new Rule("LlamaIndex Cache", new[] {
+                @".cache\llama_index",
+                @"AppData\Local\llama_index"
+            }, new string[0], new string[0]),
+            // Crawl4AI local crawler cache & models ($CRAWL4_AI_BASE_DIRECTORY scoped to .crawl4ai\cache and .crawl4ai\models).
+            new Rule("Crawl4AI Cache", new[] {
+                @".crawl4ai\cache",
+                @".crawl4ai\models"
+            }, new string[0], new string[0]),
+            // scikit-learn local dataset cache ($SCIKIT_LEARN_DATA).
+            new Rule("scikit-learn Data", new[] {
+                "scikit_learn_data"
             }, new string[0], new string[0])
         };
 
@@ -776,6 +790,20 @@ namespace StorageMap.Windows
             else if (string.Equals(appName, "Detectron2 / fvcore Cache", StringComparison.Ordinal))
             {
                 AddResolvedEnvPath(results, GetEnvValue("FVCORE_CACHE", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "LlamaIndex Cache", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("LLAMA_INDEX_CACHE_DIR", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("XDG_CACHE_HOME", overrides), "llama_index", profileFullPath);
+            }
+            else if (string.Equals(appName, "Crawl4AI Cache", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("CRAWL4_AI_BASE_DIRECTORY", overrides), @".crawl4ai\cache", profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("CRAWL4_AI_BASE_DIRECTORY", overrides), @".crawl4ai\models", profileFullPath);
+            }
+            else if (string.Equals(appName, "scikit-learn Data", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("SCIKIT_LEARN_DATA", overrides), null, profileFullPath);
             }
             return results;
         }

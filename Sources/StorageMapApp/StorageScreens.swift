@@ -2145,6 +2145,9 @@ struct AppStorageGlyph: View {
         case "sglang-cache": "bolt.horizontal.circle.fill"
         case "dspy-cache": "sparkles.rectangle.stack"
         case "fvcore-detectron2": "viewfinder.rectangular"
+        case "llamaindex-cache": "books.vertical.fill"
+        case "crawl4ai-cache": "globe.americas.fill"
+        case "sklearn-data": "chart.bar.doc.horizontal.fill"
         default: "app"
         }
     }

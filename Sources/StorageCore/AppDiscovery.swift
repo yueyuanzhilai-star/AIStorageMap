@@ -115,7 +115,10 @@ public struct AppDiscovery: Sendable {
             cudaTorchExtensionsCache(under: home, env: env),
             sglangCache(under: home, env: env),
             dspyCache(under: home, env: env),
-            fvcoreDetectron2Cache(under: home, env: env)
+            fvcoreDetectron2Cache(under: home, env: env),
+            llamaIndexCache(under: home, env: env),
+            crawl4AICache(under: home, env: env),
+            sklearnData(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -188,6 +191,9 @@ public struct AppDiscovery: Sendable {
         case "sglang-cache": return "SGLang Cache"
         case "dspy-cache": return "DSPy Cache"
         case "fvcore-detectron2": return "Detectron2 / fvcore Cache"
+        case "llamaindex-cache": return "LlamaIndex Cache"
+        case "crawl4ai-cache": return "Crawl4AI Cache"
+        case "sklearn-data": return "scikit-learn Data"
         default: return appID
         }
     }
@@ -1166,6 +1172,54 @@ public struct AppDiscovery: Sendable {
             extra.append(ScanRoot(url: fvcore, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
         }
         return localData(id: "fvcore-detectron2", name: "Detectron2 / fvcore Cache", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func llamaIndexCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // LlamaIndex local embedding & model cache (~/.cache/llama_index, ~/Library/Caches/llama_index, $LLAMA_INDEX_CACHE_DIR, $XDG_CACHE_HOME/llama_index).
+        let locations = [
+            Location(".cache/llama_index", .cache, .componentCache),
+            Location("Library/Caches/llama_index", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        if let custom = env.llamaIndexCacheURL() {
+            extra.append(ScanRoot(url: custom, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let xdg = env.llamaIndexXdgCacheURL() {
+            extra.append(ScanRoot(url: xdg, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "llamaindex-cache", name: "LlamaIndex Cache", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func crawl4AICache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Crawl4AI local crawler cache & model weights (~/.crawl4ai/cache, ~/.crawl4ai/models, $CRAWL4_AI_BASE_DIRECTORY).
+        // Strictly scoped to cache/ and models/ subdirectories so root config/databases are never scanned.
+        let locations = [
+            Location(".crawl4ai/cache", .cache, .componentCache),
+            Location(".crawl4ai/models", .models, .localModels)
+        ]
+        var extra: [ScanRoot] = []
+        if let cacheDir = env.crawl4AICacheURL() {
+            extra.append(ScanRoot(url: cacheDir, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let modelsDir = env.crawl4AIModelsURL() {
+            extra.append(ScanRoot(url: modelsDir, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "crawl4ai-cache", name: "Crawl4AI Cache", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func sklearnData(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // scikit-learn local dataset cache (~/scikit_learn_data, $SCIKIT_LEARN_DATA).
+        let locations = [
+            Location("scikit_learn_data", .models, .localModels)
+        ]
+        var extra: [ScanRoot] = []
+        if let dataHome = env.scikitLearnDataURL() {
+            extra.append(ScanRoot(url: dataHome, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "sklearn-data", name: "scikit-learn Data", markers: locations,
                          locations: locations, extraRoots: extra, under: home)
     }
 

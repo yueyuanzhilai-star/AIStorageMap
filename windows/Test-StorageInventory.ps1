@@ -652,6 +652,38 @@ try {
     $rFvcore = $r41Report.Apps | Where-Object Name -eq 'Detectron2 / fvcore Cache'
     Assert-Equal $rFvcore.Bytes 2048 'Detectron2 / fvcore Cache should combine .torch\iopath_cache, .torch\fvcore_cache, and FVCORE_CACHE.'
 
+    # Round 42: LlamaIndex Cache ($LLAMA_INDEX_CACHE_DIR, $XDG_CACHE_HOME\llama_index), Crawl4AI Cache ($CRAWL4_AI_BASE_DIRECTORY scoped to .crawl4ai\cache & .crawl4ai\models) & scikit-learn Data ($SCIKIT_LEARN_DATA)
+    $r42Profile = Join-Path $fixture 'llamaindex-crawl4ai-sklearn-profile'
+    $liCustom = Join-Path $fixture 'custom-llamaindex'
+    $xdgLiCustom = Join-Path $fixture 'custom-xdg-llamaindex'
+    $crawlCustom = Join-Path $fixture 'custom-crawl4ai-base'
+    $sklearnCustom = Join-Path $fixture 'custom-sklearn-data'
+    Add-FixtureFile (Join-Path $r42Profile '.cache\llama_index\embed.bin') 1024
+    Add-FixtureFile (Join-Path $r42Profile 'AppData\Local\llama_index\tiktoken.cache') 512
+    Add-FixtureFile (Join-Path $liCustom 'qwen_embed.bin') 512
+    Add-FixtureFile (Join-Path $xdgLiCustom 'llama_index\rerank.bin') 1024
+    Add-FixtureFile (Join-Path $r42Profile '.crawl4ai\cache\page.html') 512
+    Add-FixtureFile (Join-Path $r42Profile '.crawl4ai\models\bm25.bin') 512
+    Add-FixtureFile (Join-Path $r42Profile '.crawl4ai\crawl4ai.db') 9999
+    Add-FixtureFile (Join-Path $crawlCustom '.crawl4ai\cache\remote.html') 512
+    Add-FixtureFile (Join-Path $crawlCustom '.crawl4ai\models\clf.onnx') 512
+    Add-FixtureFile (Join-Path $crawlCustom '.crawl4ai\config.yml') 9999
+    Add-FixtureFile (Join-Path $r42Profile 'scikit_learn_data\mnist.gz') 1024
+    Add-FixtureFile (Join-Path $sklearnCustom '20news.pkz') 1024
+    $r42Env = [Collections.Generic.Dictionary[string, string]]::new()
+    $r42Env['LLAMA_INDEX_CACHE_DIR'] = $liCustom
+    $r42Env['XDG_CACHE_HOME'] = $xdgLiCustom
+    $r42Env['CRAWL4_AI_BASE_DIRECTORY'] = $crawlCustom
+    $r42Env['SCIKIT_LEARN_DATA'] = $sklearnCustom
+    $r42Report = [StorageMap.Windows.Scanner]::Scan($r42Profile, $cancellation, $r42Env)
+    Assert-Equal $r42Report.Apps.Count 3 'LlamaIndex Cache, Crawl4AI Cache, and scikit-learn Data should be discovered on Windows.'
+    $rLI = $r42Report.Apps | Where-Object Name -eq 'LlamaIndex Cache'
+    Assert-Equal $rLI.Bytes 3072 'LlamaIndex Cache should combine default directories with LLAMA_INDEX_CACHE_DIR and XDG_CACHE_HOME\llama_index.'
+    $rCrawl = $r42Report.Apps | Where-Object Name -eq 'Crawl4AI Cache'
+    Assert-Equal $rCrawl.Bytes 2048 'Crawl4AI Cache should scope strictly to .crawl4ai\cache and .crawl4ai\models while excluding root databases and configs.'
+    $rSklearn = $r42Report.Apps | Where-Object Name -eq 'scikit-learn Data'
+    Assert-Equal $rSklearn.Bytes 2048 'scikit-learn Data should combine scikit_learn_data with SCIKIT_LEARN_DATA.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

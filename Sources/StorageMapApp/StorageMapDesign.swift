@@ -177,6 +177,12 @@ enum StorageTheme {
             adaptive(0x2563EB, 0x60A5FA)
         case "fvcore-detectron2":
             adaptive(0x4F46E5, 0x818CF8)
+        case "llamaindex-cache":
+            adaptive(0x9333EA, 0xC084FC)
+        case "crawl4ai-cache":
+            adaptive(0x0D9488, 0x2DD4BF)
+        case "sklearn-data":
+            adaptive(0xD97706, 0xFBBF24)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }
