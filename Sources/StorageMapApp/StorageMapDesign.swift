@@ -305,6 +305,12 @@ enum StorageTheme {
             adaptive(0xE11D48, 0xFB7185)
         case "litellm-cache":
             adaptive(0x0284C7, 0x38BDF8)
+        case "composio":
+            adaptive(0x9333EA, 0xC084FC)
+        case "dvc-cache":
+            adaptive(0x0F766E, 0x2DD4BF)
+        case "mlflow":
+            adaptive(0x2563EB, 0x60A5FA)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

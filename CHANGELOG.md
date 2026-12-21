@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.94.0 (Build 97)
+
+- **Composio (`$COMPOSIO_CACHE_DIR`), DVC Cache (`$DVC_SITE_CACHE_DIR`) & MLflow (`$MLFLOW_ARTIFACT_ROOT`) Coverage (macOS 142 → 145 Tools, Windows 126 → 129 Tools, 116 → 119 Official Env Overrides, 482 → 486 Tests)**: Benchmarked `ComposioHQ/composio` MCP plugin/cache layouts, `iterative/dvc` ML dataset/model site caches, and `mlflow/mlflow` local cache & artifact stores across macOS and Windows with 100% read-only symlink-safe traversal (`freedBytes: 0`):
+  - **Composio (`composio`, macOS + Windows)**: Tracks `~/.composio/{cache,logs,plugins}` plus official `COMPOSIO_CACHE_DIR` override (base-dir symlink-rejected), strictly excluding `~/.composio/user_data.json` (API keys & OAuth tokens), `auth.json`, and `.env`.
+  - **DVC Cache (`dvc-cache`, macOS + Windows)**: Tracks `Library/Caches/dvc` (`AppData\Local\iterative\dvc\Cache` on Windows), `~/.cache/dvc`, plus official `DVC_SITE_CACHE_DIR` and `$XDG_CACHE_HOME/dvc` overrides, strictly excluding `~/.config/dvc/config` and `config.local` cloud credentials.
+  - **MLflow (`mlflow`, macOS + Windows)**: Tracks `~/.cache/mlflow`, `Library/Caches/mlflow` (`AppData\Local\mlflow\cache` on Windows), plus official `MLFLOW_ARTIFACT_ROOT` and `$XDG_CACHE_HOME/mlflow` overrides, strictly excluding `~/.mlflow/credentials`, `mlflow.db`, and `.env`.
+- **Verification**: Expanded `StorageHistory.supportedIDs` and `SnapshotDiffTests` `expected` set in lockstep to all **145** built-in macOS rules, reached **129** native Windows inventory rules, added 4 isolated Swift unit tests (`ComposioDvcMlflowTests`, **486** total), and added Round 63 Windows fixture assertions.
+
 ## 0.93.0 (Build 96)
 
 - **140+ macOS Tools Milestone — DeepSeek Harness (`$DSH_HOME`), ChromaDB ONNX Cache (`$XDG_CACHE_HOME/chroma/onnx_models`) & LiteLLM Cache (`$LITELLM_CACHE_DIR`) Coverage (macOS 139 → 142 Tools, Windows 123 → 126 Tools, 114 → 116 Official Env Overrides, 478 → 482 Tests)**: Benchmarked `deepseek-ai/deepseek-harness` (`dsh`) session/log layouts, `chroma-core/chroma` local ONNX embedding caches, and `BerriAI/litellm` diskcache directories across macOS and Windows with 100% read-only symlink-safe traversal (`freedBytes: 0`):

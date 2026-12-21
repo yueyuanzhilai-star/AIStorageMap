@@ -2209,6 +2209,9 @@ struct AppStorageGlyph: View {
         case "deepseek-harness": "sparkles.rectangle.stack.fill"
         case "chromadb-cache": "cube.transparent.fill"
         case "litellm-cache": "arrow.triangle.branch"
+        case "composio": "puzzlepiece.extension.fill"
+        case "dvc-cache": "externaldrive.badge.timemachine"
+        case "mlflow": "chart.xyaxis.line"
         default: "app"
         }
     }

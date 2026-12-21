@@ -179,7 +179,10 @@ public struct AppDiscovery: Sendable {
             shellGPT(under: home, env: env),
             deepseekHarness(under: home, env: env),
             chromadbCache(under: home, env: env),
-            litellmCache(under: home, env: env)
+            litellmCache(under: home, env: env),
+            composio(under: home, env: env),
+            dvcCache(under: home, env: env),
+            mlflow(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -316,6 +319,9 @@ public struct AppDiscovery: Sendable {
         case "deepseek-harness": return "DeepSeek Harness"
         case "chromadb-cache": return "ChromaDB Cache"
         case "litellm-cache": return "LiteLLM Cache"
+        case "composio": return "Composio"
+        case "dvc-cache": return "DVC Cache"
+        case "mlflow": return "MLflow"
         default: return appID
         }
     }
@@ -2502,6 +2508,58 @@ public struct AppDiscovery: Sendable {
             extra.append(ScanRoot(url: url, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
         }
         return localData(id: "litellm-cache", name: "LiteLLM Cache", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func composio(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Composio (ComposioHQ/composio) MCP runtime caches, logs, and plugin directories (~/.composio/{cache,logs,plugins} and $COMPOSIO_CACHE_DIR).
+        // Strictly excludes ~/.composio/user_data.json (API key & OAuth tokens), auth.json, and .env.
+        let locations = [
+            Location(".composio/cache", .cache, .componentCache),
+            Location(".composio/logs", .logs, .diagnosticLog),
+            Location(".composio/plugins", .appData, .appState)
+        ]
+        var extra: [ScanRoot] = []
+        if let url = env.composioCacheDirURL() {
+            extra.append(ScanRoot(url: url, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "composio", name: "Composio", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func dvcCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // DVC (iterative/dvc) ML dataset/model cache (Library/Caches/dvc, ~/.cache/dvc, $DVC_SITE_CACHE_DIR, $XDG_CACHE_HOME/dvc).
+        // Strictly excludes ~/.config/dvc/config and config.local (cloud storage credentials).
+        let locations = [
+            Location("Library/Caches/dvc", .cache, .componentCache),
+            Location(".cache/dvc", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        if let url = env.dvcSiteCacheDirURL() {
+            extra.append(ScanRoot(url: url, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let url = env.dvcXdgCacheURL() {
+            extra.append(ScanRoot(url: url, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "dvc-cache", name: "DVC Cache", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func mlflow(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // MLflow (mlflow/mlflow) local cache and artifact stores (~/.cache/mlflow, Library/Caches/mlflow, $MLFLOW_ARTIFACT_ROOT, $XDG_CACHE_HOME/mlflow).
+        // Strictly excludes ~/.mlflow/credentials, mlflow.db, and .env.
+        let locations = [
+            Location(".cache/mlflow", .cache, .componentCache),
+            Location("Library/Caches/mlflow", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        if let url = env.mlflowArtifactRootURL() {
+            extra.append(ScanRoot(url: url, category: .appData, role: .appState, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let url = env.mlflowXdgCacheURL() {
+            extra.append(ScanRoot(url: url, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "mlflow", name: "MLflow", markers: locations,
                          locations: locations, extraRoots: extra, under: home)
     }
 

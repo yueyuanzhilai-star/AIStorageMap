@@ -147,7 +147,7 @@ final class PoetryTtsBentoMlTests: XCTestCase {
         XCTAssertNil(resolver.bentoMLModelsURL())
         XCTAssertNil(resolver.bentoMLBentosURL())
 
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 142)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 145)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("poetry-cache"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("tts-models"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("bentoml-store"))

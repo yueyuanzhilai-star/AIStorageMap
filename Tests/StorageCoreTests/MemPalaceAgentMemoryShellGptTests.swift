@@ -113,7 +113,7 @@ final class MemPalaceAgentMemoryShellGptTests: XCTestCase {
         XCTAssertFalse(paths.contains(where: { $0.contains(".sgptrc") }), "Unexpected Shell-GPT .sgptrc secret path")
     }
 
-    func testRound61SymlinkOverridesRejectedAndHistorySupports142Tools() throws {
+    func testRound61SymlinkOverridesRejectedAndHistorySupports145Tools() throws {
         let root = try makeRealTempDir(prefix: "r61-symlink-test")
         defer { try? FileManager.default.removeItem(at: root) }
         let home = root.appendingPathComponent("home", isDirectory: true)
@@ -141,7 +141,7 @@ final class MemPalaceAgentMemoryShellGptTests: XCTestCase {
         XCTAssertNil(resolver.shellGptChatCachePathURL())
         XCTAssertNil(resolver.shellGptCachePathURL())
 
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 142)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 145)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("mempalace"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("agentmemory"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("shell-gpt"))

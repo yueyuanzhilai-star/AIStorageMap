@@ -132,7 +132,7 @@ final class DoclingRembgCudaTests: XCTestCase {
     }
 
     func testStorageHistorySupportsAll75BuiltInTools() {
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 142)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 145)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("docling-models"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("rembg-deepface-models"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("cuda-torch-extensions"))

@@ -168,7 +168,7 @@ final class TabbyCupyFlairTests: XCTestCase {
         XCTAssertNil(resolver.flairCacheURL())
         XCTAssertNil(resolver.allenNLPCacheURL())
 
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 142)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 145)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("tabby-ml"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("cupy-numba-cache"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("flair-allennlp"))

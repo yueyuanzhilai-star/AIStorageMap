@@ -1442,6 +1442,44 @@ try {
     $rLitellm = $r62Report.Apps | Where-Object Name -eq 'LiteLLM Cache'
     Assert-Equal $rLitellm.Bytes 2048 'LiteLLM Cache should measure .litellm_cache, LITELLM_CACHE_DIR, and XDG_CACHE_HOME while excluding config.yaml.'
 
+    # Round 63: Composio, DVC Cache, MLflow
+    $r63Profile = Join-Path $fixture 'r63-profile'
+    $r63ComposioCache = Join-Path $fixture 'r63-composio-cache'
+    $r63DvcSiteCache = Join-Path $fixture 'r63-dvc-site-cache'
+    $r63MlflowArtifacts = Join-Path $fixture 'r63-mlflow-artifacts'
+    $r63XdgCache = Join-Path $fixture 'r63-xdg-cache'
+
+    Add-FixtureFile (Join-Path $r63Profile '.composio\cache\c1.bin') 512
+    Add-FixtureFile (Join-Path $r63Profile '.composio\plugins\p1.js') 512
+    Add-FixtureFile (Join-Path $r63Profile '.composio\user_data.json') 9999
+    Add-FixtureFile (Join-Path $r63ComposioCache 'c2.bin') 1024
+
+    Add-FixtureFile (Join-Path $r63Profile 'AppData\Local\iterative\dvc\Cache\obj1.bin') 512
+    Add-FixtureFile (Join-Path $r63Profile '.config\dvc\config.local') 9999
+    Add-FixtureFile (Join-Path $r63DvcSiteCache 'obj2.bin') 1024
+    Add-FixtureFile (Join-Path $r63XdgCache 'dvc\obj3.bin') 512
+
+    Add-FixtureFile (Join-Path $r63Profile '.cache\mlflow\m1.bin') 512
+    Add-FixtureFile (Join-Path $r63Profile '.mlflow\credentials') 9999
+    Add-FixtureFile (Join-Path $r63MlflowArtifacts 'model.pkl') 1024
+    Add-FixtureFile (Join-Path $r63XdgCache 'mlflow\m2.bin') 512
+
+    $r63Env = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+    $r63Env['COMPOSIO_CACHE_DIR'] = $r63ComposioCache
+    $r63Env['DVC_SITE_CACHE_DIR'] = $r63DvcSiteCache
+    $r63Env['MLFLOW_ARTIFACT_ROOT'] = $r63MlflowArtifacts
+    $r63Env['XDG_CACHE_HOME'] = $r63XdgCache
+    $r63Report = [StorageMap.Windows.Scanner]::Scan($r63Profile, $cancellation, $r63Env)
+
+    $rComposio = $r63Report.Apps | Where-Object Name -eq 'Composio'
+    Assert-Equal $rComposio.Bytes 2048 'Composio should measure cache, plugins, and COMPOSIO_CACHE_DIR while excluding user_data.json.'
+
+    $rDvc = $r63Report.Apps | Where-Object Name -eq 'DVC Cache'
+    Assert-Equal $rDvc.Bytes 2048 'DVC Cache should measure Cache, DVC_SITE_CACHE_DIR, and XDG_CACHE_HOME/dvc while excluding config.local.'
+
+    $rMlflow = $r63Report.Apps | Where-Object Name -eq 'MLflow'
+    Assert-Equal $rMlflow.Bytes 2048 'MLflow should measure cache, MLFLOW_ARTIFACT_ROOT, and XDG_CACHE_HOME/mlflow while excluding credentials.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

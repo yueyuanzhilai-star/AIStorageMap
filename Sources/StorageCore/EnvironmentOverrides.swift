@@ -677,6 +677,26 @@ public struct EnvironmentPathResolver: Sendable {
         resolveExistingDirectory(environment["XDG_CACHE_HOME"], subdirectory: "litellm")
     }
 
+    public func composioCacheDirURL() -> URL? {
+        resolveExistingDirectory(environment["COMPOSIO_CACHE_DIR"])
+    }
+
+    public func dvcSiteCacheDirURL() -> URL? {
+        resolveExistingDirectory(environment["DVC_SITE_CACHE_DIR"])
+    }
+
+    public func dvcXdgCacheURL() -> URL? {
+        resolveExistingDirectory(environment["XDG_CACHE_HOME"], subdirectory: "dvc")
+    }
+
+    public func mlflowArtifactRootURL() -> URL? {
+        resolveExistingDirectory(environment["MLFLOW_ARTIFACT_ROOT"])
+    }
+
+    public func mlflowXdgCacheURL() -> URL? {
+        resolveExistingDirectory(environment["XDG_CACHE_HOME"], subdirectory: "mlflow")
+    }
+
     public func resolveExistingDirectory(_ rawValue: String?, subdirectory: String? = nil) -> URL? {
         guard let rawValue else { return nil }
         let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)

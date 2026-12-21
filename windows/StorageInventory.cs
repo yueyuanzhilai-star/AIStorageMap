@@ -830,6 +830,22 @@ namespace StorageMap.Windows
                 @".cache\litellm",
                 @".litellm_cache",
                 @"AppData\Local\litellm\cache"
+            }, new string[0], new string[0]),
+            // Composio MCP caches, logs, and plugins; strictly excludes user_data.json (API keys/OAuth) and .env.
+            new Rule("Composio", new[] {
+                @".composio\cache",
+                @".composio\logs",
+                @".composio\plugins"
+            }, new string[0], new string[0]),
+            // DVC ML dataset/model cache; strictly excludes config and config.local cloud credentials.
+            new Rule("DVC Cache", new[] {
+                @"AppData\Local\iterative\dvc\Cache",
+                @".cache\dvc"
+            }, new string[0], new string[0]),
+            // MLflow local cache and artifact stores; strictly excludes .mlflow\credentials and mlflow.db.
+            new Rule("MLflow", new[] {
+                @".cache\mlflow",
+                @"AppData\Local\mlflow\cache"
             }, new string[0], new string[0])
         };
 
@@ -1452,6 +1468,22 @@ namespace StorageMap.Windows
                 AddResolvedEnvPath(results, GetEnvValue("LITELLM_CACHE_DIR", overrides), null, profileFullPath);
                 string xdgCache = GetEnvValue("XDG_CACHE_HOME", overrides);
                 AddResolvedEnvPath(results, xdgCache, "litellm", profileFullPath);
+            }
+            else if (string.Equals(appName, "Composio", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("COMPOSIO_CACHE_DIR", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "DVC Cache", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("DVC_SITE_CACHE_DIR", overrides), null, profileFullPath);
+                string xdgCache = GetEnvValue("XDG_CACHE_HOME", overrides);
+                AddResolvedEnvPath(results, xdgCache, "dvc", profileFullPath);
+            }
+            else if (string.Equals(appName, "MLflow", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("MLFLOW_ARTIFACT_ROOT", overrides), null, profileFullPath);
+                string xdgCache = GetEnvValue("XDG_CACHE_HOME", overrides);
+                AddResolvedEnvPath(results, xdgCache, "mlflow", profileFullPath);
             }
             return results;
         }

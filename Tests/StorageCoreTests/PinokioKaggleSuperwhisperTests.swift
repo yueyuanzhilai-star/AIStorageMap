@@ -112,7 +112,7 @@ final class PinokioKaggleSuperwhisperTests: XCTestCase {
     }
 
     func testStorageHistorySupportsAll48BuiltInToolIDs() {
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 142)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 145)
         for id in ["pinokio", "kagglehub-cache", "superwhisper"] {
             XCTAssertTrue(StorageHistory.supportedIDs.contains(id), "StorageHistory.supportedIDs missing \(id)")
         }
