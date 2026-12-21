@@ -2173,6 +2173,9 @@ struct AppStorageGlyph: View {
         case "localai": "server.rack"
         case "crush": "sparkles.rectangle.stack.fill"
         case "auggie": "bolt.horizontal.circle.fill"
+        case "jetbrains-junie": "sparkles"
+        case "pi-agent": "chevron.left.forwardslash.chevron.right"
+        case "chatbox": "bubble.left.and.bubble.right.fill"
         default: "app"
         }
     }

@@ -6,7 +6,7 @@ import Foundation
 /// `HF_XET_CACHE`, `HF_ASSETS_CACHE`, `LLAMA_CACHE`, `TORCH_HOME`, `UV_CACHE_DIR`,
 /// `PLAYWRIGHT_BROWSERS_PATH`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `CODEX_HOME`,
 /// `CLAUDE_CONFIG_DIR`, `QWEN_HOME`, `FASTEMBED_CACHE_PATH`, `OPENCLAW_STATE_DIR`,
-/// `MODELSCOPE_CACHE`, `MODELS_PATH`, `KAGGLEHUB_CACHE`, `VLLM_CACHE_ROOT`, `EXO_DEFAULT_MODELS_DIR`, `TRITON_CACHE_DIR`, `INVOKEAI_ROOT`, `PIXI_CACHE_DIR`, `RATTLER_CACHE_DIR`, `KERAS_HOME`, `CONDA_PKGS_DIRS`, `PADDLE_PDX_CACHE_HOME`, `PIP_CACHE_DIR`, `NLTK_DATA`, `TFHUB_CACHE_DIR`, `TORCHINDUCTOR_CACHE_DIR`, `TIKTOKEN_CACHE_DIR`, `WANDB_CACHE_DIR`, `WANDB_DATA_DIR`, `FLASHINFER_WORKSPACE_BASE`, `JAX_COMPILATION_CACHE_DIR`, `STANZA_RESOURCES_DIR`, `GENSIM_DATA_DIR`, `POETRY_CACHE_DIR`, `TTS_HOME`, `BENTOML_HOME`, `TABBY_ROOT`, `TABBY_MODEL_CACHE_ROOT`, `CUPY_CACHE_DIR`, `NUMBA_CACHE_DIR`, `FLAIR_CACHE_ROOT`, `ALLENNLP_CACHE_ROOT`, `DOCLING_ARTIFACTS_PATH`, `REMBG_HOME`, `U2NET_HOME`, `DEEPFACE_HOME`, `CUDA_CACHE_PATH`, `TORCH_EXTENSIONS_DIR`, `SGLANG_DG_CACHE_DIR`, `DSPY_CACHEDIR`, `FVCORE_CACHE`, `LLAMA_INDEX_CACHE_DIR`, `CRAWL4_AI_BASE_DIRECTORY`, `SCIKIT_LEARN_DATA`, `FIFTYONE_MODEL_ZOO_DIR`, `FIFTYONE_DATASET_ZOO_DIR`, `ARGOS_PACKAGES_DIR`, `FASTAI_HOME`, `TFDS_DATA_DIR`, `ONNX_HOME`, `PYG_HOME`, `CLEARML_CACHE_DIR`, `CREWAI_STORAGE_DIR`, `GRADIO_TEMP_DIR`, `N8N_USER_FOLDER`, `LANGFLOW_CONFIG_DIR`, `LANGFLOW_KNOWLEDGE_BASES_DIR`, `BLOB_STORAGE_PATH`, `LOG_PATH`, `LETTA_DIR`, `DATA_DIR`, `RAMALAMA_STORE`, `COPILOT_HOME`, `COPILOT_CACHE_HOME`, `VIBE_HOME`, `LOCALAI_MODELS_PATH`, `LOCALAI_BACKENDS_PATH`, `LOCALAI_DOWNLOAD_STAGING_PATH`, `LOCALAI_BASE_PATH`, `CRUSH_GLOBAL_DATA`).
+/// `MODELSCOPE_CACHE`, `MODELS_PATH`, `KAGGLEHUB_CACHE`, `VLLM_CACHE_ROOT`, `EXO_DEFAULT_MODELS_DIR`, `TRITON_CACHE_DIR`, `INVOKEAI_ROOT`, `PIXI_CACHE_DIR`, `RATTLER_CACHE_DIR`, `KERAS_HOME`, `CONDA_PKGS_DIRS`, `PADDLE_PDX_CACHE_HOME`, `PIP_CACHE_DIR`, `NLTK_DATA`, `TFHUB_CACHE_DIR`, `TORCHINDUCTOR_CACHE_DIR`, `TIKTOKEN_CACHE_DIR`, `WANDB_CACHE_DIR`, `WANDB_DATA_DIR`, `FLASHINFER_WORKSPACE_BASE`, `JAX_COMPILATION_CACHE_DIR`, `STANZA_RESOURCES_DIR`, `GENSIM_DATA_DIR`, `POETRY_CACHE_DIR`, `TTS_HOME`, `BENTOML_HOME`, `TABBY_ROOT`, `TABBY_MODEL_CACHE_ROOT`, `CUPY_CACHE_DIR`, `NUMBA_CACHE_DIR`, `FLAIR_CACHE_ROOT`, `ALLENNLP_CACHE_ROOT`, `DOCLING_ARTIFACTS_PATH`, `REMBG_HOME`, `U2NET_HOME`, `DEEPFACE_HOME`, `CUDA_CACHE_PATH`, `TORCH_EXTENSIONS_DIR`, `SGLANG_DG_CACHE_DIR`, `DSPY_CACHEDIR`, `FVCORE_CACHE`, `LLAMA_INDEX_CACHE_DIR`, `CRAWL4_AI_BASE_DIRECTORY`, `SCIKIT_LEARN_DATA`, `FIFTYONE_MODEL_ZOO_DIR`, `FIFTYONE_DATASET_ZOO_DIR`, `ARGOS_PACKAGES_DIR`, `FASTAI_HOME`, `TFDS_DATA_DIR`, `ONNX_HOME`, `PYG_HOME`, `CLEARML_CACHE_DIR`, `CREWAI_STORAGE_DIR`, `GRADIO_TEMP_DIR`, `N8N_USER_FOLDER`, `LANGFLOW_CONFIG_DIR`, `LANGFLOW_KNOWLEDGE_BASES_DIR`, `BLOB_STORAGE_PATH`, `LOG_PATH`, `LETTA_DIR`, `DATA_DIR`, `RAMALAMA_STORE`, `COPILOT_HOME`, `COPILOT_CACHE_HOME`, `VIBE_HOME`, `LOCALAI_MODELS_PATH`, `LOCALAI_BACKENDS_PATH`, `LOCALAI_DOWNLOAD_STAGING_PATH`, `LOCALAI_BASE_PATH`, `CRUSH_GLOBAL_DATA`, `JUNIE_HOME`, `PI_CODING_AGENT_DIR`, `PI_CODING_AGENT_SESSION_DIR`).
 ///
 /// Safety invariants:
 /// - Never follows symlinks (`lstat` checks `S_IFDIR` only; symlinks are rejected).
@@ -35,6 +35,8 @@ import Foundation
 /// - For `VIBE_HOME`, scopes strictly to `logs` (excluding `.env`, `config.toml`, `config.d/`, `hooks.toml`, and `trusted_folders.toml`).
 /// - For `LOCALAI_BASE_PATH`, scopes strictly to `models`, `backends`, and `downloading` subdirectories (excluding `configuration/`, `data/`, `localai.env`, and `.env`).
 /// - For `CRUSH_GLOBAL_DATA` (and `XDG_DATA_HOME/crush`), scopes strictly to machine-owned data directories (excluding `~/.config/crush/crushrc`, `crush.json`, and `CRUSH_GLOBAL_CONFIG`).
+/// - For `JUNIE_HOME`, scopes strictly to `sessions`, `logs`, and `cache` subdirectories (excluding `allowlist.json`, `sandbox.json`, and auth credentials).
+/// - For `PI_CODING_AGENT_DIR`, scopes strictly to `sessions` (excluding `auth.json` OAuth credentials, `settings.json`, `models.json`, and `keybindings.json`); `PI_CODING_AGENT_SESSION_DIR` resolves directly to Pi's session store.
 public struct EnvironmentPathResolver: Sendable {
     private static let unsafeExactRoots: Set<String> = [
         "/", "/System", "/Library", "/Applications", "/Users", "/Volumes",
@@ -521,6 +523,18 @@ public struct EnvironmentPathResolver: Sendable {
 
     public func crushXdgDataURL() -> URL? {
         resolveExistingDirectory(environment["XDG_DATA_HOME"], subdirectory: "crush")
+    }
+
+    public func junieHomeSubdirectoryURL(_ subdirectory: String) -> URL? {
+        resolveExistingDirectory(environment["JUNIE_HOME"], subdirectory: subdirectory)
+    }
+
+    public func piAgentSessionsURL() -> URL? {
+        resolveExistingDirectory(environment["PI_CODING_AGENT_DIR"], subdirectory: "sessions")
+    }
+
+    public func piSessionDirURL() -> URL? {
+        resolveExistingDirectory(environment["PI_CODING_AGENT_SESSION_DIR"])
     }
 
     public func resolveExistingDirectory(_ rawValue: String?, subdirectory: String? = nil) -> URL? {

@@ -233,6 +233,12 @@ enum StorageTheme {
             adaptive(0xDB2777, 0xF472B6)
         case "auggie":
             adaptive(0x059669, 0x34D399)
+        case "jetbrains-junie":
+            adaptive(0x16A34A, 0x4ADE80)
+        case "pi-agent":
+            adaptive(0x9333EA, 0xC084FC)
+        case "chatbox":
+            adaptive(0x2563EB, 0x60A5FA)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

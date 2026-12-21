@@ -143,7 +143,10 @@ public struct AppDiscovery: Sendable {
             factoryDroid(under: home),
             localAI(under: home, env: env),
             crushAgent(under: home, env: env),
-            auggieCLI(under: home)
+            auggieCLI(under: home),
+            jetbrainsJunie(under: home, env: env),
+            piCodingAgent(under: home, env: env),
+            chatboxDesktop(under: home)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -244,6 +247,9 @@ public struct AppDiscovery: Sendable {
         case "localai": return "LocalAI"
         case "crush": return "Crush"
         case "auggie": return "Auggie CLI"
+        case "jetbrains-junie": return "JetBrains Junie"
+        case "pi-agent": return "Pi Coding Agent"
+        case "chatbox": return "Chatbox"
         default: return appID
         }
     }
@@ -1713,6 +1719,69 @@ public struct AppDiscovery: Sendable {
             Location(".augment/logs", .logs, .diagnosticLog)
         ]
         return localData(id: "auggie", name: "Auggie CLI", markers: locations,
+                         locations: locations, under: home)
+    }
+
+    private func jetbrainsJunie(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // JetBrains Junie CLI sessions, logs, and update/version cache (~/.junie/{sessions,logs,cache} and $JUNIE_HOME).
+        // Strictly excludes ~/.junie/allowlist.json, sandbox.json, and auth/BYOK credentials.
+        let locations = [
+            Location(".junie/sessions", .sessions, .workHistory),
+            Location(".junie/logs", .logs, .diagnosticLog),
+            Location(".junie/cache", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        let envSpecs: [(String, StorageCategory, StorageRole)] = [
+            ("sessions", .sessions, .workHistory),
+            ("logs", .logs, .diagnosticLog),
+            ("cache", .cache, .componentCache)
+        ]
+        for (subdir, category, role) in envSpecs {
+            if let url = env.junieHomeSubdirectoryURL(subdir) {
+                extra.append(ScanRoot(url: url, category: category, role: role, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+            }
+        }
+        return localData(id: "jetbrains-junie", name: "JetBrains Junie", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func piCodingAgent(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Pi Coding Agent session store (~/.pi/agent/sessions, $PI_CODING_AGENT_DIR/sessions, $PI_CODING_AGENT_SESSION_DIR).
+        // Strictly excludes auth.json (plaintext OAuth credentials), settings.json, models.json, and keybindings.json.
+        let locations = [
+            Location(".pi/agent/sessions", .sessions, .workHistory)
+        ]
+        var extra: [ScanRoot] = []
+        if let sessions = env.piAgentSessionsURL() {
+            extra.append(ScanRoot(url: sessions, category: .sessions, role: .workHistory, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let directSessions = env.piSessionDirURL() {
+            extra.append(ScanRoot(url: directSessions, category: .sessions, role: .workHistory, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "pi-agent", name: "Pi Coding Agent", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func chatboxDesktop(under home: URL) -> ScanTarget? {
+        // Chatbox Desktop rebuildable Electron/WebGPU caches and logs only;
+        // strictly excludes config.json (API keys & local chat history), Local Storage, IndexedDB, and Preferences.
+        let bundle = "Library/Application Support/xyz.chatboxapp.app"
+        let legacy = "Library/Application Support/Chatbox"
+        let locations = [
+            Location(bundle + "/Cache", .cache, .webResponseCache),
+            Location(bundle + "/Code Cache", .cache, .componentCache),
+            Location(bundle + "/GPUCache", .cache, .componentCache),
+            Location(bundle + "/DawnGraphiteCache", .cache, .componentCache),
+            Location(bundle + "/DawnWebGPUCache", .cache, .componentCache),
+            Location("Library/Logs/xyz.chatboxapp.app", .logs, .diagnosticLog),
+            Location(legacy + "/Cache", .cache, .webResponseCache),
+            Location(legacy + "/Code Cache", .cache, .componentCache),
+            Location(legacy + "/GPUCache", .cache, .componentCache),
+            Location(legacy + "/DawnGraphiteCache", .cache, .componentCache),
+            Location(legacy + "/DawnWebGPUCache", .cache, .componentCache),
+            Location("Library/Logs/Chatbox", .logs, .diagnosticLog)
+        ]
+        return localData(id: "chatbox", name: "Chatbox", markers: locations,
                          locations: locations, under: home)
     }
 

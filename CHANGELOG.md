@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.82.0 (Build 85)
+
+- **90+ Official Env Overrides Milestone — JetBrains Junie CLI (`$JUNIE_HOME`), Pi Coding Agent (`$PI_CODING_AGENT_DIR` / `$PI_CODING_AGENT_SESSION_DIR`) & Chatbox Desktop Coverage (macOS 106 → 109 Tools, Windows 90 → 93 Tools, 88 → 91 Official Env Overrides)**: Benchmarked official JetBrains Junie CLI cache/session docs, Pi Coding Agent configuration & OAuth isolation docs, and Chatbox Desktop Electron cache layouts across macOS and Windows with 100% read-only symlink-safe traversal and strict credential/chat-DB isolation (`freedBytes: 0`):
+  - **JetBrains Junie (`jetbrains-junie`, macOS + Windows)**: Tracks `~/.junie/{sessions,logs,cache}` plus `JUNIE_HOME/{sessions,logs,cache}` (base-dir symlink-rejected), strictly excluding `allowlist.json`, `sandbox.json`, and auth/BYOK credentials.
+  - **Pi Coding Agent (`pi-agent`, macOS + Windows)**: Tracks `~/.pi/agent/sessions` plus `PI_CODING_AGENT_DIR/sessions` (base-dir symlink-rejected) and `PI_CODING_AGENT_SESSION_DIR`, strictly excluding `auth.json` (plaintext OAuth credentials), `settings.json`, `models.json`, and `keybindings.json`.
+  - **Chatbox (`chatbox`, macOS + Windows)**: Tracks rebuildable Electron/WebGPU caches (`Cache`, `Code Cache`, `GPUCache`, `DawnGraphiteCache`, `DawnWebGPUCache`) and logs for `xyz.chatboxapp.app` & legacy `Chatbox`, strictly excluding `config.json` (API keys & local chat history), `Local Storage`, `IndexedDB`, and `Preferences`.
+- **Verification**: Expanded `StorageHistory.supportedIDs` to all **109** built-in macOS rules, added 4 isolated Swift unit tests (`JuniePiChatboxTests`, **438** total), and added Windows fixture assertions for all 3 tools and env overrides.
+
 ## 0.81.0 (Build 84)
 
 - **90 Windows Tools Milestone — LocalAI (`$LOCALAI_BASE_PATH` / `$LOCALAI_MODELS_PATH` / `$LOCALAI_BACKENDS_PATH` / `$LOCALAI_DOWNLOAD_STAGING_PATH`), Charmbracelet Crush (`$CRUSH_GLOBAL_DATA` / `$XDG_DATA_HOME/crush`) & Auggie CLI Coverage (macOS 103 → 106 Tools, Windows 87 → 90 Tools, 83 → 88 Official Env Overrides)**: Benchmarked official `mudler/LocalAI` storage & runtime settings docs, `charmbracelet/crush` v1.0.0 data/config separation, and Augment Code `auggie` CLI storage/auth docs across macOS and Windows with 100% read-only symlink-safe traversal and strict credential/config isolation (`freedBytes: 0`):

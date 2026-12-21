@@ -577,6 +577,29 @@ namespace StorageMap.Windows
                 @".augment\sessions",
                 @".augment\cache",
                 @".augment\logs"
+            }, new string[0], new string[0]),
+            // JetBrains Junie CLI sessions, logs, and cache; strictly excludes allowlist.json, sandbox.json, and auth credentials.
+            new Rule("JetBrains Junie", new[] {
+                @".junie\sessions",
+                @".junie\logs",
+                @".junie\cache"
+            }, new string[0], new string[0]),
+            // Pi Coding Agent sessions; strictly excludes .pi\agent\auth.json (OAuth credentials), settings.json, models.json, and keybindings.json.
+            new Rule("Pi Coding Agent", new[] {
+                @".pi\agent\sessions"
+            }, new string[0], new string[0]),
+            // Chatbox Desktop rebuildable Electron/WebGPU caches only; strictly excludes config.json (API keys & chats), Local Storage, IndexedDB, and Preferences.
+            new Rule("Chatbox", new[] {
+                @"AppData\Roaming\xyz.chatboxapp.app\Cache",
+                @"AppData\Roaming\xyz.chatboxapp.app\Code Cache",
+                @"AppData\Roaming\xyz.chatboxapp.app\GPUCache",
+                @"AppData\Roaming\xyz.chatboxapp.app\DawnGraphiteCache",
+                @"AppData\Roaming\xyz.chatboxapp.app\DawnWebGPUCache",
+                @"AppData\Roaming\Chatbox\Cache",
+                @"AppData\Roaming\Chatbox\Code Cache",
+                @"AppData\Roaming\Chatbox\GPUCache",
+                @"AppData\Roaming\Chatbox\DawnGraphiteCache",
+                @"AppData\Roaming\Chatbox\DawnWebGPUCache"
             }, new string[0], new string[0])
         };
 
@@ -1034,6 +1057,18 @@ namespace StorageMap.Windows
             {
                 AddResolvedEnvPath(results, GetEnvValue("CRUSH_GLOBAL_DATA", overrides), null, profileFullPath);
                 AddResolvedEnvPath(results, GetEnvValue("XDG_DATA_HOME", overrides), "crush", profileFullPath);
+            }
+            else if (string.Equals(appName, "JetBrains Junie", StringComparison.Ordinal))
+            {
+                string junieHome = GetEnvValue("JUNIE_HOME", overrides);
+                AddResolvedEnvPath(results, junieHome, "sessions", profileFullPath);
+                AddResolvedEnvPath(results, junieHome, "logs", profileFullPath);
+                AddResolvedEnvPath(results, junieHome, "cache", profileFullPath);
+            }
+            else if (string.Equals(appName, "Pi Coding Agent", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("PI_CODING_AGENT_DIR", overrides), "sessions", profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("PI_CODING_AGENT_SESSION_DIR", overrides), null, profileFullPath);
             }
             return results;
         }

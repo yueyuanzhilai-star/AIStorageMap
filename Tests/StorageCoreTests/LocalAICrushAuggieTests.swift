@@ -155,7 +155,7 @@ final class LocalAICrushAuggieTests: XCTestCase {
         XCTAssertNil(resolver.crushGlobalDataURL())
         XCTAssertNil(resolver.crushXdgDataURL())
 
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 106)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 109)
         for id in ["localai", "crush", "auggie"] {
             XCTAssertTrue(StorageHistory.supportedIDs.contains(id), "Missing \(id)")
         }

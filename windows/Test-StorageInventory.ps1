@@ -974,6 +974,45 @@ try {
     $rAuggie = $r50Report.Apps | Where-Object Name -eq 'Auggie CLI'
     Assert-Equal $rAuggie.Bytes 2048 'Auggie CLI should measure sessions, cache, and logs while excluding session.json and settings.json.'
 
+    # Round 51: JetBrains Junie, Pi Coding Agent, Chatbox
+    $r51Profile = Join-Path $root 'r51-profile'
+    $r51JunieHome = Join-Path $root 'r51-junie-home'
+    $r51PiDir = Join-Path $root 'r51-pi-dir'
+    $r51PiSessions = Join-Path $root 'r51-pi-sessions'
+    New-SizedFile (Join-Path $r51Profile '.junie\sessions\s1\events.jsonl') 1024
+    New-SizedFile (Join-Path $r51Profile '.junie\logs\junie.log') 512
+    New-SizedFile (Join-Path $r51Profile '.junie\cache\update.zip') 512
+    New-SizedFile (Join-Path $r51Profile '.junie\allowlist.json') 9999
+    New-SizedFile (Join-Path $r51Profile '.junie\sandbox.json') 9999
+    New-SizedFile (Join-Path $r51JunieHome 'sessions\s2.jsonl') 512
+    New-SizedFile (Join-Path $r51JunieHome 'allowlist.json') 9999
+
+    New-SizedFile (Join-Path $r51Profile '.pi\agent\sessions\s1.jsonl') 1024
+    New-SizedFile (Join-Path $r51Profile '.pi\agent\auth.json') 9999
+    New-SizedFile (Join-Path $r51PiDir 'sessions\s2.jsonl') 512
+    New-SizedFile (Join-Path $r51PiDir 'auth.json') 9999
+    New-SizedFile (Join-Path $r51PiSessions 's3.jsonl') 256
+
+    New-SizedFile (Join-Path $r51Profile 'AppData\Roaming\xyz.chatboxapp.app\Cache\c1.bin') 1024
+    New-SizedFile (Join-Path $r51Profile 'AppData\Roaming\xyz.chatboxapp.app\GPUCache\g1.bin') 512
+    New-SizedFile (Join-Path $r51Profile 'AppData\Roaming\xyz.chatboxapp.app\config.json') 9999
+    New-SizedFile (Join-Path $r51Profile 'AppData\Roaming\xyz.chatboxapp.app\IndexedDB\chats.ldb') 9999
+
+    $r51Env = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+    $r51Env['JUNIE_HOME'] = $r51JunieHome
+    $r51Env['PI_CODING_AGENT_DIR'] = $r51PiDir
+    $r51Env['PI_CODING_AGENT_SESSION_DIR'] = $r51PiSessions
+    $r51Report = [AIStorageMap.Windows.Scanner]::Scan($r51Profile, [System.Threading.CancellationToken]::None, $r51Env)
+
+    $rJunie = $r51Report.Apps | Where-Object Name -eq 'JetBrains Junie'
+    Assert-Equal $rJunie.Bytes 2560 'JetBrains Junie should measure sessions, logs, cache, and JUNIE_HOME while excluding allowlist.json and sandbox.json.'
+
+    $rPi = $r51Report.Apps | Where-Object Name -eq 'Pi Coding Agent'
+    Assert-Equal $rPi.Bytes 1792 'Pi Coding Agent should measure sessions and env overrides while excluding auth.json.'
+
+    $rChatbox = $r51Report.Apps | Where-Object Name -eq 'Chatbox'
+    Assert-Equal $rChatbox.Bytes 1536 'Chatbox should measure rebuildable Electron caches while excluding config.json and IndexedDB.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {
