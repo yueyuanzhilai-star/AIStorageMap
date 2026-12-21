@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.84.0 (Build 87)
+
+- **Kimi Code CLI (`$KIMI_SHARE_DIR`), Open Interpreter (`$INTERPRETER_HOME`) & Grok CLI Coverage (macOS 112 → 115 Tools, Windows 96 → 99 Tools, 94 → 96 Official Env Overrides)**: Benchmarked Moonshot AI Kimi Code CLI (`kimi-code` / legacy `kimi-cli`), Open Interpreter CLI & Workstation (`OIX` canonical home), and `superagent-ai/grok-cli` across macOS and Windows with 100% read-only symlink-safe traversal and strict secret/media isolation (`freedBytes: 0`):
+  - **Kimi Code CLI (`kimi-code`, macOS + Windows)**: Tracks `~/.kimi-code/{sessions,logs,cache}`, legacy `~/.kimi/{sessions,logs,cache}`, and `KIMI_SHARE_DIR/{sessions,logs,cache}` (base-dir symlink-rejected), strictly excluding `config.toml`, `tui.toml`, `mcp.json`, `skills/`, and provider/OAuth credentials.
+  - **Open Interpreter (`open-interpreter`, macOS + Windows)**: Tracks `~/.openinterpreter/{sessions,archived_sessions,logs,cache}` plus `INTERPRETER_HOME/{sessions,archived_sessions,logs,cache}` (base-dir symlink-rejected), strictly excluding `config.toml`, `config.yaml`, `auth.json`, `.env`, `skills/`, `plugins/`, and `logs_2.sqlite`.
+  - **Grok CLI (`grok-cli`, macOS + Windows)**: Tracks `~/.grok/{sessions,logs,cache}`, strictly excluding `user-settings.json` (`apiKey`, Telegram `botToken`, `subAgents`, and lifecycle `hooks`), `workspace-trust.json`, `settings.json`, and `generated-media/`.
+- **Verification**: Expanded `StorageHistory.supportedIDs` to all **115** built-in macOS rules, added 4 isolated Swift unit tests (`KimiInterpreterGrokTests`, **446** total), and added Round 53 Windows fixture assertions for all 3 tools and env overrides.
+
 ## 0.83.0 (Build 86)
 
 - **110+ macOS Tools Milestone — Hermes Agent (`$HERMES_HOME`), Promptfoo (`$PROMPTFOO_CACHE_PATH` / `$PROMPTFOO_CONFIG_DIR`) & Rovo Dev CLI Coverage (macOS 109 → 112 Tools, Windows 93 → 96 Tools, 91 → 94 Official Env Overrides)**: Benchmarked Nous Research Hermes Agent directory/security docs, Promptfoo LLM eval cache/SQLite docs, and Atlassian Rovo Dev CLI (`acli rovodev`) session & verbose-logging docs across macOS and Windows with 100% read-only symlink-safe traversal and strict secret/DB isolation (`freedBytes: 0`):

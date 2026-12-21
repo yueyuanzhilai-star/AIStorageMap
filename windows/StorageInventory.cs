@@ -616,6 +616,28 @@ namespace StorageMap.Windows
                 @".rovodev\sessions",
                 @".rovodev\logs",
                 @".rovodev\cache"
+            }, new string[0], new string[0]),
+            // Moonshot AI Kimi Code CLI sessions, logs, and cache; strictly excludes config.toml, tui.toml, mcp.json, skills, and credentials.
+            new Rule("Kimi Code CLI", new[] {
+                @".kimi-code\sessions",
+                @".kimi-code\logs",
+                @".kimi-code\cache",
+                @".kimi\sessions",
+                @".kimi\logs",
+                @".kimi\cache"
+            }, new string[0], new string[0]),
+            // Open Interpreter sessions, archived_sessions, logs, and cache; strictly excludes config, auth.json, .env, skills, plugins, and logs_2.sqlite.
+            new Rule("Open Interpreter", new[] {
+                @".openinterpreter\sessions",
+                @".openinterpreter\archived_sessions",
+                @".openinterpreter\logs",
+                @".openinterpreter\cache"
+            }, new string[0], new string[0]),
+            // Grok CLI sessions, logs, and cache; strictly excludes user-settings.json (apiKey, Telegram botToken, hooks), workspace-trust.json, settings.json, and generated-media.
+            new Rule("Grok CLI", new[] {
+                @".grok\sessions",
+                @".grok\logs",
+                @".grok\cache"
             }, new string[0], new string[0])
         };
 
@@ -1097,6 +1119,21 @@ namespace StorageMap.Windows
             {
                 AddResolvedEnvPath(results, GetEnvValue("PROMPTFOO_CACHE_PATH", overrides), null, profileFullPath);
                 AddResolvedEnvPath(results, GetEnvValue("PROMPTFOO_CONFIG_DIR", overrides), "cache", profileFullPath);
+            }
+            else if (string.Equals(appName, "Kimi Code CLI", StringComparison.Ordinal))
+            {
+                string kimiShare = GetEnvValue("KIMI_SHARE_DIR", overrides);
+                AddResolvedEnvPath(results, kimiShare, "sessions", profileFullPath);
+                AddResolvedEnvPath(results, kimiShare, "logs", profileFullPath);
+                AddResolvedEnvPath(results, kimiShare, "cache", profileFullPath);
+            }
+            else if (string.Equals(appName, "Open Interpreter", StringComparison.Ordinal))
+            {
+                string interpreterHome = GetEnvValue("INTERPRETER_HOME", overrides);
+                AddResolvedEnvPath(results, interpreterHome, "sessions", profileFullPath);
+                AddResolvedEnvPath(results, interpreterHome, "archived_sessions", profileFullPath);
+                AddResolvedEnvPath(results, interpreterHome, "logs", profileFullPath);
+                AddResolvedEnvPath(results, interpreterHome, "cache", profileFullPath);
             }
             return results;
         }

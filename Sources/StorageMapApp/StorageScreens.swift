@@ -2179,6 +2179,9 @@ struct AppStorageGlyph: View {
         case "hermes-agent": "brain.head.profile.fill"
         case "promptfoo": "checkmark.shield.fill"
         case "rovo-dev": "terminal.fill"
+        case "kimi-code": "moon.stars.fill"
+        case "open-interpreter": "applescript.fill"
+        case "grok-cli": "bolt.fill"
         default: "app"
         }
     }

@@ -1055,6 +1055,47 @@ try {
     $rRovoDev = $r52Report.Apps | Where-Object Name -eq 'Rovo Dev CLI'
     Assert-Equal $rRovoDev.Bytes 2048 'Rovo Dev CLI should measure sessions, logs, and cache while excluding config.yml and mcp.json.'
 
+    # Round 53: Kimi Code CLI, Open Interpreter, Grok CLI
+    $r53Profile = Join-Path $fixture 'r53-profile'
+    $r53KimiShare = Join-Path $fixture 'r53-kimi-share'
+    $r53InterpreterHome = Join-Path $fixture 'r53-interpreter-home'
+    Add-FixtureFile (Join-Path $r53Profile '.kimi-code\sessions\s1.jsonl') 1024
+    Add-FixtureFile (Join-Path $r53Profile '.kimi-code\logs\kimi.log') 512
+    Add-FixtureFile (Join-Path $r53Profile '.kimi\cache\c1.bin') 512
+    Add-FixtureFile (Join-Path $r53Profile '.kimi-code\config.toml') 9999
+    Add-FixtureFile (Join-Path $r53Profile '.kimi\mcp.json') 9999
+    Add-FixtureFile (Join-Path $r53KimiShare 'sessions\s2.jsonl') 512
+    Add-FixtureFile (Join-Path $r53KimiShare 'config.toml') 9999
+
+    Add-FixtureFile (Join-Path $r53Profile '.openinterpreter\sessions\s1.jsonl') 1024
+    Add-FixtureFile (Join-Path $r53Profile '.openinterpreter\archived_sessions\a1.jsonl') 512
+    Add-FixtureFile (Join-Path $r53Profile '.openinterpreter\logs\oi.log') 256
+    Add-FixtureFile (Join-Path $r53Profile '.openinterpreter\auth.json') 9999
+    Add-FixtureFile (Join-Path $r53Profile '.openinterpreter\logs_2.sqlite') 9999
+    Add-FixtureFile (Join-Path $r53InterpreterHome 'sessions\s2.jsonl') 512
+    Add-FixtureFile (Join-Path $r53InterpreterHome 'auth.json') 9999
+
+    Add-FixtureFile (Join-Path $r53Profile '.grok\sessions\s1.jsonl') 1024
+    Add-FixtureFile (Join-Path $r53Profile '.grok\logs\grok.log') 512
+    Add-FixtureFile (Join-Path $r53Profile '.grok\cache\c1.bin') 512
+    Add-FixtureFile (Join-Path $r53Profile '.grok\user-settings.json') 9999
+    Add-FixtureFile (Join-Path $r53Profile '.grok\workspace-trust.json') 9999
+    Add-FixtureFile (Join-Path $r53Profile '.grok\generated-media\img.png') 9999
+
+    $r53Env = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+    $r53Env['KIMI_SHARE_DIR'] = $r53KimiShare
+    $r53Env['INTERPRETER_HOME'] = $r53InterpreterHome
+    $r53Report = [StorageMap.Windows.Scanner]::Scan($r53Profile, $cancellation, $r53Env)
+
+    $rKimi = $r53Report.Apps | Where-Object Name -eq 'Kimi Code CLI'
+    Assert-Equal $rKimi.Bytes 2560 'Kimi Code CLI should measure sessions, logs, cache, and KIMI_SHARE_DIR while excluding config.toml and mcp.json.'
+
+    $rOI = $r53Report.Apps | Where-Object Name -eq 'Open Interpreter'
+    Assert-Equal $rOI.Bytes 2304 'Open Interpreter should measure sessions, archived_sessions, logs, and INTERPRETER_HOME while excluding auth.json and logs_2.sqlite.'
+
+    $rGrok = $r53Report.Apps | Where-Object Name -eq 'Grok CLI'
+    Assert-Equal $rGrok.Bytes 2048 'Grok CLI should measure sessions, logs, and cache while excluding user-settings.json, workspace-trust.json, and generated-media.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

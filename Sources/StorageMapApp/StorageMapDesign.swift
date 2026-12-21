@@ -245,6 +245,12 @@ enum StorageTheme {
             adaptive(0xE11D48, 0xFB7185)
         case "rovo-dev":
             adaptive(0x0052CC, 0x60A5FA)
+        case "kimi-code":
+            adaptive(0x0F172A, 0x94A3B8)
+        case "open-interpreter":
+            adaptive(0xEA580C, 0xFB923C)
+        case "grok-cli":
+            adaptive(0x18181B, 0xA1A1AA)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

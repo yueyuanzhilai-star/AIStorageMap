@@ -149,7 +149,10 @@ public struct AppDiscovery: Sendable {
             chatboxDesktop(under: home),
             hermesAgent(under: home, env: env),
             promptfoo(under: home, env: env),
-            rovoDevCLI(under: home)
+            rovoDevCLI(under: home),
+            kimiCodeCLI(under: home, env: env),
+            openInterpreter(under: home, env: env),
+            grokCLI(under: home)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -256,6 +259,9 @@ public struct AppDiscovery: Sendable {
         case "hermes-agent": return "Hermes Agent"
         case "promptfoo": return "Promptfoo"
         case "rovo-dev": return "Rovo Dev CLI"
+        case "kimi-code": return "Kimi Code CLI"
+        case "open-interpreter": return "Open Interpreter"
+        case "grok-cli": return "Grok CLI"
         default: return appID
         }
     }
@@ -1840,6 +1846,69 @@ public struct AppDiscovery: Sendable {
             Location(".rovodev/cache", .cache, .componentCache)
         ]
         return localData(id: "rovo-dev", name: "Rovo Dev CLI", markers: locations,
+                         locations: locations, under: home)
+    }
+
+    private func kimiCodeCLI(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Moonshot AI Kimi Code CLI (~/.kimi-code/{sessions,logs,cache}, legacy ~/.kimi/{sessions,logs,cache}, and $KIMI_SHARE_DIR).
+        // Strictly excludes config.toml, tui.toml, mcp.json, skills/, and provider/OAuth credentials.
+        let locations = [
+            Location(".kimi-code/sessions", .sessions, .workHistory),
+            Location(".kimi-code/logs", .logs, .diagnosticLog),
+            Location(".kimi-code/cache", .cache, .componentCache),
+            Location(".kimi/sessions", .sessions, .workHistory),
+            Location(".kimi/logs", .logs, .diagnosticLog),
+            Location(".kimi/cache", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        let envSpecs: [(String, StorageCategory, StorageRole)] = [
+            ("sessions", .sessions, .workHistory),
+            ("logs", .logs, .diagnosticLog),
+            ("cache", .cache, .componentCache)
+        ]
+        for (subdir, category, role) in envSpecs {
+            if let url = env.kimiShareSubdirectoryURL(subdir) {
+                extra.append(ScanRoot(url: url, category: category, role: role, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+            }
+        }
+        return localData(id: "kimi-code", name: "Kimi Code CLI", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func openInterpreter(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Open Interpreter CLI & Workstation (~/.openinterpreter/{sessions,archived_sessions,logs,cache} and $INTERPRETER_HOME).
+        // Strictly excludes config.toml, config.yaml, auth.json, .env, skills/, plugins/, and logs_2.sqlite.
+        let locations = [
+            Location(".openinterpreter/sessions", .sessions, .workHistory),
+            Location(".openinterpreter/archived_sessions", .sessions, .workHistory),
+            Location(".openinterpreter/logs", .logs, .diagnosticLog),
+            Location(".openinterpreter/cache", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        let envSpecs: [(String, StorageCategory, StorageRole)] = [
+            ("sessions", .sessions, .workHistory),
+            ("archived_sessions", .sessions, .workHistory),
+            ("logs", .logs, .diagnosticLog),
+            ("cache", .cache, .componentCache)
+        ]
+        for (subdir, category, role) in envSpecs {
+            if let url = env.interpreterHomeSubdirectoryURL(subdir) {
+                extra.append(ScanRoot(url: url, category: category, role: role, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+            }
+        }
+        return localData(id: "open-interpreter", name: "Open Interpreter", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func grokCLI(under home: URL) -> ScanTarget? {
+        // Grok CLI (superagent-ai/grok-cli) sessions, logs, and cache (~/.grok/{sessions,logs,cache}).
+        // Strictly excludes user-settings.json (apiKey, Telegram botToken, subAgents, hooks), workspace-trust.json, settings.json, and generated-media/.
+        let locations = [
+            Location(".grok/sessions", .sessions, .workHistory),
+            Location(".grok/logs", .logs, .diagnosticLog),
+            Location(".grok/cache", .cache, .componentCache)
+        ]
+        return localData(id: "grok-cli", name: "Grok CLI", markers: locations,
                          locations: locations, under: home)
     }
 
