@@ -2,6 +2,15 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.80.0 (Build 83)
+
+- **CI Green Restoration (`Tests/StorageCoreTests/SnapshotDiffTests.swift`)**: Added Round 48's 4 missing tool IDs (`foundry-local`, `ramalama`, `krita-ai-diffusion`, `podman-ai-lab`) and Round 49's 3 new tool IDs to `testStorageHistorySupportsAll42BuiltInToolIDs` and aligned all `StorageHistory.supportedIDs.count` assertions to **103**.
+- **2026 Coding-Agent CLI Ecosystem Expansion — GitHub Copilot CLI (`$COPILOT_HOME` / `$COPILOT_CACHE_HOME` / `$XDG_CACHE_HOME/copilot`), Mistral Vibe (`$VIBE_HOME`) & Factory Droid Coverage (macOS 100 → 103 Tools, Windows 84 → 87 Tools, 80 → 83 Official Env Overrides)**: Benchmarked official GitHub Copilot CLI config-dir security docs, `mistralai/mistral-vibe`, and Factory Droid CLI storage layouts across macOS and Windows with 100% read-only symlink-safe traversal and strict credential/config isolation (`freedBytes: 0`):
+  - **GitHub Copilot CLI (`github-copilot-cli`, macOS + Windows)**: Tracks `~/.copilot/{session-state,command-history-state,logs,plugin-data}`, platform caches (`Library/Caches/copilot`, `~/.cache/copilot`, `%LOCALAPPDATA%\copilot`), and official `COPILOT_HOME`, `COPILOT_CACHE_HOME`, and `XDG_CACHE_HOME/copilot` overrides (with strict base-dir POSIX `lstat` / Win32 `OpenReparsePoint` symlink rejection), strictly excluding `providers.json` (plaintext API keys & bearer tokens), `config.json`, `mcp-oauth-config/`, `mcp-secrets/`, `settings.json`, `permissions-config.json`, `mcp-config.json`, `lsp-config.json`, and `session-store.db`.
+  - **Mistral Vibe (`mistral-vibe`, macOS + Windows)**: Tracks `~/.vibe/logs` and `VIBE_HOME/logs` (with base-dir symlink rejection), strictly excluding `~/.vibe/.env` (API keys), `config.toml`, `config.d/`, `hooks.toml`, and `trusted_folders.toml`.
+  - **Factory Droid (`factory-droid`, macOS + Windows)**: Tracks `~/.factory/{sessions,logs,cache}`, strictly excluding `~/.factory/{settings.json,settings.local.json,mcp.json,hooks.json}` and auth/credentials.
+- **Verification**: Expanded `StorageHistory.supportedIDs` to all **103** built-in macOS rules, added 4 isolated Swift unit tests (`CopilotVibeDroidTests`, **430** total), and added Windows fixture assertions for all 3 tools and `COPILOT_HOME` / `COPILOT_CACHE_HOME` / `XDG_CACHE_HOME\copilot` / `VIBE_HOME`.
+
 ## 0.79.0 (Build 82)
 
 - **CI Green Restoration (`Tests/StorageCoreTests/FlowiseLettaOpenWebUITests.swift` & `EmergingAgentEcosystemTests.swift`)**: Fixed both root causes behind the GitHub Actions `macos-verify` Swift unit test failure: replaced non-existent `usage.logicalBytes` with `usage.bytes` and safely unwrapped optional `usage.locations` in `FlowiseLettaOpenWebUITests`, and corrected the Kiro fixture sum typo (`15_932` → `15_872`) in `EmergingAgentEcosystemTests`.

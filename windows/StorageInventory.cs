@@ -543,6 +543,24 @@ namespace StorageMap.Windows
             // Podman AI Lab local model weights; excludes user-catalog.json and extension settings.
             new Rule("Podman AI Lab", new[] {
                 @".local\share\containers\podman-desktop\extensions-storage\redhat.ai-lab\models"
+            }, new string[0], new string[0]),
+            // GitHub Copilot CLI sessions, logs, plugin-data, and cache; strictly excludes providers.json, config.json, mcp-oauth-config, mcp-secrets, settings.json, and session-store.db.
+            new Rule("GitHub Copilot CLI", new[] {
+                @".copilot\session-state",
+                @".copilot\command-history-state",
+                @".copilot\logs",
+                @".copilot\plugin-data",
+                @"AppData\Local\copilot"
+            }, new string[0], new string[0]),
+            // Mistral Vibe CLI logs; strictly excludes .env, config.toml, config.d, hooks.toml, and trusted_folders.toml.
+            new Rule("Mistral Vibe", new[] {
+                @".vibe\logs"
+            }, new string[0], new string[0]),
+            // Factory Droid CLI sessions, logs, and cache; strictly excludes settings.json, settings.local.json, mcp.json, and hooks.json.
+            new Rule("Factory Droid", new[] {
+                @".factory\sessions",
+                @".factory\logs",
+                @".factory\cache"
             }, new string[0], new string[0])
         };
 
@@ -971,6 +989,20 @@ namespace StorageMap.Windows
             {
                 AddResolvedEnvPath(results, GetEnvValue("RAMALAMA_STORE", overrides), null, profileFullPath);
                 AddResolvedEnvPath(results, GetEnvValue("XDG_DATA_HOME", overrides), "ramalama", profileFullPath);
+            }
+            else if (string.Equals(appName, "GitHub Copilot CLI", StringComparison.Ordinal))
+            {
+                string copilotHome = GetEnvValue("COPILOT_HOME", overrides);
+                AddResolvedEnvPath(results, copilotHome, "session-state", profileFullPath);
+                AddResolvedEnvPath(results, copilotHome, "command-history-state", profileFullPath);
+                AddResolvedEnvPath(results, copilotHome, "logs", profileFullPath);
+                AddResolvedEnvPath(results, copilotHome, "plugin-data", profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("COPILOT_CACHE_HOME", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("XDG_CACHE_HOME", overrides), "copilot", profileFullPath);
+            }
+            else if (string.Equals(appName, "Mistral Vibe", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("VIBE_HOME", overrides), "logs", profileFullPath);
             }
             return results;
         }

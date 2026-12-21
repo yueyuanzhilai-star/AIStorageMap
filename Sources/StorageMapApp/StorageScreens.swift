@@ -2167,6 +2167,9 @@ struct AppStorageGlyph: View {
         case "ramalama": "shippingbox.fill"
         case "krita-ai-diffusion": "paintbrush.pointed.fill"
         case "podman-ai-lab": "shippingbox.and.arrow.backward.fill"
+        case "github-copilot-cli": "terminal.fill"
+        case "mistral-vibe": "wind"
+        case "factory-droid": "cpu.fill"
         default: "app"
         }
     }

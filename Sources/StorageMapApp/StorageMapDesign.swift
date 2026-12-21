@@ -221,6 +221,12 @@ enum StorageTheme {
             adaptive(0xC026D3, 0xE879F9)
         case "podman-ai-lab":
             adaptive(0x7E22CE, 0xC084FC)
+        case "github-copilot-cli":
+            adaptive(0x0F766E, 0x2DD4BF)
+        case "mistral-vibe":
+            adaptive(0xEA580C, 0xFB923C)
+        case "factory-droid":
+            adaptive(0x4F46E5, 0x818CF8)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

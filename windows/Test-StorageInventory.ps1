@@ -882,6 +882,56 @@ try {
     $rPodman = $r48Report.Apps | Where-Object Name -eq 'Podman AI Lab'
     Assert-Equal $rPodman.Bytes 2048 'Podman AI Lab should measure models while excluding user-catalog.json.'
 
+    # Round 49: GitHub Copilot CLI, Mistral Vibe, Factory Droid
+    $r49Profile = Join-Path $root 'r49-profile'
+    $r49CopilotHome = Join-Path $root 'r49-copilot-home'
+    $r49CopilotCache = Join-Path $root 'r49-copilot-cache'
+    $r49XdgCache = Join-Path $root 'r49-xdg-cache'
+    $r49VibeHome = Join-Path $root 'r49-vibe-home'
+    New-SizedFile (Join-Path $r49Profile '.copilot\session-state\s1.json') 512
+    New-SizedFile (Join-Path $r49Profile '.copilot\command-history-state\h1.json') 256
+    New-SizedFile (Join-Path $r49Profile '.copilot\logs\cli.log') 256
+    New-SizedFile (Join-Path $r49Profile '.copilot\plugin-data\p1.bin') 256
+    New-SizedFile (Join-Path $r49Profile 'AppData\Local\copilot\c1.bin') 256
+    New-SizedFile (Join-Path $r49Profile '.copilot\providers.json') 9999
+    New-SizedFile (Join-Path $r49Profile '.copilot\config.json') 9999
+    New-SizedFile (Join-Path $r49Profile '.copilot\mcp-oauth-config\oauth.json') 9999
+    New-SizedFile (Join-Path $r49Profile '.copilot\mcp-secrets\secret.json') 9999
+    New-SizedFile (Join-Path $r49Profile '.copilot\session-store.db') 9999
+    New-SizedFile (Join-Path $r49CopilotHome 'session-state\s2.json') 512
+    New-SizedFile (Join-Path $r49CopilotHome 'providers.json') 9999
+    New-SizedFile (Join-Path $r49CopilotCache 'c2.bin') 512
+    New-SizedFile (Join-Path $r49XdgCache 'copilot\c3.bin') 256
+
+    New-SizedFile (Join-Path $r49Profile '.vibe\logs\session\s1.jsonl') 1024
+    New-SizedFile (Join-Path $r49Profile '.vibe\.env') 9999
+    New-SizedFile (Join-Path $r49Profile '.vibe\config.toml') 9999
+    New-SizedFile (Join-Path $r49VibeHome 'logsibe.log') 512
+    New-SizedFile (Join-Path $r49VibeHome '.env') 9999
+
+    New-SizedFile (Join-Path $r49Profile '.factory\sessions\s1.jsonl') 1024
+    New-SizedFile (Join-Path $r49Profile '.factory\logs\droid.log') 512
+    New-SizedFile (Join-Path $r49Profile '.factory\cache\c1.bin') 512
+    New-SizedFile (Join-Path $r49Profile '.factory\settings.json') 9999
+    New-SizedFile (Join-Path $r49Profile '.factory\mcp.json') 9999
+    New-SizedFile (Join-Path $r49Profile '.factory\hooks.json') 9999
+
+    $r49Env = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+    $r49Env['COPILOT_HOME'] = $r49CopilotHome
+    $r49Env['COPILOT_CACHE_HOME'] = $r49CopilotCache
+    $r49Env['XDG_CACHE_HOME'] = $r49XdgCache
+    $r49Env['VIBE_HOME'] = $r49VibeHome
+    $r49Report = [AIStorageMap.Windows.Scanner]::Scan($r49Profile, [System.Threading.CancellationToken]::None, $r49Env)
+
+    $rCopilot = $r49Report.Apps | Where-Object Name -eq 'GitHub Copilot CLI'
+    Assert-Equal $rCopilot.Bytes 2816 'GitHub Copilot CLI should measure safe subdirs and caches while excluding secrets and config.'
+
+    $rVibe = $r49Report.Apps | Where-Object Name -eq 'Mistral Vibe'
+    Assert-Equal $rVibe.Bytes 1536 'Mistral Vibe should measure logs and VIBE_HOME logs while excluding .env and config.toml.'
+
+    $rDroid = $r49Report.Apps | Where-Object Name -eq 'Factory Droid'
+    Assert-Equal $rDroid.Bytes 2048 'Factory Droid should measure sessions, logs, and cache while excluding settings.json, mcp.json, and hooks.json.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

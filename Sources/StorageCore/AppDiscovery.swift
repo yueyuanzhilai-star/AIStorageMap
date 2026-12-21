@@ -137,7 +137,10 @@ public struct AppDiscovery: Sendable {
             foundryLocal(under: home),
             ramalama(under: home, env: env),
             kritaAIDiffusion(under: home),
-            podmanAILab(under: home)
+            podmanAILab(under: home),
+            githubCopilotCLI(under: home, env: env),
+            mistralVibe(under: home, env: env),
+            factoryDroid(under: home)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -232,6 +235,9 @@ public struct AppDiscovery: Sendable {
         case "ramalama": return "RamaLama"
         case "krita-ai-diffusion": return "Krita AI Diffusion"
         case "podman-ai-lab": return "Podman AI Lab"
+        case "github-copilot-cli": return "GitHub Copilot CLI"
+        case "mistral-vibe": return "Mistral Vibe"
+        case "factory-droid": return "Factory Droid"
         default: return appID
         }
     }
@@ -1579,6 +1585,66 @@ public struct AppDiscovery: Sendable {
             Location(".local/share/containers/podman-desktop/extensions-storage/redhat.ai-lab/models", .models, .localModels)
         ]
         return localData(id: "podman-ai-lab", name: "Podman AI Lab", markers: locations,
+                         locations: locations, under: home)
+    }
+
+    private func githubCopilotCLI(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // GitHub Copilot CLI sessions, logs, plugin data, and caches (~/.copilot, $COPILOT_HOME, $COPILOT_CACHE_HOME, $XDG_CACHE_HOME/copilot).
+        // Strictly excludes providers.json (plaintext API keys & bearer tokens), config.json, mcp-oauth-config/,
+        // mcp-secrets/, settings.json, permissions-config.json, mcp-config.json, lsp-config.json, and session-store.db.
+        let locations = [
+            Location(".copilot/session-state", .sessions, .workHistory),
+            Location(".copilot/command-history-state", .sessions, .workHistory),
+            Location(".copilot/logs", .logs, .diagnosticLog),
+            Location(".copilot/plugin-data", .appData, .appState),
+            Location("Library/Caches/copilot", .cache, .componentCache),
+            Location(".cache/copilot", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        let envSpecs: [(String, StorageCategory, StorageRole)] = [
+            ("session-state", .sessions, .workHistory),
+            ("command-history-state", .sessions, .workHistory),
+            ("logs", .logs, .diagnosticLog),
+            ("plugin-data", .appData, .appState)
+        ]
+        for (subdir, category, role) in envSpecs {
+            if let url = env.copilotHomeSubdirectoryURL(subdir) {
+                extra.append(ScanRoot(url: url, category: category, role: role, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+            }
+        }
+        if let cacheDir = env.copilotCacheURL() {
+            extra.append(ScanRoot(url: cacheDir, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let xdgCache = env.copilotXdgCacheURL() {
+            extra.append(ScanRoot(url: xdgCache, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "github-copilot-cli", name: "GitHub Copilot CLI", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func mistralVibe(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Mistral Vibe CLI session & diagnostic logs (~/.vibe/logs and $VIBE_HOME/logs).
+        // Strictly excludes ~/.vibe/.env (API keys), config.toml, config.d/, hooks.toml, and trusted_folders.toml.
+        let locations = [
+            Location(".vibe/logs", .logs, .diagnosticLog)
+        ]
+        var extra: [ScanRoot] = []
+        if let logsDir = env.vibeHomeSubdirectoryURL("logs") {
+            extra.append(ScanRoot(url: logsDir, category: .logs, role: .diagnosticLog, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "mistral-vibe", name: "Mistral Vibe", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func factoryDroid(under home: URL) -> ScanTarget? {
+        // Factory Droid CLI sessions, logs, and cache (~/.factory/{sessions,logs,cache}).
+        // Strictly excludes ~/.factory/{settings.json,settings.local.json,mcp.json,hooks.json} and auth/credentials.
+        let locations = [
+            Location(".factory/sessions", .sessions, .workHistory),
+            Location(".factory/logs", .logs, .diagnosticLog),
+            Location(".factory/cache", .cache, .componentCache)
+        ]
+        return localData(id: "factory-droid", name: "Factory Droid", markers: locations,
                          locations: locations, under: home)
     }
 
