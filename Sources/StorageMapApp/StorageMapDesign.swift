@@ -281,6 +281,12 @@ enum StorageTheme {
             adaptive(0x2563EB, 0x60A5FA)
         case "mem0":
             adaptive(0x9333EA, 0xC084FC)
+        case "devin-cli":
+            adaptive(0x0284C7, 0x38BDF8)
+        case "sourcegraph-cody":
+            adaptive(0xDB2777, 0xF472B6)
+        case "plandex":
+            adaptive(0xEA580C, 0xFB923C)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

@@ -1286,6 +1286,40 @@ try {
     $rMem0 = $r58Report.Apps | Where-Object Name -eq 'Mem0'
     Assert-Equal $rMem0.Bytes 2048 'Mem0 should measure cache and MEM0_DIR vectors while excluding history.db and config.json.'
 
+    # Round 59: Devin CLI (+ XDG_CACHE_HOME/devin), Sourcegraph Cody, and Plandex (+ PLANDEX_HOME)
+    $r59Profile = Join-Path $fixture 'r59-profile'
+    $r59XdgCache = Join-Path $fixture 'r59-xdg-cache'
+    $r59Plandex = Join-Path $fixture 'r59-plandex'
+
+    Add-FixtureFile (Join-Path $r59Profile '.cache\devin\c1.bin') 512
+    Add-FixtureFile (Join-Path $r59Profile '.local\state\devin\s1.log') 512
+    Add-FixtureFile (Join-Path $r59XdgCache 'devin\c2.bin') 1024
+    Add-FixtureFile (Join-Path $r59Profile '.config\devin\auth.json') 9999
+    Add-FixtureFile (Join-Path $r59Profile '.local\share\devin\cli\sessions.db') 9999
+
+    Add-FixtureFile (Join-Path $r59Profile 'AppData\Roaming\Code\User\globalStorage\sourcegraph.cody-ai\cache\c1.bin') 1024
+    Add-FixtureFile (Join-Path $r59Profile '.cache\cody\c2.bin') 1024
+    Add-FixtureFile (Join-Path $r59Profile 'AppData\Roaming\Code\User\globalStorage\sourcegraph.cody-ai\cody_settings.json') 9999
+
+    Add-FixtureFile (Join-Path $r59Profile '.plandex-home\cache\c1.bin') 1024
+    Add-FixtureFile (Join-Path $r59Profile '.plandex-home\accounts.json') 9999
+    Add-FixtureFile (Join-Path $r59Plandex 'logs\p.log') 1024
+    Add-FixtureFile (Join-Path $r59Plandex 'auth.json') 9999
+
+    $r59Env = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+    $r59Env['XDG_CACHE_HOME'] = $r59XdgCache
+    $r59Env['PLANDEX_HOME'] = $r59Plandex
+    $r59Report = [StorageMap.Windows.Scanner]::Scan($r59Profile, $cancellation, $r59Env)
+
+    $rDevin = $r59Report.Apps | Where-Object Name -eq 'Devin CLI'
+    Assert-Equal $rDevin.Bytes 2048 'Devin CLI should measure cache, state, and XDG_CACHE_HOME/devin while excluding .config/devin and sessions.db.'
+
+    $rCody = $r59Report.Apps | Where-Object Name -eq 'Sourcegraph Cody'
+    Assert-Equal $rCody.Bytes 2048 'Sourcegraph Cody should measure cache and logs while excluding cody_settings.json.'
+
+    $rPlandex = $r59Report.Apps | Where-Object Name -eq 'Plandex'
+    Assert-Equal $rPlandex.Bytes 2048 'Plandex should measure cache and PLANDEX_HOME logs while excluding accounts.json and auth.json.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

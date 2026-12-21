@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.90.0 (Build 93)
+
+- **Devin CLI (`$XDG_CACHE_HOME/devin` / `$XDG_STATE_HOME/devin`), Sourcegraph Cody & Plandex (`$PLANDEX_HOME`) Coverage (macOS 130 → 133 Tools, Windows 114 → 117 Tools, 105 → 106 Official Env Overrides, 466 → 470 Tests)**: Benchmarked Cognition Devin CLI on-disk XDG layouts (`docs.devin.ai`), Sourcegraph Cody VS Code globalStorage caches (`seanthegeek.net/doubleagent`), and Plandex `~/.plandex-home` layouts across macOS and Windows with 100% read-only symlink-safe traversal (`freedBytes: 0`):
+  - **Devin CLI (`devin-cli`, macOS + Windows)**: Tracks `~/.cache/devin`, `~/.local/state/devin`, plus official `XDG_CACHE_HOME/devin` and `XDG_STATE_HOME/devin` overrides (base-dir symlink-rejected), strictly excluding `~/.config/devin` (login credentials), `~/.local/share/devin/cli/sessions.db`, `cli-federal/sessions.db`, and `~/.devin-airgap-config/devin/config.json`.
+  - **Sourcegraph Cody (`sourcegraph-cody`, macOS + Windows)**: Tracks VS Code `globalStorage/sourcegraph.cody-ai/{cache,logs}`, `Library/Caches/com.sourcegraph.cody` (`AppData\Local\cody\cache` on Windows), and `~/.cache/cody`, strictly excluding `cody_settings.json` and access tokens.
+  - **Plandex (`plandex`, macOS + Windows)**: Tracks `~/.plandex-home/{cache,logs,tmp}` plus official `PLANDEX_HOME/{cache,logs,tmp}` override (base-dir symlink-rejected), strictly excluding `accounts.json`, `auth.json`, `.credentials.json`, and `db/`.
+- **Verification**: Expanded `StorageHistory.supportedIDs` to all **133** built-in macOS rules, added 4 isolated Swift unit tests (`DevinCodyPlandexTests`, **470** total), and added Round 59 Windows fixture assertions for all 3 tools and env overrides.
+
 ## 0.89.0 (Build 92)
 
 - **CI Green Restoration (`Tests/StorageCoreTests/ExternalArchiveTests.swift`)**: Restored the POSIX `ustar` TAR size header byte offset (`124`) that had been accidentally altered by a batch count substitution in `v0.88.0`, resolving all 3 `transferIneligible` failures on GitHub Actions `macos-15`.

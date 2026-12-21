@@ -167,7 +167,10 @@ public struct AppDiscovery: Sendable {
             browserUse(under: home, env: env),
             codebuff(under: home, env: env),
             tabnine(under: home),
-            mem0(under: home, env: env)
+            mem0(under: home, env: env),
+            devinCLI(under: home, env: env),
+            sourcegraphCody(under: home),
+            plandex(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -292,6 +295,9 @@ public struct AppDiscovery: Sendable {
         case "codebuff": return "Codebuff"
         case "tabnine": return "Tabnine"
         case "mem0": return "Mem0"
+        case "devin-cli": return "Devin CLI"
+        case "sourcegraph-cody": return "Sourcegraph Cody"
+        case "plandex": return "Plandex"
         default: return appID
         }
     }
@@ -2235,6 +2241,61 @@ public struct AppDiscovery: Sendable {
             }
         }
         return localData(id: "mem0", name: "Mem0", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func devinCLI(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Devin CLI XDG caches and logs (~/.cache/devin, ~/.local/state/devin, $XDG_CACHE_HOME/devin, $XDG_STATE_HOME/devin).
+        // Strictly excludes ~/.config/devin (auth credentials), ~/.local/share/devin/cli/sessions.db, cli-federal/sessions.db, and ~/.devin-airgap-config/devin/config.json.
+        let locations = [
+            Location(".cache/devin", .cache, .componentCache),
+            Location(".local/state/devin", .logs, .diagnosticLog)
+        ]
+        var extra: [ScanRoot] = []
+        if let cacheURL = env.devinXdgCacheURL() {
+            extra.append(ScanRoot(url: cacheURL, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let stateURL = env.devinXdgStateURL() {
+            extra.append(ScanRoot(url: stateURL, category: .logs, role: .diagnosticLog, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "devin-cli", name: "Devin CLI", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func sourcegraphCody(under home: URL) -> ScanTarget? {
+        // Sourcegraph Cody VS Code globalStorage caches/logs and platform caches.
+        // Strictly excludes cody_settings.json, chat state, and Sourcegraph access tokens.
+        let extRoot = "Library/Application Support/Code/User/globalStorage/sourcegraph.cody-ai"
+        let locations = [
+            Location(extRoot + "/cache", .cache, .componentCache),
+            Location(extRoot + "/logs", .logs, .diagnosticLog),
+            Location("Library/Caches/com.sourcegraph.cody", .cache, .componentCache),
+            Location(".cache/cody", .cache, .componentCache)
+        ]
+        return localData(id: "sourcegraph-cody", name: "Sourcegraph Cody", markers: locations,
+                         locations: locations, under: home)
+    }
+
+    private func plandex(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Plandex (~/.plandex-home and $PLANDEX_HOME) caches, logs, and temp files.
+        // Strictly excludes accounts.json, auth.json, .credentials.json, and db/.
+        let locations = [
+            Location(".plandex-home/cache", .cache, .componentCache),
+            Location(".plandex-home/logs", .logs, .diagnosticLog),
+            Location(".plandex-home/tmp", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        let envSpecs: [(String, StorageCategory, StorageRole)] = [
+            ("cache", .cache, .componentCache),
+            ("logs", .logs, .diagnosticLog),
+            ("tmp", .cache, .componentCache)
+        ]
+        for (subdir, category, role) in envSpecs {
+            if let url = env.plandexHomeSubdirectoryURL(subdir) {
+                extra.append(ScanRoot(url: url, category: category, role: role, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+            }
+        }
+        return localData(id: "plandex", name: "Plandex", markers: locations,
                          locations: locations, extraRoots: extra, under: home)
     }
 

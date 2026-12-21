@@ -609,6 +609,18 @@ public struct EnvironmentPathResolver: Sendable {
         resolveExistingDirectory(environment["MEM0_DIR"], subdirectory: subdirectory)
     }
 
+    public func devinXdgCacheURL() -> URL? {
+        resolveExistingDirectory(environment["XDG_CACHE_HOME"], subdirectory: "devin")
+    }
+
+    public func devinXdgStateURL() -> URL? {
+        resolveExistingDirectory(environment["XDG_STATE_HOME"], subdirectory: "devin")
+    }
+
+    public func plandexHomeSubdirectoryURL(_ subdirectory: String) -> URL? {
+        resolveExistingDirectory(environment["PLANDEX_HOME"], subdirectory: subdirectory)
+    }
+
     public func resolveExistingDirectory(_ rawValue: String?, subdirectory: String? = nil) -> URL? {
         guard let rawValue else { return nil }
         let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)

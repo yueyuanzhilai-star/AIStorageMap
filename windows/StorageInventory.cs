@@ -754,6 +754,24 @@ namespace StorageMap.Windows
                 @".mem0\cache",
                 @".mem0\logs",
                 @".mem0\vectors"
+            }, new string[0], new string[0]),
+            // Devin CLI XDG cache and state; strictly excludes .config\devin, .local\share\devin\cli\sessions.db, and airgap config.
+            new Rule("Devin CLI", new[] {
+                @".cache\devin",
+                @".local\state\devin"
+            }, new string[0], new string[0]),
+            // Sourcegraph Cody extension caches and logs; strictly excludes cody_settings.json and access tokens.
+            new Rule("Sourcegraph Cody", new[] {
+                @"AppData\Roaming\Code\User\globalStorage\sourcegraph.cody-ai\cache",
+                @"AppData\Roaming\Code\User\globalStorage\sourcegraph.cody-ai\logs",
+                @"AppData\Local\cody\cache",
+                @".cache\cody"
+            }, new string[0], new string[0]),
+            // Plandex cache, logs, and temp files; strictly excludes accounts.json, auth.json, .credentials.json, and db.
+            new Rule("Plandex", new[] {
+                @".plandex-home\cache",
+                @".plandex-home\logs",
+                @".plandex-home\tmp"
             }, new string[0], new string[0])
         };
 
@@ -1307,6 +1325,20 @@ namespace StorageMap.Windows
                 AddResolvedEnvPath(results, mem0Dir, "cache", profileFullPath);
                 AddResolvedEnvPath(results, mem0Dir, "logs", profileFullPath);
                 AddResolvedEnvPath(results, mem0Dir, "vectors", profileFullPath);
+            }
+            else if (string.Equals(appName, "Devin CLI", StringComparison.Ordinal))
+            {
+                string xdgCache = GetEnvValue("XDG_CACHE_HOME", overrides);
+                AddResolvedEnvPath(results, xdgCache, "devin", profileFullPath);
+                string xdgState = GetEnvValue("XDG_STATE_HOME", overrides);
+                AddResolvedEnvPath(results, xdgState, "devin", profileFullPath);
+            }
+            else if (string.Equals(appName, "Plandex", StringComparison.Ordinal))
+            {
+                string plandexHome = GetEnvValue("PLANDEX_HOME", overrides);
+                AddResolvedEnvPath(results, plandexHome, "cache", profileFullPath);
+                AddResolvedEnvPath(results, plandexHome, "logs", profileFullPath);
+                AddResolvedEnvPath(results, plandexHome, "tmp", profileFullPath);
             }
             return results;
         }

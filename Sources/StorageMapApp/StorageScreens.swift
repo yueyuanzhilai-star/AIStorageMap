@@ -2197,6 +2197,9 @@ struct AppStorageGlyph: View {
         case "codebuff": "bolt.horizontal.fill"
         case "tabnine": "text.cursor"
         case "mem0": "brain.head.profile"
+        case "devin-cli": "cpu.fill"
+        case "sourcegraph-cody": "magnifyingglass.circle.fill"
+        case "plandex": "list.bullet.rectangle.portrait.fill"
         default: "app"
         }
     }

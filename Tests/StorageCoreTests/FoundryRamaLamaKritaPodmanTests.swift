@@ -121,7 +121,7 @@ final class FoundryRamaLamaKritaPodmanTests: XCTestCase {
         XCTAssertNil(resolver.ramalamaStoreURL())
         XCTAssertNil(resolver.ramalamaXdgDataURL())
 
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 130)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 133)
         for id in ["foundry-local", "ramalama", "krita-ai-diffusion", "podman-ai-lab"] {
             XCTAssertTrue(StorageHistory.supportedIDs.contains(id), "Missing \(id)")
         }
