@@ -126,7 +126,7 @@ final class AIChatGptmeLlmCliTests: XCTestCase {
         }
     }
 
-    func testRound60SymlinkOverridesRejectedAndHistorySupports145Tools() throws {
+    func testRound60SymlinkOverridesRejectedAndHistorySupports148Tools() throws {
         let root = try makeRealTempDir(prefix: "r60-symlink-test")
         defer { try? FileManager.default.removeItem(at: root) }
         let home = root.appendingPathComponent("home", isDirectory: true)
@@ -157,7 +157,7 @@ final class AIChatGptmeLlmCliTests: XCTestCase {
         XCTAssertNil(resolver.gptmeLogsHomeURL())
         XCTAssertNil(resolver.llmUserPathSubdirectoryURL("gguf"))
 
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 145)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 148)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("aichat"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("gptme"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("llm-cli"))

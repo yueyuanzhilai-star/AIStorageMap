@@ -697,6 +697,30 @@ public struct EnvironmentPathResolver: Sendable {
         resolveExistingDirectory(environment["XDG_CACHE_HOME"], subdirectory: "mlflow")
     }
 
+    public func labelStudioMediaDirURL() -> URL? {
+        resolveExistingDirectory(environment["LABEL_STUDIO_BASE_DATA_DIR"], subdirectory: "media")
+    }
+
+    public func labelStudioExportDirURL() -> URL? {
+        resolveExistingDirectory(environment["LABEL_STUDIO_BASE_DATA_DIR"], subdirectory: "export")
+    }
+
+    public func zenmlLocalStoresDirURL() -> URL? {
+        resolveExistingDirectory(environment["ZENML_CONFIG_PATH"], subdirectory: "local_stores")
+    }
+
+    public func weaviatePersistenceDataPathURL() -> URL? {
+        resolveExistingDirectory(environment["PERSISTENCE_DATA_PATH"])
+    }
+
+    public func weaviateEmbeddedXdgCacheURL() -> URL? {
+        resolveExistingDirectory(environment["XDG_CACHE_HOME"], subdirectory: "weaviate-embedded")
+    }
+
+    public func weaviateXdgDataURL() -> URL? {
+        resolveExistingDirectory(environment["XDG_DATA_HOME"], subdirectory: "weaviate")
+    }
+
     public func resolveExistingDirectory(_ rawValue: String?, subdirectory: String? = nil) -> URL? {
         guard let rawValue else { return nil }
         let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)

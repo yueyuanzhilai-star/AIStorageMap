@@ -121,7 +121,7 @@ final class LlamaIndexCrawl4AiSklearnTests: XCTestCase {
     }
 
     func testStorageHistorySupportsAll81BuiltInTools() {
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 145)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 148)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("llamaindex-cache"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("crawl4ai-cache"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("sklearn-data"))

@@ -109,7 +109,7 @@ final class CodebuffTabnineMem0Tests: XCTestCase {
         }
     }
 
-    func testRound58SymlinkOverridesRejectedAndHistorySupports145Tools() throws {
+    func testRound58SymlinkOverridesRejectedAndHistorySupports148Tools() throws {
         let root = try makeRealTempDir(prefix: "r58-symlink-test")
         defer { try? FileManager.default.removeItem(at: root) }
         let home = root.appendingPathComponent("home", isDirectory: true)
@@ -131,7 +131,7 @@ final class CodebuffTabnineMem0Tests: XCTestCase {
         XCTAssertNil(resolver.codebuffDataSubdirectoryURL("cache"))
         XCTAssertNil(resolver.mem0DirSubdirectoryURL("cache"))
 
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 145)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 148)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("codebuff"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("tabnine"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("mem0"))

@@ -2212,6 +2212,9 @@ struct AppStorageGlyph: View {
         case "composio": "puzzlepiece.extension.fill"
         case "dvc-cache": "externaldrive.badge.timemachine"
         case "mlflow": "chart.xyaxis.line"
+        case "label-studio": "tag.square.fill"
+        case "zenml": "point.3.connected.trianglepath.dotted"
+        case "weaviate-embedded": "cylinder.split.1x2.fill"
         default: "app"
         }
     }

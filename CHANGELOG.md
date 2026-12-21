@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.95.0 (Build 98)
+
+- **130+ Windows Tools Milestone — Label Studio (`$LABEL_STUDIO_BASE_DATA_DIR`), ZenML (`$ZENML_CONFIG_PATH`) & Weaviate Embedded (`$PERSISTENCE_DATA_PATH`) Coverage (macOS 145 → 148 Tools, Windows 129 → 132 Tools, 119 → 122 Official Env Overrides, 486 → 490 Tests)**: Benchmarked `HumanSignal/label-studio` dataset media/export storage, `zenml-io/zenml` local artifact stores, and `weaviate/weaviate` embedded server binary caches & vector persistence across macOS and Windows with 100% read-only symlink-safe traversal (`freedBytes: 0`):
+  - **Label Studio (`label-studio`, macOS + Windows)**: Tracks `media` and `export` subdirectories under `Library/Application Support/label-studio` (`AppData\Local\label-studio\label-studio` on Windows), `~/.local/share/label-studio`, and official `$LABEL_STUDIO_BASE_DATA_DIR/{media,export}` overrides, strictly excluding `label_studio.sqlite3` (user accounts & API tokens) and `.env`.
+  - **ZenML (`zenml`, macOS + Windows)**: Tracks `local_stores` under `Library/Application Support/zenml` (`AppData\Local\zenml` on Windows), `~/.config/zenml`, and official `$ZENML_CONFIG_PATH/local_stores`, strictly excluding `config.yaml` (active store credentials & server URLs) and `.env`.
+  - **Weaviate Embedded (`weaviate-embedded`, macOS + Windows)**: Tracks `~/.cache/weaviate-embedded`, `~/.local/share/weaviate`, Windows `AppData\Local\weaviate-embedded`, plus official `$PERSISTENCE_DATA_PATH`, `$XDG_CACHE_HOME/weaviate-embedded`, and `$XDG_DATA_HOME/weaviate`, strictly excluding `weaviate-config.json` and `.env`.
+- **Verification**: Expanded `StorageHistory.supportedIDs` and `SnapshotDiffTests` `expected` set in lockstep to all **148** built-in macOS rules, crossed **132** native Windows inventory rules, added 4 isolated Swift unit tests (`LabelStudioZenmlWeaviateTests`, **490** total), and added Round 64 Windows fixture assertions.
+
 ## 0.94.0 (Build 97)
 
 - **Composio (`$COMPOSIO_CACHE_DIR`), DVC Cache (`$DVC_SITE_CACHE_DIR`) & MLflow (`$MLFLOW_ARTIFACT_ROOT`) Coverage (macOS 142 → 145 Tools, Windows 126 → 129 Tools, 116 → 119 Official Env Overrides, 482 → 486 Tests)**: Benchmarked `ComposioHQ/composio` MCP plugin/cache layouts, `iterative/dvc` ML dataset/model site caches, and `mlflow/mlflow` local cache & artifact stores across macOS and Windows with 100% read-only symlink-safe traversal (`freedBytes: 0`):

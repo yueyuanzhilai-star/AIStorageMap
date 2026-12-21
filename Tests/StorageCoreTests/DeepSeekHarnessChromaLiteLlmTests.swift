@@ -113,7 +113,7 @@ final class DeepSeekHarnessChromaLiteLlmTests: XCTestCase {
         XCTAssertFalse(paths.contains(where: { $0.contains("config.yaml") }), "Unexpected LiteLLM config.yaml secret path")
     }
 
-    func testRound62SymlinkOverridesRejectedAndHistorySupports145Tools() throws {
+    func testRound62SymlinkOverridesRejectedAndHistorySupports148Tools() throws {
         let root = try makeRealTempDir(prefix: "r62-symlink-test")
         defer { try? FileManager.default.removeItem(at: root) }
         let home = root.appendingPathComponent("home", isDirectory: true)
@@ -142,7 +142,7 @@ final class DeepSeekHarnessChromaLiteLlmTests: XCTestCase {
         XCTAssertNil(resolver.litellmCacheDirURL())
         XCTAssertNil(resolver.litellmXdgCacheURL())
 
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 145)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 148)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("deepseek-harness"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("chromadb-cache"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("litellm-cache"))

@@ -1480,6 +1480,47 @@ try {
     $rMlflow = $r63Report.Apps | Where-Object Name -eq 'MLflow'
     Assert-Equal $rMlflow.Bytes 2048 'MLflow should measure cache, MLFLOW_ARTIFACT_ROOT, and XDG_CACHE_HOME/mlflow while excluding credentials.'
 
+    # Round 64: Label Studio, ZenML, Weaviate Embedded (130+ Windows Tools Milestone)
+    $r64Profile = Join-Path $fixture 'r64-profile'
+    $r64LabelStudio = Join-Path $fixture 'r64-label-studio'
+    $r64Zenml = Join-Path $fixture 'r64-zenml'
+    $r64WeaviatePersist = Join-Path $fixture 'r64-weaviate-persist'
+    $r64XdgCache = Join-Path $fixture 'r64-xdg-cache'
+    $r64XdgData = Join-Path $fixture 'r64-xdg-data'
+
+    Add-FixtureFile (Join-Path $r64Profile 'AppData\Local\label-studio\label-studio\media\img1.png') 512
+    Add-FixtureFile (Join-Path $r64Profile 'AppData\Local\label-studio\label-studio\label_studio.sqlite3') 9999
+    Add-FixtureFile (Join-Path $r64LabelStudio 'media\img2.png') 512
+    Add-FixtureFile (Join-Path $r64LabelStudio 'export\batch.json') 1024
+    Add-FixtureFile (Join-Path $r64LabelStudio 'label_studio.sqlite3') 9999
+
+    Add-FixtureFile (Join-Path $r64Profile 'AppData\Local\zenml\local_stores\art1.bin') 512
+    Add-FixtureFile (Join-Path $r64Profile 'AppData\Local\zenml\config.yaml') 9999
+    Add-FixtureFile (Join-Path $r64Zenml 'local_stores\art2.bin') 1536
+    Add-FixtureFile (Join-Path $r64Zenml 'config.yaml') 9999
+
+    Add-FixtureFile (Join-Path $r64Profile '.cache\weaviate-embedded\weaviate.bin') 512
+    Add-FixtureFile (Join-Path $r64WeaviatePersist 'index.db') 512
+    Add-FixtureFile (Join-Path $r64XdgCache 'weaviate-embedded\bin2.bin') 512
+    Add-FixtureFile (Join-Path $r64XdgData 'weaviate\shard1.bin') 512
+
+    $r64Env = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+    $r64Env['LABEL_STUDIO_BASE_DATA_DIR'] = $r64LabelStudio
+    $r64Env['ZENML_CONFIG_PATH'] = $r64Zenml
+    $r64Env['PERSISTENCE_DATA_PATH'] = $r64WeaviatePersist
+    $r64Env['XDG_CACHE_HOME'] = $r64XdgCache
+    $r64Env['XDG_DATA_HOME'] = $r64XdgData
+    $r64Report = [StorageMap.Windows.Scanner]::Scan($r64Profile, $cancellation, $r64Env)
+
+    $rLabelStudio = $r64Report.Apps | Where-Object Name -eq 'Label Studio'
+    Assert-Equal $rLabelStudio.Bytes 2048 'Label Studio should measure media and export directories while excluding label_studio.sqlite3.'
+
+    $rZenml = $r64Report.Apps | Where-Object Name -eq 'ZenML'
+    Assert-Equal $rZenml.Bytes 2048 'ZenML should measure local_stores while excluding config.yaml.'
+
+    $rWeaviate = $r64Report.Apps | Where-Object Name -eq 'Weaviate Embedded'
+    Assert-Equal $rWeaviate.Bytes 2048 'Weaviate Embedded should measure binary cache, PERSISTENCE_DATA_PATH, and XDG directories.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

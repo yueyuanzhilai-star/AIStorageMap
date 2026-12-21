@@ -114,7 +114,7 @@ final class FabricForgePearAITests: XCTestCase {
         }
     }
 
-    func testXdgConfigSymlinkIsRejectedAndHistorySupports145Tools() throws {
+    func testXdgConfigSymlinkIsRejectedAndHistorySupports148Tools() throws {
         let root = try makeRealTempDir(prefix: "r55-symlink-test")
         defer { try? FileManager.default.removeItem(at: root) }
         let home = root.appendingPathComponent("home", isDirectory: true)
@@ -130,7 +130,7 @@ final class FabricForgePearAITests: XCTestCase {
         )
         XCTAssertNil(resolver.fabricXdgConfigSubdirectoryURL("sessions"))
 
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 145)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 148)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("fabric-cli"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("forgecode"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("pearai"))

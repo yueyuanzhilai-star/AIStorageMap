@@ -846,6 +846,24 @@ namespace StorageMap.Windows
             new Rule("MLflow", new[] {
                 @".cache\mlflow",
                 @"AppData\Local\mlflow\cache"
+            }, new string[0], new string[0]),
+            // Label Studio uploaded media and export payloads; strictly excludes label_studio.sqlite3 (accounts/API tokens) and .env.
+            new Rule("Label Studio", new[] {
+                @"AppData\Local\label-studio\label-studio\media",
+                @"AppData\Local\label-studio\label-studio\export",
+                @".local\share\label-studio\media",
+                @".local\share\label-studio\export"
+            }, new string[0], new string[0]),
+            // ZenML local artifact stores; strictly excludes config.yaml (store credentials & server URLs) and .env.
+            new Rule("ZenML", new[] {
+                @"AppData\Local\zenml\local_stores",
+                @".config\zenml\local_stores"
+            }, new string[0], new string[0]),
+            // Weaviate Embedded server binary cache and local vector persistence; strictly excludes config/API keys and .env.
+            new Rule("Weaviate Embedded", new[] {
+                @".cache\weaviate-embedded",
+                @".local\share\weaviate",
+                @"AppData\Local\weaviate-embedded"
             }, new string[0], new string[0])
         };
 
@@ -1484,6 +1502,24 @@ namespace StorageMap.Windows
                 AddResolvedEnvPath(results, GetEnvValue("MLFLOW_ARTIFACT_ROOT", overrides), null, profileFullPath);
                 string xdgCache = GetEnvValue("XDG_CACHE_HOME", overrides);
                 AddResolvedEnvPath(results, xdgCache, "mlflow", profileFullPath);
+            }
+            else if (string.Equals(appName, "Label Studio", StringComparison.Ordinal))
+            {
+                string lsBase = GetEnvValue("LABEL_STUDIO_BASE_DATA_DIR", overrides);
+                AddResolvedEnvPath(results, lsBase, "media", profileFullPath);
+                AddResolvedEnvPath(results, lsBase, "export", profileFullPath);
+            }
+            else if (string.Equals(appName, "ZenML", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("ZENML_CONFIG_PATH", overrides), "local_stores", profileFullPath);
+            }
+            else if (string.Equals(appName, "Weaviate Embedded", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("PERSISTENCE_DATA_PATH", overrides), null, profileFullPath);
+                string xdgCache = GetEnvValue("XDG_CACHE_HOME", overrides);
+                AddResolvedEnvPath(results, xdgCache, "weaviate-embedded", profileFullPath);
+                string xdgData = GetEnvValue("XDG_DATA_HOME", overrides);
+                AddResolvedEnvPath(results, xdgData, "weaviate", profileFullPath);
             }
             return results;
         }

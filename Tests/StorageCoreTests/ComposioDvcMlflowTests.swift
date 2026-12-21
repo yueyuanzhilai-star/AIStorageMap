@@ -115,7 +115,7 @@ final class ComposioDvcMlflowTests: XCTestCase {
         XCTAssertFalse(paths.contains(where: { $0.contains("credentials") }), "Unexpected MLflow credentials path")
     }
 
-    func testRound63SymlinkOverridesRejectedAndHistorySupports145Tools() throws {
+    func testRound63SymlinkOverridesRejectedAndHistorySupports148Tools() throws {
         let root = try makeRealTempDir(prefix: "r63-symlink-test")
         defer { try? FileManager.default.removeItem(at: root) }
         let home = root.appendingPathComponent("home", isDirectory: true)
@@ -145,7 +145,7 @@ final class ComposioDvcMlflowTests: XCTestCase {
         XCTAssertNil(resolver.mlflowArtifactRootURL())
         XCTAssertNil(resolver.mlflowXdgCacheURL())
 
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 145)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 148)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("composio"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("dvc-cache"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("mlflow"))

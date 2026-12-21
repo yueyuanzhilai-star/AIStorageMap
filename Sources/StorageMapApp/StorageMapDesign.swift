@@ -311,6 +311,12 @@ enum StorageTheme {
             adaptive(0x0F766E, 0x2DD4BF)
         case "mlflow":
             adaptive(0x2563EB, 0x60A5FA)
+        case "label-studio":
+            adaptive(0xE11D48, 0xFB7185)
+        case "zenml":
+            adaptive(0x7C3AED, 0xA78BFA)
+        case "weaviate-embedded":
+            adaptive(0x16A34A, 0x4ADE80)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

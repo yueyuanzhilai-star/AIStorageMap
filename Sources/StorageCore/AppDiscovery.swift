@@ -182,7 +182,10 @@ public struct AppDiscovery: Sendable {
             litellmCache(under: home, env: env),
             composio(under: home, env: env),
             dvcCache(under: home, env: env),
-            mlflow(under: home, env: env)
+            mlflow(under: home, env: env),
+            labelStudio(under: home, env: env),
+            zenml(under: home, env: env),
+            weaviateEmbedded(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -322,6 +325,9 @@ public struct AppDiscovery: Sendable {
         case "composio": return "Composio"
         case "dvc-cache": return "DVC Cache"
         case "mlflow": return "MLflow"
+        case "label-studio": return "Label Studio"
+        case "zenml": return "ZenML"
+        case "weaviate-embedded": return "Weaviate Embedded"
         default: return appID
         }
     }
@@ -2560,6 +2566,63 @@ public struct AppDiscovery: Sendable {
             extra.append(ScanRoot(url: url, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
         }
         return localData(id: "mlflow", name: "MLflow", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func labelStudio(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Label Studio (HumanSignal/label-studio) uploaded media and export payloads only.
+        // Strictly excludes label_studio.sqlite3 (user accounts & API tokens) and .env.
+        let locations = [
+            Location("Library/Application Support/label-studio/media", .appData, .appState),
+            Location("Library/Application Support/label-studio/export", .cache, .componentCache),
+            Location(".local/share/label-studio/media", .appData, .appState),
+            Location(".local/share/label-studio/export", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        if let url = env.labelStudioMediaDirURL() {
+            extra.append(ScanRoot(url: url, category: .appData, role: .appState, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let url = env.labelStudioExportDirURL() {
+            extra.append(ScanRoot(url: url, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "label-studio", name: "Label Studio", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func zenml(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // ZenML (zenml-io/zenml) local artifact stores under Library/Application Support/zenml/local_stores,
+        // ~/.config/zenml/local_stores, and $ZENML_CONFIG_PATH/local_stores.
+        // Strictly excludes config.yaml (active store credentials & server URLs) and .env.
+        let locations = [
+            Location("Library/Application Support/zenml/local_stores", .appData, .appState),
+            Location(".config/zenml/local_stores", .appData, .appState)
+        ]
+        var extra: [ScanRoot] = []
+        if let url = env.zenmlLocalStoresDirURL() {
+            extra.append(ScanRoot(url: url, category: .appData, role: .appState, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "zenml", name: "ZenML", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func weaviateEmbedded(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Weaviate Embedded (weaviate/weaviate) server binary cache (~/.cache/weaviate-embedded) and local vector persistence (~/.local/share/weaviate, $PERSISTENCE_DATA_PATH).
+        // Strictly excludes weaviate-config.json, .env, and API/OIDC credentials.
+        let locations = [
+            Location(".cache/weaviate-embedded", .cache, .componentCache),
+            Location(".local/share/weaviate", .appData, .appState)
+        ]
+        var extra: [ScanRoot] = []
+        if let url = env.weaviatePersistenceDataPathURL() {
+            extra.append(ScanRoot(url: url, category: .appData, role: .appState, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let url = env.weaviateEmbeddedXdgCacheURL() {
+            extra.append(ScanRoot(url: url, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let url = env.weaviateXdgDataURL() {
+            extra.append(ScanRoot(url: url, category: .appData, role: .appState, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "weaviate-embedded", name: "Weaviate Embedded", markers: locations,
                          locations: locations, extraRoots: extra, under: home)
     }
 

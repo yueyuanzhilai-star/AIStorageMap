@@ -148,7 +148,7 @@ final class KimiInterpreterGrokTests: XCTestCase {
         XCTAssertNil(resolver.kimiShareSubdirectoryURL("sessions"))
         XCTAssertNil(resolver.interpreterHomeSubdirectoryURL("sessions"))
 
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 145)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 148)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("kimi-code"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("open-interpreter"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("grok-cli"))
