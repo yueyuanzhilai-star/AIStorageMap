@@ -2182,6 +2182,9 @@ struct AppStorageGlyph: View {
         case "kimi-code": "moon.stars.fill"
         case "open-interpreter": "applescript.fill"
         case "grok-cli": "bolt.fill"
+        case "inspect-ai": "magnifyingglass.circle.fill"
+        case "codebuddy": "person.2.wave.2.fill"
+        case "arize-phoenix": "flame.fill"
         default: "app"
         }
     }

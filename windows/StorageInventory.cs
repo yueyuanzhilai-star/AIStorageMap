@@ -638,6 +638,25 @@ namespace StorageMap.Windows
                 @".grok\sessions",
                 @".grok\logs",
                 @".grok\cache"
+            }, new string[0], new string[0]),
+            // UK AISI Inspect AI model generation cache; strictly excludes .env and inspect.yaml.
+            new Rule("Inspect AI", new[] {
+                @"AppData\Local\inspect_ai\Cache",
+                @".cache\inspect_ai"
+            }, new string[0], new string[0]),
+            // CodeBuddy CLI & Agent projects, sessions, logs, and cache; strictly excludes .env, env.sh, credentials, memory, settings.json, and SQLite DBs.
+            new Rule("CodeBuddy", new[] {
+                @".codebuddy\projects",
+                @".codebuddy\sessions",
+                @".codebuddy\logs",
+                @".codebuddy\cache"
+            }, new string[0], new string[0]),
+            // Arize Phoenix local trace/log/cache artifacts; strictly excludes phoenix.db and .env.
+            new Rule("Arize Phoenix", new[] {
+                @".phoenix\traces",
+                @".phoenix\logs",
+                @".phoenix\cache",
+                @".phoenix\exports"
             }, new string[0], new string[0])
         };
 
@@ -1134,6 +1153,28 @@ namespace StorageMap.Windows
                 AddResolvedEnvPath(results, interpreterHome, "archived_sessions", profileFullPath);
                 AddResolvedEnvPath(results, interpreterHome, "logs", profileFullPath);
                 AddResolvedEnvPath(results, interpreterHome, "cache", profileFullPath);
+            }
+            else if (string.Equals(appName, "Inspect AI", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("INSPECT_CACHE_DIR", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("INSPECT_LOG_DIR", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("XDG_CACHE_HOME", overrides), "inspect_ai", profileFullPath);
+            }
+            else if (string.Equals(appName, "CodeBuddy", StringComparison.Ordinal))
+            {
+                string codeBuddyHome = GetEnvValue("CODEBUDDY_HOME", overrides);
+                AddResolvedEnvPath(results, codeBuddyHome, "projects", profileFullPath);
+                AddResolvedEnvPath(results, codeBuddyHome, "sessions", profileFullPath);
+                AddResolvedEnvPath(results, codeBuddyHome, "logs", profileFullPath);
+                AddResolvedEnvPath(results, codeBuddyHome, "cache", profileFullPath);
+            }
+            else if (string.Equals(appName, "Arize Phoenix", StringComparison.Ordinal))
+            {
+                string phoenixDir = GetEnvValue("PHOENIX_WORKING_DIR", overrides);
+                AddResolvedEnvPath(results, phoenixDir, "traces", profileFullPath);
+                AddResolvedEnvPath(results, phoenixDir, "logs", profileFullPath);
+                AddResolvedEnvPath(results, phoenixDir, "cache", profileFullPath);
+                AddResolvedEnvPath(results, phoenixDir, "exports", profileFullPath);
             }
             return results;
         }

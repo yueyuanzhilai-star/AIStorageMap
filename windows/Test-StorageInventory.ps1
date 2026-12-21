@@ -1096,6 +1096,51 @@ try {
     $rGrok = $r53Report.Apps | Where-Object Name -eq 'Grok CLI'
     Assert-Equal $rGrok.Bytes 2048 'Grok CLI should measure sessions, logs, and cache while excluding user-settings.json, workspace-trust.json, and generated-media.'
 
+    # Round 54: Inspect AI, CodeBuddy, Arize Phoenix (100+ Windows Tools & 100 Env Overrides Milestone)
+    $r54Profile = Join-Path $fixture 'r54-profile'
+    $r54InspectCache = Join-Path $fixture 'r54-inspect-cache'
+    $r54InspectLogs = Join-Path $fixture 'r54-inspect-logs'
+    $r54XdgCache = Join-Path $fixture 'r54-xdg-cache'
+    $r54CodeBuddyHome = Join-Path $fixture 'r54-codebuddy-home'
+    $r54PhoenixDir = Join-Path $fixture 'r54-phoenix-dir'
+
+    Add-FixtureFile (Join-Path $r54Profile 'AppData\Local\inspect_ai\Cache\gen1.json') 1024
+    Add-FixtureFile (Join-Path $r54Profile '.cache\inspect_ai\gen2.json') 512
+    Add-FixtureFile (Join-Path $r54InspectCache 'gen3.json') 512
+    Add-FixtureFile (Join-Path $r54InspectLogs 'eval1.eval') 256
+    Add-FixtureFile (Join-Path $r54XdgCache 'inspect_ai\gen4.json') 256
+
+    Add-FixtureFile (Join-Path $r54Profile '.codebuddy\projects\p1.jsonl') 1024
+    Add-FixtureFile (Join-Path $r54Profile '.codebuddy\logs\cb.log') 512
+    Add-FixtureFile (Join-Path $r54Profile '.codebuddy\env.sh') 9999
+    Add-FixtureFile (Join-Path $r54Profile '.codebuddy\.env') 9999
+    Add-FixtureFile (Join-Path $r54CodeBuddyHome 'sessions\s2.jsonl') 512
+    Add-FixtureFile (Join-Path $r54CodeBuddyHome 'env.sh') 9999
+
+    Add-FixtureFile (Join-Path $r54Profile '.phoenix\traces\t1.parquet') 1024
+    Add-FixtureFile (Join-Path $r54Profile '.phoenix\cache\c1.bin') 512
+    Add-FixtureFile (Join-Path $r54Profile '.phoenix\phoenix.db') 9999
+    Add-FixtureFile (Join-Path $r54Profile '.phoenix\.env') 9999
+    Add-FixtureFile (Join-Path $r54PhoenixDir 'exports\e1.parquet') 512
+    Add-FixtureFile (Join-Path $r54PhoenixDir 'phoenix.db') 9999
+
+    $r54Env = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+    $r54Env['INSPECT_CACHE_DIR'] = $r54InspectCache
+    $r54Env['INSPECT_LOG_DIR'] = $r54InspectLogs
+    $r54Env['XDG_CACHE_HOME'] = $r54XdgCache
+    $r54Env['CODEBUDDY_HOME'] = $r54CodeBuddyHome
+    $r54Env['PHOENIX_WORKING_DIR'] = $r54PhoenixDir
+    $r54Report = [StorageMap.Windows.Scanner]::Scan($r54Profile, $cancellation, $r54Env)
+
+    $rInspect = $r54Report.Apps | Where-Object Name -eq 'Inspect AI'
+    Assert-Equal $rInspect.Bytes 2560 'Inspect AI should measure caches and INSPECT_CACHE_DIR/INSPECT_LOG_DIR/XDG_CACHE_HOME.'
+
+    $rCodeBuddy = $r54Report.Apps | Where-Object Name -eq 'CodeBuddy'
+    Assert-Equal $rCodeBuddy.Bytes 2048 'CodeBuddy should measure projects, logs, and CODEBUDDY_HOME while excluding env.sh and .env.'
+
+    $rPhoenix = $r54Report.Apps | Where-Object Name -eq 'Arize Phoenix'
+    Assert-Equal $rPhoenix.Bytes 2048 'Arize Phoenix should measure traces, cache, and PHOENIX_WORKING_DIR exports while excluding phoenix.db and .env.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

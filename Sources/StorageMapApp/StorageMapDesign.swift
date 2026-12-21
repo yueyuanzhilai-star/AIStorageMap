@@ -251,6 +251,12 @@ enum StorageTheme {
             adaptive(0xEA580C, 0xFB923C)
         case "grok-cli":
             adaptive(0x18181B, 0xA1A1AA)
+        case "inspect-ai":
+            adaptive(0x4F46E5, 0x818CF8)
+        case "codebuddy":
+            adaptive(0x0284C7, 0x38BDF8)
+        case "arize-phoenix":
+            adaptive(0xC2410C, 0xFB923C)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

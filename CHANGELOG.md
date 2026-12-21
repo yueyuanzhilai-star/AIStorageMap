@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.85.0 (Build 88)
+
+- **100+ Windows Tools & 100 Official Env Overrides Triple Milestone — Inspect AI (`$INSPECT_CACHE_DIR` / `$INSPECT_LOG_DIR`), CodeBuddy (`$CODEBUDDY_HOME`) & Arize Phoenix (`$PHOENIX_WORKING_DIR`) Coverage (macOS 115 → 118 Tools, Windows 99 → 102 Tools, 96 → 100 Official Env Overrides, 446 → 450 Tests)**: Benchmarked UK AISI Inspect AI eval cache/log layouts, CodeBuddy CLI/Agent home layouts, and Arize Phoenix local observability storage across macOS and Windows with 100% read-only symlink-safe traversal and strict secret/DB isolation (`freedBytes: 0`):
+  - **Inspect AI (`inspect-ai`, macOS + Windows)**: Tracks `Library/Caches/inspect_ai` / `AppData\Local\inspect_ai\Cache`, `~/.cache/inspect_ai`, `INSPECT_CACHE_DIR`, `INSPECT_LOG_DIR`, and `XDG_CACHE_HOME/inspect_ai` (symlink-rejected), strictly excluding `.env`, `inspect.yaml`, and user task source files.
+  - **CodeBuddy (`codebuddy`, macOS + Windows)**: Tracks `~/.codebuddy/{projects,sessions,logs,cache}` plus `CODEBUDDY_HOME/{projects,sessions,logs,cache}` (base-dir symlink-rejected), strictly excluding `.env`, `env.sh`, `credentials`, `memory/`, `settings.json`, and SQLite databases.
+  - **Arize Phoenix (`arize-phoenix`, macOS + Windows)**: Tracks `~/.phoenix/{traces,logs,cache,exports}` plus `PHOENIX_WORKING_DIR/{traces,logs,cache,exports}` (base-dir symlink-rejected), strictly excluding `phoenix.db` (SQLite trace/eval database), `.env`, and collector auth credentials.
+- **Verification**: Expanded `StorageHistory.supportedIDs` to all **118** built-in macOS rules, added 4 isolated Swift unit tests (`InspectCodeBuddyPhoenixTests`, **450** total), and added Round 54 Windows fixture assertions for all 3 tools and 4 env overrides.
+
 ## 0.84.0 (Build 87)
 
 - **Kimi Code CLI (`$KIMI_SHARE_DIR`), Open Interpreter (`$INTERPRETER_HOME`) & Grok CLI Coverage (macOS 112 → 115 Tools, Windows 96 → 99 Tools, 94 → 96 Official Env Overrides)**: Benchmarked Moonshot AI Kimi Code CLI (`kimi-code` / legacy `kimi-cli`), Open Interpreter CLI & Workstation (`OIX` canonical home), and `superagent-ai/grok-cli` across macOS and Windows with 100% read-only symlink-safe traversal and strict secret/media isolation (`freedBytes: 0`):

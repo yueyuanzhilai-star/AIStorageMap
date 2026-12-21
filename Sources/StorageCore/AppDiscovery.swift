@@ -152,7 +152,10 @@ public struct AppDiscovery: Sendable {
             rovoDevCLI(under: home),
             kimiCodeCLI(under: home, env: env),
             openInterpreter(under: home, env: env),
-            grokCLI(under: home)
+            grokCLI(under: home),
+            inspectAI(under: home, env: env),
+            codeBuddy(under: home, env: env),
+            arizePhoenix(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -262,6 +265,9 @@ public struct AppDiscovery: Sendable {
         case "kimi-code": return "Kimi Code CLI"
         case "open-interpreter": return "Open Interpreter"
         case "grok-cli": return "Grok CLI"
+        case "inspect-ai": return "Inspect AI"
+        case "codebuddy": return "CodeBuddy"
+        case "arize-phoenix": return "Arize Phoenix"
         default: return appID
         }
     }
@@ -1910,6 +1916,77 @@ public struct AppDiscovery: Sendable {
         ]
         return localData(id: "grok-cli", name: "Grok CLI", markers: locations,
                          locations: locations, under: home)
+    }
+
+    private func inspectAI(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // UK AISI Inspect AI model generation cache and eval logs (Library/Caches/inspect_ai, ~/.cache/inspect_ai, $INSPECT_CACHE_DIR, $INSPECT_LOG_DIR, $XDG_CACHE_HOME/inspect_ai).
+        // Strictly excludes .env, inspect.yaml, and user task source files.
+        let locations = [
+            Location("Library/Caches/inspect_ai", .cache, .componentCache),
+            Location(".cache/inspect_ai", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        if let cacheDir = env.inspectCacheDirURL() {
+            extra.append(ScanRoot(url: cacheDir, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let xdgCache = env.inspectXdgCacheURL() {
+            extra.append(ScanRoot(url: xdgCache, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let logDir = env.inspectLogDirURL() {
+            extra.append(ScanRoot(url: logDir, category: .logs, role: .diagnosticLog, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "inspect-ai", name: "Inspect AI", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func codeBuddy(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // CodeBuddy CLI & Agent (~/.codebuddy/{projects,sessions,logs,cache} and $CODEBUDDY_HOME).
+        // Strictly excludes .env, env.sh, credentials, memory/, settings.json, and SQLite databases.
+        let locations = [
+            Location(".codebuddy/projects", .sessions, .workHistory),
+            Location(".codebuddy/sessions", .sessions, .workHistory),
+            Location(".codebuddy/logs", .logs, .diagnosticLog),
+            Location(".codebuddy/cache", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        let envSpecs: [(String, StorageCategory, StorageRole)] = [
+            ("projects", .sessions, .workHistory),
+            ("sessions", .sessions, .workHistory),
+            ("logs", .logs, .diagnosticLog),
+            ("cache", .cache, .componentCache)
+        ]
+        for (subdir, category, role) in envSpecs {
+            if let url = env.codeBuddyHomeSubdirectoryURL(subdir) {
+                extra.append(ScanRoot(url: url, category: category, role: role, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+            }
+        }
+        return localData(id: "codebuddy", name: "CodeBuddy", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func arizePhoenix(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Arize Phoenix local observability & LLM tracing artifacts (~/.phoenix/{traces,logs,cache,exports} and $PHOENIX_WORKING_DIR).
+        // Strictly excludes phoenix.db (SQLite trace/eval database), .env, and collector auth credentials.
+        let locations = [
+            Location(".phoenix/traces", .logs, .diagnosticLog),
+            Location(".phoenix/logs", .logs, .diagnosticLog),
+            Location(".phoenix/cache", .cache, .componentCache),
+            Location(".phoenix/exports", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        let envSpecs: [(String, StorageCategory, StorageRole)] = [
+            ("traces", .logs, .diagnosticLog),
+            ("logs", .logs, .diagnosticLog),
+            ("cache", .cache, .componentCache),
+            ("exports", .cache, .componentCache)
+        ]
+        for (subdir, category, role) in envSpecs {
+            if let url = env.phoenixWorkingDirSubdirectoryURL(subdir) {
+                extra.append(ScanRoot(url: url, category: category, role: role, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+            }
+        }
+        return localData(id: "arize-phoenix", name: "Arize Phoenix", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
     }
 
     private func extraEnvironmentRoots(for ruleID: String, resolver: EnvironmentPathResolver) -> [ScanRoot] {
