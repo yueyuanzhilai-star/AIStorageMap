@@ -883,45 +883,45 @@ try {
     Assert-Equal $rPodman.Bytes 2048 'Podman AI Lab should measure models while excluding user-catalog.json.'
 
     # Round 49: GitHub Copilot CLI, Mistral Vibe, Factory Droid
-    $r49Profile = Join-Path $root 'r49-profile'
-    $r49CopilotHome = Join-Path $root 'r49-copilot-home'
-    $r49CopilotCache = Join-Path $root 'r49-copilot-cache'
-    $r49XdgCache = Join-Path $root 'r49-xdg-cache'
-    $r49VibeHome = Join-Path $root 'r49-vibe-home'
-    New-SizedFile (Join-Path $r49Profile '.copilot\session-state\s1.json') 512
-    New-SizedFile (Join-Path $r49Profile '.copilot\command-history-state\h1.json') 256
-    New-SizedFile (Join-Path $r49Profile '.copilot\logs\cli.log') 256
-    New-SizedFile (Join-Path $r49Profile '.copilot\plugin-data\p1.bin') 256
-    New-SizedFile (Join-Path $r49Profile 'AppData\Local\copilot\c1.bin') 256
-    New-SizedFile (Join-Path $r49Profile '.copilot\providers.json') 9999
-    New-SizedFile (Join-Path $r49Profile '.copilot\config.json') 9999
-    New-SizedFile (Join-Path $r49Profile '.copilot\mcp-oauth-config\oauth.json') 9999
-    New-SizedFile (Join-Path $r49Profile '.copilot\mcp-secrets\secret.json') 9999
-    New-SizedFile (Join-Path $r49Profile '.copilot\session-store.db') 9999
-    New-SizedFile (Join-Path $r49CopilotHome 'session-state\s2.json') 512
-    New-SizedFile (Join-Path $r49CopilotHome 'providers.json') 9999
-    New-SizedFile (Join-Path $r49CopilotCache 'c2.bin') 512
-    New-SizedFile (Join-Path $r49XdgCache 'copilot\c3.bin') 256
+    $r49Profile = Join-Path $fixture 'r49-profile'
+    $r49CopilotHome = Join-Path $fixture 'r49-copilot-home'
+    $r49CopilotCache = Join-Path $fixture 'r49-copilot-cache'
+    $r49XdgCache = Join-Path $fixture 'r49-xdg-cache'
+    $r49VibeHome = Join-Path $fixture 'r49-vibe-home'
+    Add-FixtureFile (Join-Path $r49Profile '.copilot\session-state\s1.json') 512
+    Add-FixtureFile (Join-Path $r49Profile '.copilot\command-history-state\h1.json') 256
+    Add-FixtureFile (Join-Path $r49Profile '.copilot\logs\cli.log') 256
+    Add-FixtureFile (Join-Path $r49Profile '.copilot\plugin-data\p1.bin') 256
+    Add-FixtureFile (Join-Path $r49Profile 'AppData\Local\copilot\c1.bin') 256
+    Add-FixtureFile (Join-Path $r49Profile '.copilot\providers.json') 9999
+    Add-FixtureFile (Join-Path $r49Profile '.copilot\config.json') 9999
+    Add-FixtureFile (Join-Path $r49Profile '.copilot\mcp-oauth-config\oauth.json') 9999
+    Add-FixtureFile (Join-Path $r49Profile '.copilot\mcp-secrets\secret.json') 9999
+    Add-FixtureFile (Join-Path $r49Profile '.copilot\session-store.db') 9999
+    Add-FixtureFile (Join-Path $r49CopilotHome 'session-state\s2.json') 512
+    Add-FixtureFile (Join-Path $r49CopilotHome 'providers.json') 9999
+    Add-FixtureFile (Join-Path $r49CopilotCache 'c2.bin') 512
+    Add-FixtureFile (Join-Path $r49XdgCache 'copilot\c3.bin') 256
 
-    New-SizedFile (Join-Path $r49Profile '.vibe\logs\session\s1.jsonl') 1024
-    New-SizedFile (Join-Path $r49Profile '.vibe\.env') 9999
-    New-SizedFile (Join-Path $r49Profile '.vibe\config.toml') 9999
-    New-SizedFile (Join-Path $r49VibeHome 'logsibe.log') 512
-    New-SizedFile (Join-Path $r49VibeHome '.env') 9999
+    Add-FixtureFile (Join-Path $r49Profile '.vibe\logs\session\s1.jsonl') 1024
+    Add-FixtureFile (Join-Path $r49Profile '.vibe\.env') 9999
+    Add-FixtureFile (Join-Path $r49Profile '.vibe\config.toml') 9999
+    Add-FixtureFile (Join-Path $r49VibeHome 'logs\vibe.log') 512
+    Add-FixtureFile (Join-Path $r49VibeHome '.env') 9999
 
-    New-SizedFile (Join-Path $r49Profile '.factory\sessions\s1.jsonl') 1024
-    New-SizedFile (Join-Path $r49Profile '.factory\logs\droid.log') 512
-    New-SizedFile (Join-Path $r49Profile '.factory\cache\c1.bin') 512
-    New-SizedFile (Join-Path $r49Profile '.factory\settings.json') 9999
-    New-SizedFile (Join-Path $r49Profile '.factory\mcp.json') 9999
-    New-SizedFile (Join-Path $r49Profile '.factory\hooks.json') 9999
+    Add-FixtureFile (Join-Path $r49Profile '.factory\sessions\s1.jsonl') 1024
+    Add-FixtureFile (Join-Path $r49Profile '.factory\logs\droid.log') 512
+    Add-FixtureFile (Join-Path $r49Profile '.factory\cache\c1.bin') 512
+    Add-FixtureFile (Join-Path $r49Profile '.factory\settings.json') 9999
+    Add-FixtureFile (Join-Path $r49Profile '.factory\mcp.json') 9999
+    Add-FixtureFile (Join-Path $r49Profile '.factory\hooks.json') 9999
 
     $r49Env = New-Object 'System.Collections.Generic.Dictionary[string,string]'
     $r49Env['COPILOT_HOME'] = $r49CopilotHome
     $r49Env['COPILOT_CACHE_HOME'] = $r49CopilotCache
     $r49Env['XDG_CACHE_HOME'] = $r49XdgCache
     $r49Env['VIBE_HOME'] = $r49VibeHome
-    $r49Report = [AIStorageMap.Windows.Scanner]::Scan($r49Profile, [System.Threading.CancellationToken]::None, $r49Env)
+    $r49Report = [StorageMap.Windows.Scanner]::Scan($r49Profile, $cancellation, $r49Env)
 
     $rCopilot = $r49Report.Apps | Where-Object Name -eq 'GitHub Copilot CLI'
     Assert-Equal $rCopilot.Bytes 2816 'GitHub Copilot CLI should measure safe subdirs and caches while excluding secrets and config.'
@@ -933,37 +933,37 @@ try {
     Assert-Equal $rDroid.Bytes 2048 'Factory Droid should measure sessions, logs, and cache while excluding settings.json, mcp.json, and hooks.json.'
 
     # Round 50: LocalAI, Crush, Auggie CLI
-    $r50Profile = Join-Path $root 'r50-profile'
-    $r50LocalAIBase = Join-Path $root 'r50-localai-base'
-    $r50LocalAIModels = Join-Path $root 'r50-localai-models'
-    $r50CrushData = Join-Path $root 'r50-crush-data'
-    $r50XdgData = Join-Path $root 'r50-xdg-data'
-    New-SizedFile (Join-Path $r50Profile 'AppData\Local\LocalAI\models\qwen.gguf') 1024
-    New-SizedFile (Join-Path $r50Profile 'AppData\Local\LocalAI\backends\llama.dll') 512
-    New-SizedFile (Join-Path $r50Profile 'AppData\Local\LocalAI\downloading\dl.part') 256
-    New-SizedFile (Join-Path $r50Profile 'AppData\Local\LocalAI\configuration\api_keys.json') 9999
-    New-SizedFile (Join-Path $r50Profile 'AppData\Local\LocalAI\data\chats.db') 9999
-    New-SizedFile (Join-Path $r50LocalAIBase 'models\base.gguf') 512
-    New-SizedFile (Join-Path $r50LocalAIBase 'configuration\secret.json') 9999
-    New-SizedFile (Join-Path $r50LocalAIModels 'extra.gguf') 512
+    $r50Profile = Join-Path $fixture 'r50-profile'
+    $r50LocalAIBase = Join-Path $fixture 'r50-localai-base'
+    $r50LocalAIModels = Join-Path $fixture 'r50-localai-models'
+    $r50CrushData = Join-Path $fixture 'r50-crush-data'
+    $r50XdgData = Join-Path $fixture 'r50-xdg-data'
+    Add-FixtureFile (Join-Path $r50Profile 'AppData\Local\LocalAI\models\qwen.gguf') 1024
+    Add-FixtureFile (Join-Path $r50Profile 'AppData\Local\LocalAI\backends\llama.dll') 512
+    Add-FixtureFile (Join-Path $r50Profile 'AppData\Local\LocalAI\downloading\dl.part') 256
+    Add-FixtureFile (Join-Path $r50Profile 'AppData\Local\LocalAI\configuration\api_keys.json') 9999
+    Add-FixtureFile (Join-Path $r50Profile 'AppData\Local\LocalAI\data\chats.db') 9999
+    Add-FixtureFile (Join-Path $r50LocalAIBase 'models\base.gguf') 512
+    Add-FixtureFile (Join-Path $r50LocalAIBase 'configuration\secret.json') 9999
+    Add-FixtureFile (Join-Path $r50LocalAIModels 'extra.gguf') 512
 
-    New-SizedFile (Join-Path $r50Profile 'AppData\Local\crush\state.json') 1024
-    New-SizedFile (Join-Path $r50Profile '.config\crush\crushrc') 9999
-    New-SizedFile (Join-Path $r50CrushData 'sessions.db') 512
-    New-SizedFile (Join-Path $r50XdgData 'crush\cache.json') 256
+    Add-FixtureFile (Join-Path $r50Profile 'AppData\Local\crush\state.json') 1024
+    Add-FixtureFile (Join-Path $r50Profile '.config\crush\crushrc') 9999
+    Add-FixtureFile (Join-Path $r50CrushData 'sessions.db') 512
+    Add-FixtureFile (Join-Path $r50XdgData 'crush\cache.json') 256
 
-    New-SizedFile (Join-Path $r50Profile '.augment\sessions\s1.jsonl') 1024
-    New-SizedFile (Join-Path $r50Profile '.augment\cache\idx.bin') 512
-    New-SizedFile (Join-Path $r50Profile '.augment\logs\auggie.log') 512
-    New-SizedFile (Join-Path $r50Profile '.augment\session.json') 9999
-    New-SizedFile (Join-Path $r50Profile '.augment\settings.json') 9999
+    Add-FixtureFile (Join-Path $r50Profile '.augment\sessions\s1.jsonl') 1024
+    Add-FixtureFile (Join-Path $r50Profile '.augment\cache\idx.bin') 512
+    Add-FixtureFile (Join-Path $r50Profile '.augment\logs\auggie.log') 512
+    Add-FixtureFile (Join-Path $r50Profile '.augment\session.json') 9999
+    Add-FixtureFile (Join-Path $r50Profile '.augment\settings.json') 9999
 
     $r50Env = New-Object 'System.Collections.Generic.Dictionary[string,string]'
     $r50Env['LOCALAI_BASE_PATH'] = $r50LocalAIBase
     $r50Env['LOCALAI_MODELS_PATH'] = $r50LocalAIModels
     $r50Env['CRUSH_GLOBAL_DATA'] = $r50CrushData
     $r50Env['XDG_DATA_HOME'] = $r50XdgData
-    $r50Report = [AIStorageMap.Windows.Scanner]::Scan($r50Profile, [System.Threading.CancellationToken]::None, $r50Env)
+    $r50Report = [StorageMap.Windows.Scanner]::Scan($r50Profile, $cancellation, $r50Env)
 
     $rLocalAI = $r50Report.Apps | Where-Object Name -eq 'LocalAI'
     Assert-Equal $rLocalAI.Bytes 2816 'LocalAI should measure models, backends, and downloading while excluding configuration and data.'
@@ -975,34 +975,34 @@ try {
     Assert-Equal $rAuggie.Bytes 2048 'Auggie CLI should measure sessions, cache, and logs while excluding session.json and settings.json.'
 
     # Round 51: JetBrains Junie, Pi Coding Agent, Chatbox
-    $r51Profile = Join-Path $root 'r51-profile'
-    $r51JunieHome = Join-Path $root 'r51-junie-home'
-    $r51PiDir = Join-Path $root 'r51-pi-dir'
-    $r51PiSessions = Join-Path $root 'r51-pi-sessions'
-    New-SizedFile (Join-Path $r51Profile '.junie\sessions\s1\events.jsonl') 1024
-    New-SizedFile (Join-Path $r51Profile '.junie\logs\junie.log') 512
-    New-SizedFile (Join-Path $r51Profile '.junie\cache\update.zip') 512
-    New-SizedFile (Join-Path $r51Profile '.junie\allowlist.json') 9999
-    New-SizedFile (Join-Path $r51Profile '.junie\sandbox.json') 9999
-    New-SizedFile (Join-Path $r51JunieHome 'sessions\s2.jsonl') 512
-    New-SizedFile (Join-Path $r51JunieHome 'allowlist.json') 9999
+    $r51Profile = Join-Path $fixture 'r51-profile'
+    $r51JunieHome = Join-Path $fixture 'r51-junie-home'
+    $r51PiDir = Join-Path $fixture 'r51-pi-dir'
+    $r51PiSessions = Join-Path $fixture 'r51-pi-sessions'
+    Add-FixtureFile (Join-Path $r51Profile '.junie\sessions\s1\events.jsonl') 1024
+    Add-FixtureFile (Join-Path $r51Profile '.junie\logs\junie.log') 512
+    Add-FixtureFile (Join-Path $r51Profile '.junie\cache\update.zip') 512
+    Add-FixtureFile (Join-Path $r51Profile '.junie\allowlist.json') 9999
+    Add-FixtureFile (Join-Path $r51Profile '.junie\sandbox.json') 9999
+    Add-FixtureFile (Join-Path $r51JunieHome 'sessions\s2.jsonl') 512
+    Add-FixtureFile (Join-Path $r51JunieHome 'allowlist.json') 9999
 
-    New-SizedFile (Join-Path $r51Profile '.pi\agent\sessions\s1.jsonl') 1024
-    New-SizedFile (Join-Path $r51Profile '.pi\agent\auth.json') 9999
-    New-SizedFile (Join-Path $r51PiDir 'sessions\s2.jsonl') 512
-    New-SizedFile (Join-Path $r51PiDir 'auth.json') 9999
-    New-SizedFile (Join-Path $r51PiSessions 's3.jsonl') 256
+    Add-FixtureFile (Join-Path $r51Profile '.pi\agent\sessions\s1.jsonl') 1024
+    Add-FixtureFile (Join-Path $r51Profile '.pi\agent\auth.json') 9999
+    Add-FixtureFile (Join-Path $r51PiDir 'sessions\s2.jsonl') 512
+    Add-FixtureFile (Join-Path $r51PiDir 'auth.json') 9999
+    Add-FixtureFile (Join-Path $r51PiSessions 's3.jsonl') 256
 
-    New-SizedFile (Join-Path $r51Profile 'AppData\Roaming\xyz.chatboxapp.app\Cache\c1.bin') 1024
-    New-SizedFile (Join-Path $r51Profile 'AppData\Roaming\xyz.chatboxapp.app\GPUCache\g1.bin') 512
-    New-SizedFile (Join-Path $r51Profile 'AppData\Roaming\xyz.chatboxapp.app\config.json') 9999
-    New-SizedFile (Join-Path $r51Profile 'AppData\Roaming\xyz.chatboxapp.app\IndexedDB\chats.ldb') 9999
+    Add-FixtureFile (Join-Path $r51Profile 'AppData\Roaming\xyz.chatboxapp.app\Cache\c1.bin') 1024
+    Add-FixtureFile (Join-Path $r51Profile 'AppData\Roaming\xyz.chatboxapp.app\GPUCache\g1.bin') 512
+    Add-FixtureFile (Join-Path $r51Profile 'AppData\Roaming\xyz.chatboxapp.app\config.json') 9999
+    Add-FixtureFile (Join-Path $r51Profile 'AppData\Roaming\xyz.chatboxapp.app\IndexedDB\chats.ldb') 9999
 
     $r51Env = New-Object 'System.Collections.Generic.Dictionary[string,string]'
     $r51Env['JUNIE_HOME'] = $r51JunieHome
     $r51Env['PI_CODING_AGENT_DIR'] = $r51PiDir
     $r51Env['PI_CODING_AGENT_SESSION_DIR'] = $r51PiSessions
-    $r51Report = [AIStorageMap.Windows.Scanner]::Scan($r51Profile, [System.Threading.CancellationToken]::None, $r51Env)
+    $r51Report = [StorageMap.Windows.Scanner]::Scan($r51Profile, $cancellation, $r51Env)
 
     $rJunie = $r51Report.Apps | Where-Object Name -eq 'JetBrains Junie'
     Assert-Equal $rJunie.Bytes 2560 'JetBrains Junie should measure sessions, logs, cache, and JUNIE_HOME while excluding allowlist.json and sandbox.json.'
@@ -1012,6 +1012,48 @@ try {
 
     $rChatbox = $r51Report.Apps | Where-Object Name -eq 'Chatbox'
     Assert-Equal $rChatbox.Bytes 1536 'Chatbox should measure rebuildable Electron caches while excluding config.json and IndexedDB.'
+
+    # Round 52: Hermes Agent, Promptfoo, Rovo Dev CLI
+    $r52Profile = Join-Path $fixture 'r52-profile'
+    $r52HermesHome = Join-Path $fixture 'r52-hermes-home'
+    $r52PromptfooCache = Join-Path $fixture 'r52-promptfoo-cache'
+    $r52PromptfooConfig = Join-Path $fixture 'r52-promptfoo-config'
+    Add-FixtureFile (Join-Path $r52Profile '.hermes\sessions\s1.jsonl') 1024
+    Add-FixtureFile (Join-Path $r52Profile '.hermes\logs\hermes.log') 512
+    Add-FixtureFile (Join-Path $r52Profile '.hermes\cache\c1.bin') 512
+    Add-FixtureFile (Join-Path $r52Profile '.hermes\.env') 9999
+    Add-FixtureFile (Join-Path $r52Profile '.hermes\SOUL.md') 9999
+    Add-FixtureFile (Join-Path $r52Profile '.hermes\state.db') 9999
+    Add-FixtureFile (Join-Path $r52HermesHome 'sessions\s2.jsonl') 512
+    Add-FixtureFile (Join-Path $r52HermesHome '.env') 9999
+
+    Add-FixtureFile (Join-Path $r52Profile '.promptfoo\cache\eval1.json') 1024
+    Add-FixtureFile (Join-Path $r52Profile '.promptfoo\promptfoo.db') 9999
+    Add-FixtureFile (Join-Path $r52Profile '.promptfoo\promptfoo.yaml') 9999
+    Add-FixtureFile (Join-Path $r52PromptfooCache 'eval2.json') 512
+    Add-FixtureFile (Join-Path $r52PromptfooConfig 'cache\eval3.json') 256
+    Add-FixtureFile (Join-Path $r52PromptfooConfig 'promptfoo.db') 9999
+
+    Add-FixtureFile (Join-Path $r52Profile '.rovodev\sessions\s1.jsonl') 1024
+    Add-FixtureFile (Join-Path $r52Profile '.rovodev\logs\rovodev.log') 512
+    Add-FixtureFile (Join-Path $r52Profile '.rovodev\cache\c1.bin') 512
+    Add-FixtureFile (Join-Path $r52Profile '.rovodev\config.yml') 9999
+    Add-FixtureFile (Join-Path $r52Profile '.rovodev\mcp.json') 9999
+
+    $r52Env = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+    $r52Env['HERMES_HOME'] = $r52HermesHome
+    $r52Env['PROMPTFOO_CACHE_PATH'] = $r52PromptfooCache
+    $r52Env['PROMPTFOO_CONFIG_DIR'] = $r52PromptfooConfig
+    $r52Report = [StorageMap.Windows.Scanner]::Scan($r52Profile, $cancellation, $r52Env)
+
+    $rHermes = $r52Report.Apps | Where-Object Name -eq 'Hermes Agent'
+    Assert-Equal $rHermes.Bytes 2560 'Hermes Agent should measure sessions, logs, cache, and HERMES_HOME while excluding .env, SOUL.md, and state.db.'
+
+    $rPromptfoo = $r52Report.Apps | Where-Object Name -eq 'Promptfoo'
+    Assert-Equal $rPromptfoo.Bytes 1792 'Promptfoo should measure cache and env overrides while excluding promptfoo.db and promptfoo.yaml.'
+
+    $rRovoDev = $r52Report.Apps | Where-Object Name -eq 'Rovo Dev CLI'
+    Assert-Equal $rRovoDev.Bytes 2048 'Rovo Dev CLI should measure sessions, logs, and cache while excluding config.yml and mcp.json.'
 
     Write-Output 'Windows inventory fixture checks passed.'
 }

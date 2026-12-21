@@ -2176,6 +2176,9 @@ struct AppStorageGlyph: View {
         case "jetbrains-junie": "sparkles"
         case "pi-agent": "chevron.left.forwardslash.chevron.right"
         case "chatbox": "bubble.left.and.bubble.right.fill"
+        case "hermes-agent": "brain.head.profile.fill"
+        case "promptfoo": "checkmark.shield.fill"
+        case "rovo-dev": "terminal.fill"
         default: "app"
         }
     }

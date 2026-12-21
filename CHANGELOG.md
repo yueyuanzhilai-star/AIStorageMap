@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.83.0 (Build 86)
+
+- **110+ macOS Tools Milestone — Hermes Agent (`$HERMES_HOME`), Promptfoo (`$PROMPTFOO_CACHE_PATH` / `$PROMPTFOO_CONFIG_DIR`) & Rovo Dev CLI Coverage (macOS 109 → 112 Tools, Windows 93 → 96 Tools, 91 → 94 Official Env Overrides)**: Benchmarked Nous Research Hermes Agent directory/security docs, Promptfoo LLM eval cache/SQLite docs, and Atlassian Rovo Dev CLI (`acli rovodev`) session & verbose-logging docs across macOS and Windows with 100% read-only symlink-safe traversal and strict secret/DB isolation (`freedBytes: 0`):
+  - **Hermes Agent (`hermes-agent`, macOS + Windows)**: Tracks `~/.hermes/{sessions,logs,cache}` plus `HERMES_HOME/{sessions,logs,cache}` (base-dir symlink-rejected), strictly excluding `.env` (API keys & bot tokens), `config.yaml`, `SOUL.md`, `state.db`, `memories/`, `skills/`, and `plugins/`.
+  - **Promptfoo (`promptfoo`, macOS + Windows)**: Tracks `~/.promptfoo/cache` plus `PROMPTFOO_CACHE_PATH` and `PROMPTFOO_CONFIG_DIR/cache` (base-dir symlink-rejected), strictly excluding `promptfoo.db` (SQLite eval history), `promptfoo.yaml`, and `.env`.
+  - **Rovo Dev CLI (`rovo-dev`, macOS + Windows)**: Tracks `~/.rovodev/{sessions,logs,cache}`, strictly excluding `config.yml`, `mcp.json`, `mcp_config.json`, and Atlassian CLI auth tokens.
+- **Verification & Windows Fixture Hardening**: Expanded `StorageHistory.supportedIDs` to all **112** built-in macOS rules, added 4 isolated Swift unit tests (`HermesPromptfooRovoDevTests`, **442** total), fixed Round 49–51 helper/type references in `windows/Test-StorageInventory.ps1`, and added Round 52 Windows fixture assertions for all 3 tools and env overrides.
+
 ## 0.82.0 (Build 85)
 
 - **90+ Official Env Overrides Milestone — JetBrains Junie CLI (`$JUNIE_HOME`), Pi Coding Agent (`$PI_CODING_AGENT_DIR` / `$PI_CODING_AGENT_SESSION_DIR`) & Chatbox Desktop Coverage (macOS 106 → 109 Tools, Windows 90 → 93 Tools, 88 → 91 Official Env Overrides)**: Benchmarked official JetBrains Junie CLI cache/session docs, Pi Coding Agent configuration & OAuth isolation docs, and Chatbox Desktop Electron cache layouts across macOS and Windows with 100% read-only symlink-safe traversal and strict credential/chat-DB isolation (`freedBytes: 0`):

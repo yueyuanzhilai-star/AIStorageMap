@@ -600,6 +600,22 @@ namespace StorageMap.Windows
                 @"AppData\Roaming\Chatbox\GPUCache",
                 @"AppData\Roaming\Chatbox\DawnGraphiteCache",
                 @"AppData\Roaming\Chatbox\DawnWebGPUCache"
+            }, new string[0], new string[0]),
+            // Hermes Agent sessions, logs, and cache; strictly excludes .env, config.yaml, SOUL.md, state.db, memories, skills, and plugins.
+            new Rule("Hermes Agent", new[] {
+                @".hermes\sessions",
+                @".hermes\logs",
+                @".hermes\cache"
+            }, new string[0], new string[0]),
+            // Promptfoo rebuildable LLM eval cache only; strictly excludes promptfoo.db, promptfoo.yaml, and .env.
+            new Rule("Promptfoo", new[] {
+                @".promptfoo\cache"
+            }, new string[0], new string[0]),
+            // Rovo Dev CLI sessions, logs, and cache; strictly excludes config.yml, mcp.json, mcp_config.json, and Atlassian auth tokens.
+            new Rule("Rovo Dev CLI", new[] {
+                @".rovodev\sessions",
+                @".rovodev\logs",
+                @".rovodev\cache"
             }, new string[0], new string[0])
         };
 
@@ -1069,6 +1085,18 @@ namespace StorageMap.Windows
             {
                 AddResolvedEnvPath(results, GetEnvValue("PI_CODING_AGENT_DIR", overrides), "sessions", profileFullPath);
                 AddResolvedEnvPath(results, GetEnvValue("PI_CODING_AGENT_SESSION_DIR", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "Hermes Agent", StringComparison.Ordinal))
+            {
+                string hermesHome = GetEnvValue("HERMES_HOME", overrides);
+                AddResolvedEnvPath(results, hermesHome, "sessions", profileFullPath);
+                AddResolvedEnvPath(results, hermesHome, "logs", profileFullPath);
+                AddResolvedEnvPath(results, hermesHome, "cache", profileFullPath);
+            }
+            else if (string.Equals(appName, "Promptfoo", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("PROMPTFOO_CACHE_PATH", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("PROMPTFOO_CONFIG_DIR", overrides), "cache", profileFullPath);
             }
             return results;
         }

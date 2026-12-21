@@ -146,7 +146,10 @@ public struct AppDiscovery: Sendable {
             auggieCLI(under: home),
             jetbrainsJunie(under: home, env: env),
             piCodingAgent(under: home, env: env),
-            chatboxDesktop(under: home)
+            chatboxDesktop(under: home),
+            hermesAgent(under: home, env: env),
+            promptfoo(under: home, env: env),
+            rovoDevCLI(under: home)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -250,6 +253,9 @@ public struct AppDiscovery: Sendable {
         case "jetbrains-junie": return "JetBrains Junie"
         case "pi-agent": return "Pi Coding Agent"
         case "chatbox": return "Chatbox"
+        case "hermes-agent": return "Hermes Agent"
+        case "promptfoo": return "Promptfoo"
+        case "rovo-dev": return "Rovo Dev CLI"
         default: return appID
         }
     }
@@ -1782,6 +1788,58 @@ public struct AppDiscovery: Sendable {
             Location("Library/Logs/Chatbox", .logs, .diagnosticLog)
         ]
         return localData(id: "chatbox", name: "Chatbox", markers: locations,
+                         locations: locations, under: home)
+    }
+
+    private func hermesAgent(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Hermes Agent (Nous Research) sessions, logs, and cache (~/.hermes/{sessions,logs,cache} and $HERMES_HOME/{sessions,logs,cache}).
+        // Strictly excludes .env (API keys & bot tokens), config.yaml, SOUL.md, state.db, memories/, skills/, and plugins/.
+        let locations = [
+            Location(".hermes/sessions", .sessions, .workHistory),
+            Location(".hermes/logs", .logs, .diagnosticLog),
+            Location(".hermes/cache", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        let envSpecs: [(String, StorageCategory, StorageRole)] = [
+            ("sessions", .sessions, .workHistory),
+            ("logs", .logs, .diagnosticLog),
+            ("cache", .cache, .componentCache)
+        ]
+        for (subdir, category, role) in envSpecs {
+            if let url = env.hermesHomeSubdirectoryURL(subdir) {
+                extra.append(ScanRoot(url: url, category: category, role: role, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+            }
+        }
+        return localData(id: "hermes-agent", name: "Hermes Agent", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func promptfoo(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Promptfoo rebuildable LLM eval cache (~/.promptfoo/cache, $PROMPTFOO_CACHE_PATH, $PROMPTFOO_CONFIG_DIR/cache).
+        // Strictly excludes promptfoo.db (SQLite eval history & prompt outputs), promptfoo.yaml, and .env.
+        let locations = [
+            Location(".promptfoo/cache", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        if let cachePath = env.promptfooCachePathURL() {
+            extra.append(ScanRoot(url: cachePath, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let configCache = env.promptfooConfigCacheURL() {
+            extra.append(ScanRoot(url: configCache, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "promptfoo", name: "Promptfoo", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func rovoDevCLI(under home: URL) -> ScanTarget? {
+        // Atlassian Rovo Dev CLI (acli rovodev) sessions, verbose logs, and cache (~/.rovodev/{sessions,logs,cache}).
+        // Strictly excludes config.yml, mcp.json, mcp_config.json, and Atlassian CLI auth tokens.
+        let locations = [
+            Location(".rovodev/sessions", .sessions, .workHistory),
+            Location(".rovodev/logs", .logs, .diagnosticLog),
+            Location(".rovodev/cache", .cache, .componentCache)
+        ]
+        return localData(id: "rovo-dev", name: "Rovo Dev CLI", markers: locations,
                          locations: locations, under: home)
     }
 

@@ -239,6 +239,12 @@ enum StorageTheme {
             adaptive(0x9333EA, 0xC084FC)
         case "chatbox":
             adaptive(0x2563EB, 0x60A5FA)
+        case "hermes-agent":
+            adaptive(0x0D9488, 0x2DD4BF)
+        case "promptfoo":
+            adaptive(0xE11D48, 0xFB7185)
+        case "rovo-dev":
+            adaptive(0x0052CC, 0x60A5FA)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }
