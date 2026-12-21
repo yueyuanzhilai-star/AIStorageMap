@@ -124,7 +124,10 @@ public struct AppDiscovery: Sendable {
             fastAICache(under: home, env: env),
             tfdsData(under: home, env: env),
             onnxPygCache(under: home, env: env),
-            clearMLCache(under: home, env: env)
+            clearMLCache(under: home, env: env),
+            voiceInk(under: home),
+            crewAIStorage(under: home, env: env),
+            gradioCache(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -206,6 +209,9 @@ public struct AppDiscovery: Sendable {
         case "tfds-data": return "TensorFlow Datasets"
         case "onnx-pyg-cache": return "ONNX Hub / PyG"
         case "clearml-cache": return "ClearML Cache"
+        case "voiceink": return "VoiceInk"
+        case "crewai-storage": return "CrewAI Storage"
+        case "gradio-cache": return "Gradio Temp Cache"
         default: return appID
         }
     }
@@ -1337,6 +1343,46 @@ public struct AppDiscovery: Sendable {
             extra.append(ScanRoot(url: cacheDir, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
         }
         return localData(id: "clearml-cache", name: "ClearML Cache", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func voiceInk(under home: URL) -> ScanTarget? {
+        // VoiceInk local Whisper models, FluidAudio Parakeet CoreML models, and rebuildable macOS caches.
+        // Strictly excludes default.store (SQLite transcription history), dictionary.store, stats.store, and Preferences.
+        let locations = [
+            Location("Library/Application Support/com.prakashjoshipax.VoiceInk/WhisperModels", .models, .localModels),
+            Location("Library/Application Support/FluidAudio/Models", .models, .localModels),
+            Location("Library/Caches/com.prakashjoshipax.VoiceInk", .cache, .systemCache),
+            Location("Library/HTTPStorages/com.prakashjoshipax.VoiceInk", .cache, .webResponseCache)
+        ]
+        return localData(id: "voiceink", name: "VoiceInk", markers: locations, locations: locations, under: home)
+    }
+
+    private func crewAIStorage(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // CrewAI agent memory & knowledge storage (~/Library/Application Support/CrewAI, ~/.local/share/CrewAI, $CREWAI_STORAGE_DIR).
+        // Categorized as Protected Data (.sessions / .workHistory) because agents persist long-term memory and knowledge here.
+        let locations = [
+            Location("Library/Application Support/CrewAI", .sessions, .workHistory),
+            Location(".local/share/CrewAI", .sessions, .workHistory)
+        ]
+        var extra: [ScanRoot] = []
+        if let storageDir = env.crewAIStorageURL() {
+            extra.append(ScanRoot(url: storageDir, category: .sessions, role: .workHistory, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "crewai-storage", name: "CrewAI Storage", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func gradioCache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Gradio local temporary upload & preview cache (~/.cache/gradio, $GRADIO_TEMP_DIR).
+        let locations = [
+            Location(".cache/gradio", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        if let tempDir = env.gradioTempURL() {
+            extra.append(ScanRoot(url: tempDir, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "gradio-cache", name: "Gradio Temp Cache", markers: locations,
                          locations: locations, extraRoots: extra, under: home)
     }
 

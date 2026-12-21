@@ -481,6 +481,13 @@ namespace StorageMap.Windows
             // ClearML local downloaded artifact/dataset cache ($CLEARML_CACHE_DIR; excludes clearml.conf).
             new Rule("ClearML Cache", new[] {
                 @".clearml\cache"
+            }, new string[0], new string[0]),
+            new Rule("CrewAI Storage", new[] {
+                @"AppData\Local\CrewAI"
+            }, new string[0], new string[0]),
+            new Rule("Gradio Temp Cache", new[] {
+                @".cache\gradio",
+                @"AppData\Local\gradio"
             }, new string[0], new string[0])
         };
 
@@ -862,6 +869,14 @@ namespace StorageMap.Windows
             else if (string.Equals(appName, "ClearML Cache", StringComparison.Ordinal))
             {
                 AddResolvedEnvPath(results, GetEnvValue("CLEARML_CACHE_DIR", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "CrewAI Storage", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("CREWAI_STORAGE_DIR", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "Gradio Temp Cache", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("GRADIO_TEMP_DIR", overrides), null, profileFullPath);
             }
             return results;
         }

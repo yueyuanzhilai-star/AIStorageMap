@@ -114,8 +114,8 @@ final class TfdsOnnxClearMlTests: XCTestCase {
         XCTAssertNil(resolver.clearMLCacheURL(), "CLEARML_CACHE_DIR symlink must be rejected")
     }
 
-    func testStorageHistorySupportsAll87BuiltInTools() {
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 87)
+    func testStorageHistorySupportsAll90BuiltInTools() {
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 90)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("tfds-data"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("onnx-pyg-cache"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("clearml-cache"))

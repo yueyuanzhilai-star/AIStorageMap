@@ -133,7 +133,7 @@ final class FiftyOneArgosFastAiTests: XCTestCase {
     }
 
     func testStorageHistorySupportsAll84BuiltInTools() {
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 87)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 90)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("fiftyone-zoo"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("argos-translate"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("fastai-cache"))

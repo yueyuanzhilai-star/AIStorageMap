@@ -195,6 +195,12 @@ enum StorageTheme {
             adaptive(0x2563EB, 0x60A5FA)
         case "clearml-cache":
             adaptive(0x7C3AED, 0xA78BFA)
+        case "voiceink":
+            adaptive(0x0F766E, 0x2DD4BF)
+        case "crewai-storage":
+            adaptive(0xEA580C, 0xFB923C)
+        case "gradio-cache":
+            adaptive(0xD97706, 0xFBBF24)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

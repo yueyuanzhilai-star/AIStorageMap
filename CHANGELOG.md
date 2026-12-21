@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.76.0 (Build 79)
+
+- **90 macOS Tools Milestone — VoiceInk (Whisper + FluidAudio Parakeet CoreML), CrewAI (`$CREWAI_STORAGE_DIR`) & Gradio (`$GRADIO_TEMP_DIR`) Coverage (macOS 87 → 90 Tools, Windows 72 → 74 Tools, 70 → 72 Official Env Overrides)**: Benchmarked `Beingpax/VoiceInk` (`#632` FluidAudio Parakeet V3 461 MB CoreML model directory missed by uninstallers & `#853` `default.store` SQLite transcription history), official CrewAI memory/storage paths (`CREWAI_STORAGE_DIR`), and official Gradio temporary file cache layouts (`GRADIO_TEMP_DIR`) across macOS and Windows with 100% read-only symlink-safe traversal and strict database/credential isolation (`freedBytes: 0`):
+  - **VoiceInk (`voiceink`, macOS)**: Tracks `~/Library/Application Support/com.prakashjoshipax.VoiceInk/WhisperModels` (`.models`), `~/Library/Application Support/FluidAudio/Models` (`.models` — Parakeet V3 CoreML models), `~/Library/Caches/com.prakashjoshipax.VoiceInk` (`.cache`), and `~/Library/HTTPStorages/com.prakashjoshipax.VoiceInk` (`.cache`), while strictly excluding `default.store` (SQLite transcription history), `dictionary.store`, `stats.store`, and `Preferences`.
+  - **CrewAI Storage (`crewai-storage`, macOS + Windows)**: Tracks `~/Library/Application Support/CrewAI` and `~/.local/share/CrewAI` (`%LOCALAPPDATA%\CrewAI` on Windows) as Protected Data (`.sessions`) plus `CREWAI_STORAGE_DIR` override with strict `lstat` `S_IFDIR` / Win32 `OpenReparsePoint` symlink rejection.
+  - **Gradio Temp Cache (`gradio-cache`, macOS + Windows)**: Tracks `~/.cache/gradio` (and `%LOCALAPPDATA%\gradio` on Windows) plus `GRADIO_TEMP_DIR` override with strict symlink rejection.
+- **Verification**: Expanded isolated Swift unit test suite to **414 tests** (+4 in `Tests/StorageCoreTests/VoiceInkCrewAiGradioTests.swift`), updated `StorageHistory.supportedIDs` assertions to **90**, and added Windows fixture assertions for both new rules and env overrides.
+
 ## 0.75.0 (Build 78)
 
 - **70+ Windows Tools & 70 Official Env Overrides Dual Milestone — TensorFlow Datasets (`$TFDS_DATA_DIR`), ONNX Hub / PyTorch Geometric (`$ONNX_HOME` / `$PYG_HOME`) & ClearML (`$CLEARML_CACHE_DIR`) Coverage (macOS 84 → 87 Tools, Windows 69 → 72 Tools, 66 → 70 Official Env Overrides)**: Benchmarked official `tensorflow/datasets`, `onnx/onnx` Model Hub, `pyg-team/pytorch_geometric`, and `allegroai/clearml` local cache layouts across macOS and Windows with 100% read-only symlink-safe traversal and strict credential isolation (`freedBytes: 0`):

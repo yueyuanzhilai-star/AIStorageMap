@@ -2154,6 +2154,9 @@ struct AppStorageGlyph: View {
         case "tfds-data": "cylinder.split.1x2.fill"
         case "onnx-pyg-cache": "point.3.connected.trianglepath.dotted"
         case "clearml-cache": "tray.full.fill"
+        case "voiceink": "waveform.and.mic"
+        case "crewai-storage": "person.3.sequence.fill"
+        case "gradio-cache": "square.grid.2x2.fill"
         default: "app"
         }
     }

@@ -756,6 +756,25 @@ try {
     $rClearML = $r44Report.Apps | Where-Object Name -eq 'ClearML Cache'
     Assert-Equal $rClearML.Bytes 2048 'ClearML Cache should combine .clearml\cache with CLEARML_CACHE_DIR while excluding clearml.conf.'
 
+    # Round 45: CrewAI Storage ($CREWAI_STORAGE_DIR) & Gradio Temp Cache ($GRADIO_TEMP_DIR)
+    $r45Profile = Join-Path $fixture 'crewai-gradio-profile'
+    $crewCustom = Join-Path $fixture 'custom-crewai-storage'
+    $gradioCustom = Join-Path $fixture 'custom-gradio-tmp'
+    Add-FixtureFile (Join-Path $r45Profile 'AppData\Local\CrewAI\memory.sqlite') 1024
+    Add-FixtureFile (Join-Path $crewCustom 'knowledge.db') 1024
+    Add-FixtureFile (Join-Path $r45Profile '.cache\gradio\upload.tmp') 512
+    Add-FixtureFile (Join-Path $r45Profile 'AppData\Local\gradio\cached.bin') 512
+    Add-FixtureFile (Join-Path $gradioCustom 'preview.webp') 1024
+    $r45Env = [Collections.Generic.Dictionary[string, string]]::new()
+    $r45Env['CREWAI_STORAGE_DIR'] = $crewCustom
+    $r45Env['GRADIO_TEMP_DIR'] = $gradioCustom
+    $r45Report = [StorageMap.Windows.Scanner]::Scan($r45Profile, $cancellation, $r45Env)
+    Assert-Equal $r45Report.Apps.Count 2 'CrewAI Storage and Gradio Temp Cache should be discovered on Windows.'
+    $rCrew = $r45Report.Apps | Where-Object Name -eq 'CrewAI Storage'
+    Assert-Equal $rCrew.Bytes 2048 'CrewAI Storage should combine AppData\Local\CrewAI with CREWAI_STORAGE_DIR.'
+    $rGradio = $r45Report.Apps | Where-Object Name -eq 'Gradio Temp Cache'
+    Assert-Equal $rGradio.Bytes 2048 'Gradio Temp Cache should combine .cache\gradio, AppData\Local\gradio, and GRADIO_TEMP_DIR.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {
