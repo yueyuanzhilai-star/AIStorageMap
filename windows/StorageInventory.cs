@@ -709,6 +709,30 @@ namespace StorageMap.Windows
                 @"AppData\Roaming\ZCode\DawnGraphiteCache",
                 @"AppData\Roaming\ZCode\DawnWebGPUCache",
                 @"AppData\Roaming\ZCode\logs"
+            }, new string[0], new string[0]),
+            // Amazon Q Developer CLI logs and caches; strictly excludes AppData\Local\amazon-q\data.sqlite3 (auth_kv & conversations), mcp.json, and .aws\sso\cache.
+            new Rule("Amazon Q", new[] {
+                @"AppData\Local\amazon-q\logs",
+                @"AppData\Local\amazon-q\cache",
+                @".aws\amazonq\cache",
+                @".aws\amazonq\logs"
+            }, new string[0], new string[0]),
+            // Qoder AI IDE logs and rebuildable Electron/WebGPU caches; strictly excludes User\globalStorage, Local Storage, IndexedDB, and auth credentials.
+            new Rule("Qoder", new[] {
+                @".qoder\logs",
+                @".qoder\cache",
+                @"AppData\Roaming\Qoder\Cache",
+                @"AppData\Roaming\Qoder\Code Cache",
+                @"AppData\Roaming\Qoder\GPUCache",
+                @"AppData\Roaming\Qoder\DawnGraphiteCache",
+                @"AppData\Roaming\Qoder\DawnWebGPUCache",
+                @"AppData\Roaming\Qoder\logs"
+            }, new string[0], new string[0]),
+            // Browser Use (browser-use/browser-use) browser profiles, extensions, and cache; strictly excludes config.json (LLM API keys) and .env.
+            new Rule("Browser Use", new[] {
+                @".config\browseruse\profiles",
+                @".config\browseruse\extensions",
+                @".config\browseruse\cache"
             }, new string[0], new string[0])
         };
 
@@ -1234,6 +1258,19 @@ namespace StorageMap.Windows
                 AddResolvedEnvPath(results, xdgConfig, @"fabric\sessions", profileFullPath);
                 AddResolvedEnvPath(results, xdgConfig, @"fabric\logs", profileFullPath);
                 AddResolvedEnvPath(results, xdgConfig, @"fabric\cache", profileFullPath);
+            }
+            else if (string.Equals(appName, "Browser Use", StringComparison.Ordinal))
+            {
+                string buConfig = GetEnvValue("BROWSER_USE_CONFIG_DIR", overrides);
+                AddResolvedEnvPath(results, buConfig, "profiles", profileFullPath);
+                AddResolvedEnvPath(results, buConfig, "extensions", profileFullPath);
+                AddResolvedEnvPath(results, buConfig, "cache", profileFullPath);
+                string buProfiles = GetEnvValue("BROWSER_USE_PROFILES_DIR", overrides);
+                AddResolvedEnvPath(results, buProfiles, null, profileFullPath);
+                string xdgConfig = GetEnvValue("XDG_CONFIG_HOME", overrides);
+                AddResolvedEnvPath(results, xdgConfig, @"browseruse\profiles", profileFullPath);
+                AddResolvedEnvPath(results, xdgConfig, @"browseruse\extensions", profileFullPath);
+                AddResolvedEnvPath(results, xdgConfig, @"browseruse\cache", profileFullPath);
             }
             return results;
         }

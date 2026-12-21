@@ -589,6 +589,18 @@ public struct EnvironmentPathResolver: Sendable {
         resolveExistingDirectory(environment["XDG_CONFIG_HOME"], subdirectory: "fabric/\(subdirectory)")
     }
 
+    public func browserUseConfigSubdirectoryURL(_ subdirectory: String) -> URL? {
+        resolveExistingDirectory(environment["BROWSER_USE_CONFIG_DIR"], subdirectory: subdirectory)
+    }
+
+    public func browserUseProfilesURL() -> URL? {
+        resolveExistingDirectory(environment["BROWSER_USE_PROFILES_DIR"])
+    }
+
+    public func browserUseXdgConfigSubdirectoryURL(_ subdirectory: String) -> URL? {
+        resolveExistingDirectory(environment["XDG_CONFIG_HOME"], subdirectory: "browseruse/\(subdirectory)")
+    }
+
     public func resolveExistingDirectory(_ rawValue: String?, subdirectory: String? = nil) -> URL? {
         guard let rawValue else { return nil }
         let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)

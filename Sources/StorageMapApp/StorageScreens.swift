@@ -2191,6 +2191,9 @@ struct AppStorageGlyph: View {
         case "void-editor": "circle.lefthalf.filled"
         case "oh-my-pi": "terminal.fill"
         case "zcode-cli": "chevron.left.forwardslash.chevron.right"
+        case "amazon-q": "cloud.fill"
+        case "qoder-ide": "sparkles"
+        case "browser-use": "globe"
         default: "app"
         }
     }

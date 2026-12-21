@@ -269,6 +269,12 @@ enum StorageTheme {
             adaptive(0xBE185D, 0xF472B6)
         case "zcode-cli":
             adaptive(0x0369A1, 0x38BDF8)
+        case "amazon-q":
+            adaptive(0xD97706, 0xFBBF24)
+        case "qoder-ide":
+            adaptive(0x4F46E5, 0x818CF8)
+        case "browser-use":
+            adaptive(0x0D9488, 0x2DD4BF)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

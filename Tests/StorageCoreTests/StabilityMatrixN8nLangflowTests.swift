@@ -131,7 +131,7 @@ final class StabilityMatrixN8nLangflowTests: XCTestCase {
     }
 
     func testStorageHistorySupportsAll93BuiltInTools() {
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 124)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 127)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("stability-matrix"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("n8n-local"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("langflow"))

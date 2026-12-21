@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.88.0 (Build 91)
+
+- **Amazon Q Developer CLI, Qoder & Browser Use (`$BROWSER_USE_CONFIG_DIR` / `$BROWSER_USE_PROFILES_DIR`) Coverage (macOS 124 → 127 Tools, Windows 108 → 111 Tools, 101 → 103 Official Env Overrides, 458 → 462 Tests)**: Benchmarked Amazon Q Developer CLI (`data.sqlite3` `auth_kv` & `conversations` isolation), Alibaba Qoder AI IDE Electron cache layouts, and `browser-use/browser-use` browser profile/cache directories across macOS and Windows with 100% read-only symlink-safe traversal (`freedBytes: 0`):
+  - **Amazon Q (`amazon-q`, macOS + Windows)**: Tracks `Library/Application Support/amazon-q/logs`, `Library/Caches/amazon-q` (`AppData\Local\amazon-q\{logs,cache}` on Windows), and `~/.aws/amazonq/{cache,logs}`, strictly excluding `data.sqlite3` (`auth_kv` AWS OAuth tokens & `conversations`), `.aws/amazonq/settings/mcp.json`, `.cli_bash_history`, and `.aws/sso/cache`.
+  - **Qoder (`qoder-ide`, macOS + Windows)**: Tracks `~/.qoder/{logs,cache}` and rebuildable Electron/WebGPU caches (`Cache`, `Code Cache`, `GPUCache`, `DawnGraphiteCache`, `DawnWebGPUCache`, `logs`) under `~/Library/Application Support/Qoder` (macOS) / `AppData\Roaming\Qoder` (Windows), strictly excluding `User/globalStorage`, `Local Storage`, `IndexedDB`, and auth credentials.
+  - **Browser Use (`browser-use`, macOS + Windows)**: Tracks `~/.config/browseruse/{profiles,extensions,cache}` plus official `BROWSER_USE_CONFIG_DIR`, `BROWSER_USE_PROFILES_DIR`, and `XDG_CONFIG_HOME/browseruse` overrides (with strict base-dir symlink rejection), strictly excluding `config.json` (LLM provider API keys) and `.env`.
+- **Verification**: Expanded `StorageHistory.supportedIDs` to all **127** built-in macOS rules, added 4 isolated Swift unit tests (`AmazonQQoderBrowserUseTests`, **462** total), and added Round 57 Windows fixture assertions for all 3 tools and env overrides.
+
 ## 0.87.0 (Build 90)
 
 - **Void, Oh My Pi & ZCode Coverage + macOS CI Timeout Hardening (macOS 121 → 124 Tools, Windows 105 → 108 Tools, 101 Official Env Overrides, 454 → 458 Tests)**: Benchmarked `voideditor/void`, `omp` / `omp-web` (Oh My Pi), and ZCode (Z.ai GLM coding agent CLI & Desktop) across macOS and Windows with 100% read-only symlink-safe traversal and strict secret/DB/signing-key isolation (`freedBytes: 0`):

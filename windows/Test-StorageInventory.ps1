@@ -1213,6 +1213,42 @@ try {
     $rZcode = $r56Report.Apps | Where-Object Name -eq 'ZCode'
     Assert-Equal $rZcode.Bytes 2048 'ZCode should measure CLI/Desktop logs and Electron caches while excluding db.sqlite, config.json, and globalStorage.'
 
+    # Round 57: Amazon Q, Qoder, and Browser Use (+ BROWSER_USE_CONFIG_DIR / BROWSER_USE_PROFILES_DIR)
+    $r57Profile = Join-Path $fixture 'r57-profile'
+    $r57BuConfig = Join-Path $fixture 'r57-bu-config'
+    $r57BuProfiles = Join-Path $fixture 'r57-bu-profiles'
+
+    Add-FixtureFile (Join-Path $r57Profile 'AppData\Local\amazon-q\logs\q.log') 1024
+    Add-FixtureFile (Join-Path $r57Profile '.aws\amazonq\cache\c1.bin') 1024
+    Add-FixtureFile (Join-Path $r57Profile 'AppData\Local\amazon-q\data.sqlite3') 9999
+    Add-FixtureFile (Join-Path $r57Profile '.aws\amazonq\settings\mcp.json') 9999
+
+    Add-FixtureFile (Join-Path $r57Profile '.qoder\logs\cli.log') 512
+    Add-FixtureFile (Join-Path $r57Profile 'AppData\Roaming\Qoder\Cache\c1.bin') 1024
+    Add-FixtureFile (Join-Path $r57Profile 'AppData\Roaming\Qoder\GPUCache\g1.bin') 512
+    Add-FixtureFile (Join-Path $r57Profile 'AppData\Roaming\Qoder\User\globalStorage\state.vscdb') 9999
+    Add-FixtureFile (Join-Path $r57Profile 'AppData\Roaming\Qoder\IndexedDB\db.ldb') 9999
+
+    Add-FixtureFile (Join-Path $r57Profile '.config\browseruse\profiles\default\cache.bin') 512
+    Add-FixtureFile (Join-Path $r57Profile '.config\browseruse\config.json') 9999
+    Add-FixtureFile (Join-Path $r57BuConfig 'cache\c1.bin') 512
+    Add-FixtureFile (Join-Path $r57BuConfig 'config.json') 9999
+    Add-FixtureFile (Join-Path $r57BuProfiles 'p1\session.bin') 1024
+
+    $r57Env = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+    $r57Env['BROWSER_USE_CONFIG_DIR'] = $r57BuConfig
+    $r57Env['BROWSER_USE_PROFILES_DIR'] = $r57BuProfiles
+    $r57Report = [StorageMap.Windows.Scanner]::Scan($r57Profile, $cancellation, $r57Env)
+
+    $rAmazonQ = $r57Report.Apps | Where-Object Name -eq 'Amazon Q'
+    Assert-Equal $rAmazonQ.Bytes 2048 'Amazon Q should measure logs and caches while excluding data.sqlite3 and mcp.json.'
+
+    $rQoder = $r57Report.Apps | Where-Object Name -eq 'Qoder'
+    Assert-Equal $rQoder.Bytes 2048 'Qoder should measure logs and Electron caches while excluding globalStorage and IndexedDB.'
+
+    $rBrowserUse = $r57Report.Apps | Where-Object Name -eq 'Browser Use'
+    Assert-Equal $rBrowserUse.Bytes 2048 'Browser Use should measure profiles, extensions, and caches across env overrides while excluding config.json.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

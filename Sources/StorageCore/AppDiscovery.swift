@@ -161,7 +161,10 @@ public struct AppDiscovery: Sendable {
             pearAI(under: home),
             voidEditor(under: home),
             ohMyPi(under: home),
-            zcodeCLI(under: home)
+            zcodeCLI(under: home),
+            amazonQ(under: home),
+            qoderIDE(under: home),
+            browserUse(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -280,6 +283,9 @@ public struct AppDiscovery: Sendable {
         case "void-editor": return "Void"
         case "oh-my-pi": return "Oh My Pi"
         case "zcode-cli": return "ZCode"
+        case "amazon-q": return "Amazon Q"
+        case "qoder-ide": return "Qoder"
+        case "browser-use": return "Browser Use"
         default: return appID
         }
     }
@@ -2101,6 +2107,66 @@ public struct AppDiscovery: Sendable {
         ]
         return localData(id: "zcode-cli", name: "ZCode", markers: locations,
                          locations: locations, under: home)
+    }
+
+    private func amazonQ(under home: URL) -> ScanTarget? {
+        // Amazon Q Developer CLI diagnostic logs and caches.
+        // Strictly excludes Library/Application Support/amazon-q/data.sqlite3 (auth_kv OAuth tokens & conversations), .aws/amazonq/settings/mcp.json, .cli_bash_history, and .aws/sso/cache.
+        let locations = [
+            Location("Library/Application Support/amazon-q/logs", .logs, .diagnosticLog),
+            Location("Library/Caches/amazon-q", .cache, .componentCache),
+            Location(".aws/amazonq/cache", .cache, .componentCache),
+            Location(".aws/amazonq/logs", .logs, .diagnosticLog)
+        ]
+        return localData(id: "amazon-q", name: "Amazon Q", markers: locations,
+                         locations: locations, under: home)
+    }
+
+    private func qoderIDE(under home: URL) -> ScanTarget? {
+        // Qoder AI IDE CLI/desktop logs and rebuildable Electron/WebGPU caches.
+        // Strictly excludes User/globalStorage (storage.json, state.vscdb), Local Storage, IndexedDB, and auth credentials.
+        let appSupport = "Library/Application Support/Qoder"
+        let locations = [
+            Location(".qoder/logs", .logs, .diagnosticLog),
+            Location(".qoder/cache", .cache, .componentCache),
+            Location(appSupport + "/Cache", .cache, .webResponseCache),
+            Location(appSupport + "/Code Cache", .cache, .componentCache),
+            Location(appSupport + "/GPUCache", .cache, .componentCache),
+            Location(appSupport + "/DawnGraphiteCache", .cache, .componentCache),
+            Location(appSupport + "/DawnWebGPUCache", .cache, .componentCache),
+            Location(appSupport + "/logs", .logs, .diagnosticLog)
+        ]
+        return localData(id: "qoder-ide", name: "Qoder", markers: locations,
+                         locations: locations, under: home)
+    }
+
+    private func browserUse(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Browser Use (browser-use/browser-use) browser profiles, extensions, and caches plus BROWSER_USE_CONFIG_DIR / BROWSER_USE_PROFILES_DIR / XDG_CONFIG_HOME overrides.
+        // Strictly excludes config.json (LLM API keys & settings), .env, and cloud auth tokens.
+        let locations = [
+            Location(".config/browseruse/profiles", .cache, .componentCache),
+            Location(".config/browseruse/extensions", .cache, .componentCache),
+            Location(".config/browseruse/cache", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        let envSpecs: [(String, StorageCategory, StorageRole)] = [
+            ("profiles", .cache, .componentCache),
+            ("extensions", .cache, .componentCache),
+            ("cache", .cache, .componentCache)
+        ]
+        for (subdir, category, role) in envSpecs {
+            if let url = env.browserUseConfigSubdirectoryURL(subdir) {
+                extra.append(ScanRoot(url: url, category: category, role: role, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+            }
+            if let url = env.browserUseXdgConfigSubdirectoryURL(subdir) {
+                extra.append(ScanRoot(url: url, category: category, role: role, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+            }
+        }
+        if let profilesURL = env.browserUseProfilesURL() {
+            extra.append(ScanRoot(url: profilesURL, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "browser-use", name: "Browser Use", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
     }
 
     private func extraEnvironmentRoots(for ruleID: String, resolver: EnvironmentPathResolver) -> [ScanRoot] {
