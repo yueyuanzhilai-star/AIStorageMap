@@ -1320,6 +1320,54 @@ try {
     $rPlandex = $r59Report.Apps | Where-Object Name -eq 'Plandex'
     Assert-Equal $rPlandex.Bytes 2048 'Plandex should measure cache and PLANDEX_HOME logs while excluding accounts.json and auth.json.'
 
+    # Round 60: AIChat, gptme, LLM CLI (120 Windows Tools Milestone)
+    $r60Profile = Join-Path $fixture 'r60-profile'
+    $r60AichatConfig = Join-Path $fixture 'r60-aichat-config'
+    $r60AichatSessions = Join-Path $fixture 'r60-aichat-sessions'
+    $r60AichatRags = Join-Path $fixture 'r60-aichat-rags'
+    $r60GptmeLogs = Join-Path $fixture 'r60-gptme-logs'
+    $r60XdgData = Join-Path $fixture 'r60-xdg-data'
+    $r60LlmUserPath = Join-Path $fixture 'r60-llm-user-path'
+
+    Add-FixtureFile (Join-Path $r60Profile 'AppData\Roaming\aichat\sessions\s1.yaml') 512
+    Add-FixtureFile (Join-Path $r60Profile 'AppData\Roaming\aichat\rags\r1.yaml') 512
+    Add-FixtureFile (Join-Path $r60Profile 'AppData\Roaming\aichat\config.yaml') 9999
+    Add-FixtureFile (Join-Path $r60AichatConfig 'sessions\s2.yaml') 256
+    Add-FixtureFile (Join-Path $r60AichatConfig 'config.yaml') 9999
+    Add-FixtureFile (Join-Path $r60AichatSessions 's3.yaml') 256
+    Add-FixtureFile (Join-Path $r60AichatRags 'r2.yaml') 512
+
+    Add-FixtureFile (Join-Path $r60Profile 'AppData\Local\gptme\gptme\logs\c1\conversation.jsonl') 1024
+    Add-FixtureFile (Join-Path $r60Profile '.config\gptme\config.toml') 9999
+    Add-FixtureFile (Join-Path $r60GptmeLogs 'c2\conversation.jsonl') 512
+    Add-FixtureFile (Join-Path $r60XdgData 'gptme\logs\c3\conversation.jsonl') 512
+
+    Add-FixtureFile (Join-Path $r60Profile 'AppData\Roaming\io.datasette.llm\templates\t1.yaml') 512
+    Add-FixtureFile (Join-Path $r60Profile 'AppData\Roaming\io.datasette.llm\gguf\m1.gguf') 512
+    Add-FixtureFile (Join-Path $r60Profile 'AppData\Roaming\io.datasette.llm\keys.json') 9999
+    Add-FixtureFile (Join-Path $r60Profile 'AppData\Roaming\io.datasette.llm\logs.db') 9999
+    Add-FixtureFile (Join-Path $r60LlmUserPath 'llama-cpp\m2.gguf') 1024
+    Add-FixtureFile (Join-Path $r60LlmUserPath 'keys.json') 9999
+    Add-FixtureFile (Join-Path $r60LlmUserPath 'logs.db') 9999
+
+    $r60Env = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+    $r60Env['AICHAT_CONFIG_DIR'] = $r60AichatConfig
+    $r60Env['AICHAT_SESSIONS_DIR'] = $r60AichatSessions
+    $r60Env['AICHAT_RAGS_DIR'] = $r60AichatRags
+    $r60Env['GPTME_LOGS_HOME'] = $r60GptmeLogs
+    $r60Env['XDG_DATA_HOME'] = $r60XdgData
+    $r60Env['LLM_USER_PATH'] = $r60LlmUserPath
+    $r60Report = [StorageMap.Windows.Scanner]::Scan($r60Profile, $cancellation, $r60Env)
+
+    $rAichat = $r60Report.Apps | Where-Object Name -eq 'AIChat'
+    Assert-Equal $rAichat.Bytes 2048 'AIChat should measure sessions, rags, and official env overrides while excluding config.yaml.'
+
+    $rGptme = $r60Report.Apps | Where-Object Name -eq 'gptme'
+    Assert-Equal $rGptme.Bytes 2048 'gptme should measure logs, GPTME_LOGS_HOME, and XDG_DATA_HOME/gptme/logs while excluding config.toml.'
+
+    $rLlm = $r60Report.Apps | Where-Object Name -eq 'LLM CLI'
+    Assert-Equal $rLlm.Bytes 2048 'LLM CLI should measure templates, gguf, and LLM_USER_PATH subdirs while excluding keys.json and logs.db.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

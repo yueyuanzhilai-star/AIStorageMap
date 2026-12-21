@@ -2200,6 +2200,9 @@ struct AppStorageGlyph: View {
         case "devin-cli": "cpu.fill"
         case "sourcegraph-cody": "magnifyingglass.circle.fill"
         case "plandex": "list.bullet.rectangle.portrait.fill"
+        case "aichat": "terminal.fill"
+        case "gptme": "bubble.left.and.text.bubble.right.fill"
+        case "llm-cli": "command.square.fill"
         default: "app"
         }
     }

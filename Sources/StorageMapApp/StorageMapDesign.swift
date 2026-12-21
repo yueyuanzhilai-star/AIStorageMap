@@ -287,6 +287,12 @@ enum StorageTheme {
             adaptive(0xDB2777, 0xF472B6)
         case "plandex":
             adaptive(0xEA580C, 0xFB923C)
+        case "aichat":
+            adaptive(0x0D9488, 0x2DD4BF)
+        case "gptme":
+            adaptive(0x4F46E5, 0x818CF8)
+        case "llm-cli":
+            adaptive(0xCA8A04, 0xFACC15)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

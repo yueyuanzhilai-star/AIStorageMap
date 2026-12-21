@@ -621,6 +621,30 @@ public struct EnvironmentPathResolver: Sendable {
         resolveExistingDirectory(environment["PLANDEX_HOME"], subdirectory: subdirectory)
     }
 
+    public func aichatConfigSubdirectoryURL(_ subdirectory: String) -> URL? {
+        resolveExistingDirectory(environment["AICHAT_CONFIG_DIR"], subdirectory: subdirectory)
+    }
+
+    public func aichatSessionsURL() -> URL? {
+        resolveExistingDirectory(environment["AICHAT_SESSIONS_DIR"])
+    }
+
+    public func aichatRagsURL() -> URL? {
+        resolveExistingDirectory(environment["AICHAT_RAGS_DIR"])
+    }
+
+    public func gptmeLogsHomeURL() -> URL? {
+        resolveExistingDirectory(environment["GPTME_LOGS_HOME"])
+    }
+
+    public func gptmeXdgDataLogsURL() -> URL? {
+        resolveExistingDirectory(environment["XDG_DATA_HOME"], subdirectory: "gptme/logs")
+    }
+
+    public func llmUserPathSubdirectoryURL(_ subdirectory: String) -> URL? {
+        resolveExistingDirectory(environment["LLM_USER_PATH"], subdirectory: subdirectory)
+    }
+
     public func resolveExistingDirectory(_ rawValue: String?, subdirectory: String? = nil) -> URL? {
         guard let rawValue else { return nil }
         let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)

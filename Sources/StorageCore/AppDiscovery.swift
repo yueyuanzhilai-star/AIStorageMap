@@ -170,7 +170,10 @@ public struct AppDiscovery: Sendable {
             mem0(under: home, env: env),
             devinCLI(under: home, env: env),
             sourcegraphCody(under: home),
-            plandex(under: home, env: env)
+            plandex(under: home, env: env),
+            aichat(under: home, env: env),
+            gptme(under: home, env: env),
+            llmCLI(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -298,6 +301,9 @@ public struct AppDiscovery: Sendable {
         case "devin-cli": return "Devin CLI"
         case "sourcegraph-cody": return "Sourcegraph Cody"
         case "plandex": return "Plandex"
+        case "aichat": return "AIChat"
+        case "gptme": return "gptme"
+        case "llm-cli": return "LLM CLI"
         default: return appID
         }
     }
@@ -2296,6 +2302,77 @@ public struct AppDiscovery: Sendable {
             }
         }
         return localData(id: "plandex", name: "Plandex", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func aichat(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // AIChat (sigoden/aichat) sessions and RAG indexes across macOS Application Support, XDG config, and official env overrides.
+        // Strictly excludes config.yaml (LLM provider API keys), roles.yaml, messages.md, .env, and functions/.
+        let locations = [
+            Location("Library/Application Support/aichat/sessions", .sessions, .coworkTaskData),
+            Location("Library/Application Support/aichat/rags", .appData, .appState),
+            Location(".config/aichat/sessions", .sessions, .coworkTaskData),
+            Location(".config/aichat/rags", .appData, .appState)
+        ]
+        var extra: [ScanRoot] = []
+        if let url = env.aichatConfigSubdirectoryURL("sessions") {
+            extra.append(ScanRoot(url: url, category: .sessions, role: .coworkTaskData, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let url = env.aichatConfigSubdirectoryURL("rags") {
+            extra.append(ScanRoot(url: url, category: .appData, role: .appState, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let url = env.aichatSessionsURL() {
+            extra.append(ScanRoot(url: url, category: .sessions, role: .coworkTaskData, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let url = env.aichatRagsURL() {
+            extra.append(ScanRoot(url: url, category: .appData, role: .appState, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "aichat", name: "AIChat", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func gptme(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // gptme (ErikBjare/gptme) conversation logs and caches across XDG, macOS platform dirs, $GPTME_LOGS_HOME, and $XDG_DATA_HOME/gptme/logs.
+        // Strictly excludes ~/.config/gptme/config.toml (API keys & MCP secrets) and .env.
+        let locations = [
+            Location(".local/share/gptme/logs", .sessions, .coworkTaskData),
+            Location("Library/Application Support/gptme/logs", .sessions, .coworkTaskData),
+            Location("Library/Caches/gptme", .cache, .componentCache),
+            Location(".cache/gptme", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        if let url = env.gptmeLogsHomeURL() {
+            extra.append(ScanRoot(url: url, category: .sessions, role: .coworkTaskData, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let url = env.gptmeXdgDataLogsURL() {
+            extra.append(ScanRoot(url: url, category: .sessions, role: .coworkTaskData, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "gptme", name: "gptme", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func llmCLI(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Simon Willison's LLM CLI (io.datasette.llm & $LLM_USER_PATH) templates and local GGUF/llama-cpp model directories.
+        // Strictly excludes keys.json (plaintext provider API keys), logs.db (prompt/response transcripts), and aliases.json.
+        let locations = [
+            Location("Library/Application Support/io.datasette.llm/templates", .appData, .appState),
+            Location("Library/Application Support/io.datasette.llm/gguf", .models, .localModels),
+            Location("Library/Application Support/io.datasette.llm/llama-cpp", .models, .localModels),
+            Location(".config/io.datasette.llm/templates", .appData, .appState),
+            Location(".config/io.datasette.llm/gguf", .models, .localModels)
+        ]
+        var extra: [ScanRoot] = []
+        let envSpecs: [(String, StorageCategory, StorageRole)] = [
+            ("templates", .appData, .appState),
+            ("gguf", .models, .localModels),
+            ("llama-cpp", .models, .localModels)
+        ]
+        for (subdir, category, role) in envSpecs {
+            if let url = env.llmUserPathSubdirectoryURL(subdir) {
+                extra.append(ScanRoot(url: url, category: category, role: role, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+            }
+        }
+        return localData(id: "llm-cli", name: "LLM CLI", markers: locations,
                          locations: locations, extraRoots: extra, under: home)
     }
 

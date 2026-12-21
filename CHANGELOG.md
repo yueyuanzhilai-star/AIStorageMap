@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.91.0 (Build 94)
+
+- **120 Windows Tools Milestone — AIChat (`$AICHAT_CONFIG_DIR` / `$AICHAT_SESSIONS_DIR` / `$AICHAT_RAGS_DIR`), gptme (`$GPTME_LOGS_HOME` / `$XDG_DATA_HOME/gptme/logs`) & Simon Willison's LLM CLI (`$LLM_USER_PATH`) Coverage (macOS 133 → 136 Tools, Windows 117 → 120 Tools, 106 → 111 Official Env Overrides, 470 → 474 Tests)**: Benchmarked `sigoden/aichat` Rust CLI RAG/session directories, `ErikBjare/gptme` terminal agent logs, and `simonw/llm` (`io.datasette.llm`) template/GGUF model directories across macOS and Windows with 100% read-only symlink-safe traversal (`freedBytes: 0`):
+  - **AIChat (`aichat`, macOS + Windows)**: Tracks `Library/Application Support/aichat/{sessions,rags}` (`AppData\Roaming\aichat\{sessions,rags}` on Windows), `~/.config/aichat/{sessions,rags}`, plus official `AICHAT_CONFIG_DIR/{sessions,rags}`, `AICHAT_SESSIONS_DIR`, and `AICHAT_RAGS_DIR` overrides (base-dir symlink-rejected), strictly excluding `config.yaml` (all LLM provider API keys), `roles.yaml`, `messages.md`, `.env`, and `functions/`.
+  - **gptme (`gptme`, macOS + Windows)**: Tracks `~/.local/share/gptme/logs`, `Library/Application Support/gptme/logs` (`AppData\Local\gptme\gptme\logs` and `AppData\Local\gptme\logs` on Windows), caches, plus official `GPTME_LOGS_HOME` and `XDG_DATA_HOME/gptme/logs` overrides (base-dir symlink-rejected), strictly excluding `~/.config/gptme/config.toml` (API keys & MCP secrets) and `.env`.
+  - **LLM CLI (`llm-cli`, macOS + Windows)**: Tracks `Library/Application Support/io.datasette.llm/{templates,gguf,llama-cpp}` (`AppData\Roaming\io.datasette.llm\{templates,gguf,llama-cpp}` on Windows), `~/.config/io.datasette.llm/{templates,gguf}`, plus official `LLM_USER_PATH/{templates,gguf,llama-cpp}` override (base-dir symlink-rejected), strictly excluding `keys.json` (plaintext provider API keys), `logs.db` (prompt/response transcripts), and `aliases.json`.
+- **Verification**: Expanded `StorageHistory.supportedIDs` to all **136** built-in macOS rules, reached **120** native Windows inventory rules, added 4 isolated Swift unit tests (`AIChatGptmeLlmCliTests`, **474** total), and added Round 60 Windows fixture assertions for all 3 tools and env overrides.
+
 ## 0.90.0 (Build 93)
 
 - **Devin CLI (`$XDG_CACHE_HOME/devin` / `$XDG_STATE_HOME/devin`), Sourcegraph Cody & Plandex (`$PLANDEX_HOME`) Coverage (macOS 130 → 133 Tools, Windows 114 → 117 Tools, 105 → 106 Official Env Overrides, 466 → 470 Tests)**: Benchmarked Cognition Devin CLI on-disk XDG layouts (`docs.devin.ai`), Sourcegraph Cody VS Code globalStorage caches (`seanthegeek.net/doubleagent`), and Plandex `~/.plandex-home` layouts across macOS and Windows with 100% read-only symlink-safe traversal (`freedBytes: 0`):

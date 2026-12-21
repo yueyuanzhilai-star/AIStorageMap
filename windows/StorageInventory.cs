@@ -772,6 +772,27 @@ namespace StorageMap.Windows
                 @".plandex-home\cache",
                 @".plandex-home\logs",
                 @".plandex-home\tmp"
+            }, new string[0], new string[0]),
+            // AIChat sessions and RAG indexes; strictly excludes config.yaml (API keys), roles.yaml, messages.md, .env, and functions.
+            new Rule("AIChat", new[] {
+                @"AppData\Roaming\aichat\sessions",
+                @"AppData\Roaming\aichat\rags",
+                @".config\aichat\sessions",
+                @".config\aichat\rags"
+            }, new string[0], new string[0]),
+            // gptme conversation logs and caches; strictly excludes .config\gptme\config.toml (API keys) and .env.
+            new Rule("gptme", new[] {
+                @"AppData\Local\gptme\gptme\logs",
+                @"AppData\Local\gptme\logs",
+                @".local\share\gptme\logs",
+                @"AppData\Local\gptme\Cache"
+            }, new string[0], new string[0]),
+            // Simon Willison's LLM CLI templates and local model dirs; strictly excludes keys.json, logs.db, and aliases.json.
+            new Rule("LLM CLI", new[] {
+                @"AppData\Roaming\io.datasette.llm\templates",
+                @"AppData\Roaming\io.datasette.llm\gguf",
+                @"AppData\Roaming\io.datasette.llm\llama-cpp",
+                @".config\io.datasette.llm\templates"
             }, new string[0], new string[0])
         };
 
@@ -1339,6 +1360,27 @@ namespace StorageMap.Windows
                 AddResolvedEnvPath(results, plandexHome, "cache", profileFullPath);
                 AddResolvedEnvPath(results, plandexHome, "logs", profileFullPath);
                 AddResolvedEnvPath(results, plandexHome, "tmp", profileFullPath);
+            }
+            else if (string.Equals(appName, "AIChat", StringComparison.Ordinal))
+            {
+                string aichatConfig = GetEnvValue("AICHAT_CONFIG_DIR", overrides);
+                AddResolvedEnvPath(results, aichatConfig, "sessions", profileFullPath);
+                AddResolvedEnvPath(results, aichatConfig, "rags", profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("AICHAT_SESSIONS_DIR", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("AICHAT_RAGS_DIR", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "gptme", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("GPTME_LOGS_HOME", overrides), null, profileFullPath);
+                string xdgData = GetEnvValue("XDG_DATA_HOME", overrides);
+                AddResolvedEnvPath(results, xdgData, @"gptme\logs", profileFullPath);
+            }
+            else if (string.Equals(appName, "LLM CLI", StringComparison.Ordinal))
+            {
+                string llmUserPath = GetEnvValue("LLM_USER_PATH", overrides);
+                AddResolvedEnvPath(results, llmUserPath, "templates", profileFullPath);
+                AddResolvedEnvPath(results, llmUserPath, "gguf", profileFullPath);
+                AddResolvedEnvPath(results, llmUserPath, "llama-cpp", profileFullPath);
             }
             return results;
         }

@@ -123,7 +123,7 @@ final class LocalInferenceEcosystemTests: XCTestCase {
     }
 
     func testStorageHistorySupportsAll39BuiltInToolIDs() {
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 133)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 136)
         for id in ["llama-cpp", "comfyui", "jan", "kilo-code", "pytorch-cache"] {
             XCTAssertTrue(StorageHistory.supportedIDs.contains(id), "StorageHistory.supportedIDs missing \(id)")
         }
