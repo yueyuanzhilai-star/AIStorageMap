@@ -657,6 +657,31 @@ namespace StorageMap.Windows
                 @".phoenix\logs",
                 @".phoenix\cache",
                 @".phoenix\exports"
+            }, new string[0], new string[0]),
+            // Fabric (danielmiessler/fabric) sessions, logs, and cache; strictly excludes .env (API keys), patterns, and contexts.
+            new Rule("Fabric", new[] {
+                @".config\fabric\sessions",
+                @".config\fabric\logs",
+                @".config\fabric\cache"
+            }, new string[0], new string[0]),
+            // ForgeCode sessions, logs, and cache; strictly excludes .forge\.forge.db, .forge\skills, and .forge\.env.
+            new Rule("ForgeCode", new[] {
+                @".forge\sessions",
+                @".forge\logs",
+                @".forge\cache",
+                @"forge\logs"
+            }, new string[0], new string[0]),
+            // PearAI sessions, logs, and rebuildable Electron/WebGPU caches; strictly excludes config.json, config.yaml, User\globalStorage, and IndexedDB.
+            new Rule("PearAI", new[] {
+                @".pearai\sessions",
+                @".pearai\logs",
+                @".pearai\cache",
+                @"AppData\Roaming\PearAI\Cache",
+                @"AppData\Roaming\PearAI\Code Cache",
+                @"AppData\Roaming\PearAI\GPUCache",
+                @"AppData\Roaming\PearAI\DawnGraphiteCache",
+                @"AppData\Roaming\PearAI\DawnWebGPUCache",
+                @"AppData\Roaming\PearAI\logs"
             }, new string[0], new string[0])
         };
 
@@ -1175,6 +1200,13 @@ namespace StorageMap.Windows
                 AddResolvedEnvPath(results, phoenixDir, "logs", profileFullPath);
                 AddResolvedEnvPath(results, phoenixDir, "cache", profileFullPath);
                 AddResolvedEnvPath(results, phoenixDir, "exports", profileFullPath);
+            }
+            else if (string.Equals(appName, "Fabric", StringComparison.Ordinal))
+            {
+                string xdgConfig = GetEnvValue("XDG_CONFIG_HOME", overrides);
+                AddResolvedEnvPath(results, xdgConfig, @"fabric\sessions", profileFullPath);
+                AddResolvedEnvPath(results, xdgConfig, @"fabric\logs", profileFullPath);
+                AddResolvedEnvPath(results, xdgConfig, @"fabric\cache", profileFullPath);
             }
             return results;
         }

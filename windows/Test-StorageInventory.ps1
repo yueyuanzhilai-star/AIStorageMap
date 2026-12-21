@@ -1141,6 +1141,42 @@ try {
     $rPhoenix = $r54Report.Apps | Where-Object Name -eq 'Arize Phoenix'
     Assert-Equal $rPhoenix.Bytes 2048 'Arize Phoenix should measure traces, cache, and PHOENIX_WORKING_DIR exports while excluding phoenix.db and .env.'
 
+    # Round 55: Fabric, ForgeCode, PearAI (120+ macOS Tools Milestone)
+    $r55Profile = Join-Path $fixture 'r55-profile'
+    $r55XdgConfig = Join-Path $fixture 'r55-xdg-config'
+
+    Add-FixtureFile (Join-Path $r55Profile '.config\fabric\sessions\s1.json') 1024
+    Add-FixtureFile (Join-Path $r55Profile '.config\fabric\logs\fabric.log') 512
+    Add-FixtureFile (Join-Path $r55Profile '.config\fabric\.env') 9999
+    Add-FixtureFile (Join-Path $r55Profile '.config\fabric\patterns\p1\system.md') 9999
+    Add-FixtureFile (Join-Path $r55XdgConfig 'fabric\cache\c1.bin') 512
+    Add-FixtureFile (Join-Path $r55XdgConfig 'fabric\.env') 9999
+
+    Add-FixtureFile (Join-Path $r55Profile '.forge\sessions\s1.jsonl') 1024
+    Add-FixtureFile (Join-Path $r55Profile 'forge\logs\forge.log') 512
+    Add-FixtureFile (Join-Path $r55Profile '.forge\cache\c1.bin') 512
+    Add-FixtureFile (Join-Path $r55Profile '.forge\.forge.db') 9999
+    Add-FixtureFile (Join-Path $r55Profile '.forge\skills\s1.md') 9999
+
+    Add-FixtureFile (Join-Path $r55Profile '.pearai\sessions\s1.json') 1024
+    Add-FixtureFile (Join-Path $r55Profile 'AppData\Roaming\PearAI\Cache\c1.bin') 512
+    Add-FixtureFile (Join-Path $r55Profile 'AppData\Roaming\PearAI\GPUCache\g1.bin') 512
+    Add-FixtureFile (Join-Path $r55Profile '.pearai\config.json') 9999
+    Add-FixtureFile (Join-Path $r55Profile 'AppData\Roaming\PearAI\User\globalStorage\state.vscdb') 9999
+
+    $r55Env = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+    $r55Env['XDG_CONFIG_HOME'] = $r55XdgConfig
+    $r55Report = [StorageMap.Windows.Scanner]::Scan($r55Profile, $cancellation, $r55Env)
+
+    $rFabric = $r55Report.Apps | Where-Object Name -eq 'Fabric'
+    Assert-Equal $rFabric.Bytes 2048 'Fabric should measure sessions, logs, and XDG_CONFIG_HOME cache while excluding .env and patterns.'
+
+    $rForge = $r55Report.Apps | Where-Object Name -eq 'ForgeCode'
+    Assert-Equal $rForge.Bytes 2048 'ForgeCode should measure sessions, logs, and cache while excluding .forge.db and skills.'
+
+    $rPear = $r55Report.Apps | Where-Object Name -eq 'PearAI'
+    Assert-Equal $rPear.Bytes 2048 'PearAI should measure sessions and Electron caches while excluding config.json and globalStorage.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

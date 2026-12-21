@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.86.0 (Build 89)
+
+- **120+ macOS Tools Milestone — Fabric (`$XDG_CONFIG_HOME/fabric`), ForgeCode & PearAI Coverage (macOS 118 → 121 Tools, Windows 102 → 105 Tools, 100 → 101 Official Env Overrides, 450 → 454 Tests)**: Benchmarked `danielmiessler/fabric`, `antinomyhq/forgecode`, and `trypear/pearai-app` across macOS and Windows with 100% read-only symlink-safe traversal and strict secret/DB/pattern isolation (`freedBytes: 0`):
+  - **Fabric (`fabric-cli`, macOS + Windows)**: Tracks `~/.config/fabric/{sessions,logs,cache}` plus `XDG_CONFIG_HOME/fabric/{sessions,logs,cache}` (base-dir symlink-rejected), strictly excluding `.env` (API keys), `patterns/` (custom prompt library), and `contexts/`.
+  - **ForgeCode (`forgecode`, macOS + Windows)**: Tracks `~/.forge/{sessions,logs,cache}` and `~/forge/logs`, strictly excluding `.forge/.forge.db` (SQLite conversation history), `.forge/skills/`, `.forge/.env`, and provider credentials.
+  - **PearAI (`pearai`, macOS + Windows)**: Tracks `~/.pearai/{sessions,logs,cache}` and rebuildable Electron/WebGPU caches (`Cache`, `Code Cache`, `GPUCache`, `DawnGraphiteCache`, `DawnWebGPUCache`, `logs`), strictly excluding `~/.pearai/{config.json,config.yaml}`, `User/globalStorage`, `Local Storage`, `IndexedDB`, and auth tokens.
+- **Verification**: Expanded `StorageHistory.supportedIDs` to all **121** built-in macOS rules, added 4 isolated Swift unit tests (`FabricForgePearAITests`, **454** total), and added Round 55 Windows fixture assertions for all 3 tools and `XDG_CONFIG_HOME`.
+
 ## 0.85.0 (Build 88)
 
 - **100+ Windows Tools & 100 Official Env Overrides Triple Milestone — Inspect AI (`$INSPECT_CACHE_DIR` / `$INSPECT_LOG_DIR`), CodeBuddy (`$CODEBUDDY_HOME`) & Arize Phoenix (`$PHOENIX_WORKING_DIR`) Coverage (macOS 115 → 118 Tools, Windows 99 → 102 Tools, 96 → 100 Official Env Overrides, 446 → 450 Tests)**: Benchmarked UK AISI Inspect AI eval cache/log layouts, CodeBuddy CLI/Agent home layouts, and Arize Phoenix local observability storage across macOS and Windows with 100% read-only symlink-safe traversal and strict secret/DB isolation (`freedBytes: 0`):

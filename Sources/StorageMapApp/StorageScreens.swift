@@ -2185,6 +2185,9 @@ struct AppStorageGlyph: View {
         case "inspect-ai": "magnifyingglass.circle.fill"
         case "codebuddy": "person.2.wave.2.fill"
         case "arize-phoenix": "flame.fill"
+        case "fabric-cli": "square.grid.3x3.topleft.filled"
+        case "forgecode": "hammer.fill"
+        case "pearai": "leaf.fill"
         default: "app"
         }
     }

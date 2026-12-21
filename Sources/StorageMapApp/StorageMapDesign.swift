@@ -257,6 +257,12 @@ enum StorageTheme {
             adaptive(0x0284C7, 0x38BDF8)
         case "arize-phoenix":
             adaptive(0xC2410C, 0xFB923C)
+        case "fabric-cli":
+            adaptive(0x7C3AED, 0xA78BFA)
+        case "forgecode":
+            adaptive(0xB45309, 0xFBBF24)
+        case "pearai":
+            adaptive(0x15803D, 0x4ADE80)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

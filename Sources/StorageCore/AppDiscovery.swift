@@ -155,7 +155,10 @@ public struct AppDiscovery: Sendable {
             grokCLI(under: home),
             inspectAI(under: home, env: env),
             codeBuddy(under: home, env: env),
-            arizePhoenix(under: home, env: env)
+            arizePhoenix(under: home, env: env),
+            fabricCLI(under: home, env: env),
+            forgeCode(under: home),
+            pearAI(under: home)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -268,6 +271,9 @@ public struct AppDiscovery: Sendable {
         case "inspect-ai": return "Inspect AI"
         case "codebuddy": return "CodeBuddy"
         case "arize-phoenix": return "Arize Phoenix"
+        case "fabric-cli": return "Fabric"
+        case "forgecode": return "ForgeCode"
+        case "pearai": return "PearAI"
         default: return appID
         }
     }
@@ -1987,6 +1993,61 @@ public struct AppDiscovery: Sendable {
         }
         return localData(id: "arize-phoenix", name: "Arize Phoenix", markers: locations,
                          locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func fabricCLI(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Fabric (danielmiessler/fabric) sessions, logs, and cache (~/.config/fabric/{sessions,logs,cache} and $XDG_CONFIG_HOME/fabric).
+        // Strictly excludes .env (LLM/YouTube/Jina API keys), patterns/, and contexts/.
+        let locations = [
+            Location(".config/fabric/sessions", .sessions, .workHistory),
+            Location(".config/fabric/logs", .logs, .diagnosticLog),
+            Location(".config/fabric/cache", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        let envSpecs: [(String, StorageCategory, StorageRole)] = [
+            ("sessions", .sessions, .workHistory),
+            ("logs", .logs, .diagnosticLog),
+            ("cache", .cache, .componentCache)
+        ]
+        for (subdir, category, role) in envSpecs {
+            if let url = env.fabricXdgConfigSubdirectoryURL(subdir) {
+                extra.append(ScanRoot(url: url, category: category, role: role, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+            }
+        }
+        return localData(id: "fabric-cli", name: "Fabric", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func forgeCode(under home: URL) -> ScanTarget? {
+        // ForgeCode (antinomyhq/forgecode) sessions, logs, and cache (~/.forge/{sessions,logs,cache} and ~/forge/logs).
+        // Strictly excludes .forge/.forge.db (SQLite conversation history), .forge/skills/, .forge/.env, and provider credentials.
+        let locations = [
+            Location(".forge/sessions", .sessions, .workHistory),
+            Location(".forge/logs", .logs, .diagnosticLog),
+            Location(".forge/cache", .cache, .componentCache),
+            Location("forge/logs", .logs, .diagnosticLog)
+        ]
+        return localData(id: "forgecode", name: "ForgeCode", markers: locations,
+                         locations: locations, under: home)
+    }
+
+    private func pearAI(under home: URL) -> ScanTarget? {
+        // PearAI open-source AI code editor sessions, logs, and rebuildable Electron/WebGPU caches.
+        // Strictly excludes ~/.pearai/{config.json,config.yaml}, User/globalStorage, Local Storage, IndexedDB, and auth tokens.
+        let appSupport = "Library/Application Support/PearAI"
+        let locations = [
+            Location(".pearai/sessions", .sessions, .workHistory),
+            Location(".pearai/logs", .logs, .diagnosticLog),
+            Location(".pearai/cache", .cache, .componentCache),
+            Location(appSupport + "/Cache", .cache, .webResponseCache),
+            Location(appSupport + "/Code Cache", .cache, .componentCache),
+            Location(appSupport + "/GPUCache", .cache, .componentCache),
+            Location(appSupport + "/DawnGraphiteCache", .cache, .componentCache),
+            Location(appSupport + "/DawnWebGPUCache", .cache, .componentCache),
+            Location(appSupport + "/logs", .logs, .diagnosticLog)
+        ]
+        return localData(id: "pearai", name: "PearAI", markers: locations,
+                         locations: locations, under: home)
     }
 
     private func extraEnvironmentRoots(for ruleID: String, resolver: EnvironmentPathResolver) -> [ScanRoot] {
