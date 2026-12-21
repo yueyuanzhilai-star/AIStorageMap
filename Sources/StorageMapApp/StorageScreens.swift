@@ -2148,6 +2148,9 @@ struct AppStorageGlyph: View {
         case "llamaindex-cache": "books.vertical.fill"
         case "crawl4ai-cache": "globe.americas.fill"
         case "sklearn-data": "chart.bar.doc.horizontal.fill"
+        case "fiftyone-zoo": "photo.stack.fill"
+        case "argos-translate": "character.book.closed.fill"
+        case "fastai-cache": "hare.fill"
         default: "app"
         }
     }

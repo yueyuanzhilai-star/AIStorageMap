@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.74.0 (Build 77)
+
+- **FiftyOne Zoo (`$FIFTYONE_MODEL_ZOO_DIR` / `$FIFTYONE_DATASET_ZOO_DIR`), Argos Translate (`$ARGOS_PACKAGES_DIR` / `$XDG_DATA_HOME/argos-translate/packages` / `$XDG_CACHE_HOME/argos-translate/downloads`) & fastai (`$FASTAI_HOME`) Coverage (macOS 81 → 84 Tools, Windows 66 → 69 Tools, 62 → 66 Official Env Overrides)**: Benchmarked official Voxel51 FiftyOne Model/Dataset Zoo configuration, `argosopentech/argos-translate` offline NMT package/download paths, and `fastai` pretrained model/dataset cache layouts across macOS and Windows with 100% read-only symlink-safe traversal and strict config/credential isolation (`freedBytes: 0`):
+  - **FiftyOne Zoo (`fiftyone-zoo`, macOS + Windows)**: Tracks `~/fiftyone/__models__` plus `FIFTYONE_MODEL_ZOO_DIR` and `FIFTYONE_DATASET_ZOO_DIR` overrides with strict `lstat` `S_IFDIR` symlink rejection, strictly excluding `~/.fiftyone/config.json` (MongoDB URI credentials) and `~/.fiftyone/var/lib/mongo`.
+  - **Argos Translate (`argos-translate`, macOS + Windows)**: Tracks `~/.local/share/argos-translate/packages` and `~/.local/cache/argos-translate/downloads` plus `ARGOS_PACKAGES_DIR`, `XDG_DATA_HOME/argos-translate/packages`, and `XDG_CACHE_HOME/argos-translate/downloads`, strictly excluding `~/.config/argos-translate`.
+  - **fastai Data & Models (`fastai-cache`, macOS + Windows)**: Tracks `~/.fastai/archive`, `~/.fastai/data`, and `~/.fastai/models` plus `FASTAI_HOME` (strictly scoped to `archive`, `data`, and `models` with base-directory symlink rejection so `config.yml` is untouched).
+- **Verification**: Expanded isolated Swift unit test suite to **406 tests** (+4 in `Tests/StorageCoreTests/FiftyOneArgosFastAiTests.swift`), updated `StorageHistory.supportedIDs` assertions to **84**, and added Windows fixture assertions for all 3 new rules and 4 env overrides (+2 XDG overrides).
+
 ## 0.73.0 (Build 76)
 
 - **80+ macOS Tools, 60+ Official Env Overrides & 400+ Unit Tests Triple Milestone — LlamaIndex (`$LLAMA_INDEX_CACHE_DIR` / `$XDG_CACHE_HOME/llama_index`), Crawl4AI (`$CRAWL4_AI_BASE_DIRECTORY`) & scikit-learn Datasets (`$SCIKIT_LEARN_DATA`) Coverage (macOS 78 → 81 Tools, Windows 63 → 66 Tools, 59 → 62 Official Env Overrides)**: Benchmarked official `run-llama/llama_index` embedding/model cache paths, `unclecode/crawl4ai` local crawler cache & model directories, and `scikit-learn` `get_data_home()` dataset caches across macOS and Windows with 100% read-only symlink-safe traversal (`freedBytes: 0`):

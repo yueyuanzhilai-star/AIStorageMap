@@ -6,7 +6,7 @@ import Foundation
 /// `HF_XET_CACHE`, `HF_ASSETS_CACHE`, `LLAMA_CACHE`, `TORCH_HOME`, `UV_CACHE_DIR`,
 /// `PLAYWRIGHT_BROWSERS_PATH`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `CODEX_HOME`,
 /// `CLAUDE_CONFIG_DIR`, `QWEN_HOME`, `FASTEMBED_CACHE_PATH`, `OPENCLAW_STATE_DIR`,
-/// `MODELSCOPE_CACHE`, `MODELS_PATH`, `KAGGLEHUB_CACHE`, `VLLM_CACHE_ROOT`, `EXO_DEFAULT_MODELS_DIR`, `TRITON_CACHE_DIR`, `INVOKEAI_ROOT`, `PIXI_CACHE_DIR`, `RATTLER_CACHE_DIR`, `KERAS_HOME`, `CONDA_PKGS_DIRS`, `PADDLE_PDX_CACHE_HOME`, `PIP_CACHE_DIR`, `NLTK_DATA`, `TFHUB_CACHE_DIR`, `TORCHINDUCTOR_CACHE_DIR`, `TIKTOKEN_CACHE_DIR`, `WANDB_CACHE_DIR`, `WANDB_DATA_DIR`, `FLASHINFER_WORKSPACE_BASE`, `JAX_COMPILATION_CACHE_DIR`, `STANZA_RESOURCES_DIR`, `GENSIM_DATA_DIR`, `POETRY_CACHE_DIR`, `TTS_HOME`, `BENTOML_HOME`, `TABBY_ROOT`, `TABBY_MODEL_CACHE_ROOT`, `CUPY_CACHE_DIR`, `NUMBA_CACHE_DIR`, `FLAIR_CACHE_ROOT`, `ALLENNLP_CACHE_ROOT`, `DOCLING_ARTIFACTS_PATH`, `REMBG_HOME`, `U2NET_HOME`, `DEEPFACE_HOME`, `CUDA_CACHE_PATH`, `TORCH_EXTENSIONS_DIR`, `SGLANG_DG_CACHE_DIR`, `DSPY_CACHEDIR`, `FVCORE_CACHE`, `LLAMA_INDEX_CACHE_DIR`, `CRAWL4_AI_BASE_DIRECTORY`, `SCIKIT_LEARN_DATA`).
+/// `MODELSCOPE_CACHE`, `MODELS_PATH`, `KAGGLEHUB_CACHE`, `VLLM_CACHE_ROOT`, `EXO_DEFAULT_MODELS_DIR`, `TRITON_CACHE_DIR`, `INVOKEAI_ROOT`, `PIXI_CACHE_DIR`, `RATTLER_CACHE_DIR`, `KERAS_HOME`, `CONDA_PKGS_DIRS`, `PADDLE_PDX_CACHE_HOME`, `PIP_CACHE_DIR`, `NLTK_DATA`, `TFHUB_CACHE_DIR`, `TORCHINDUCTOR_CACHE_DIR`, `TIKTOKEN_CACHE_DIR`, `WANDB_CACHE_DIR`, `WANDB_DATA_DIR`, `FLASHINFER_WORKSPACE_BASE`, `JAX_COMPILATION_CACHE_DIR`, `STANZA_RESOURCES_DIR`, `GENSIM_DATA_DIR`, `POETRY_CACHE_DIR`, `TTS_HOME`, `BENTOML_HOME`, `TABBY_ROOT`, `TABBY_MODEL_CACHE_ROOT`, `CUPY_CACHE_DIR`, `NUMBA_CACHE_DIR`, `FLAIR_CACHE_ROOT`, `ALLENNLP_CACHE_ROOT`, `DOCLING_ARTIFACTS_PATH`, `REMBG_HOME`, `U2NET_HOME`, `DEEPFACE_HOME`, `CUDA_CACHE_PATH`, `TORCH_EXTENSIONS_DIR`, `SGLANG_DG_CACHE_DIR`, `DSPY_CACHEDIR`, `FVCORE_CACHE`, `LLAMA_INDEX_CACHE_DIR`, `CRAWL4_AI_BASE_DIRECTORY`, `SCIKIT_LEARN_DATA`, `FIFTYONE_MODEL_ZOO_DIR`, `FIFTYONE_DATASET_ZOO_DIR`, `ARGOS_PACKAGES_DIR`, `FASTAI_HOME`).
 ///
 /// Safety invariants:
 /// - Never follows symlinks (`lstat` checks `S_IFDIR` only; symlinks are rejected).
@@ -25,6 +25,7 @@ import Foundation
 ///   `ee/db.sqlite`, and `events/` are never scanned.
 /// - For `DEEPFACE_HOME`, scopes strictly to the `.deepface/weights` subdirectory.
 /// - For `CRAWL4_AI_BASE_DIRECTORY`, scopes strictly to `.crawl4ai/cache` and `.crawl4ai/models`.
+/// - For `FASTAI_HOME`, scopes strictly to `archive`, `data`, and `models` subdirectories so `config.yml` is untouched.
 public struct EnvironmentPathResolver: Sendable {
     private static let unsafeExactRoots: Set<String> = [
         "/", "/System", "/Library", "/Applications", "/Users", "/Volumes",
@@ -379,6 +380,38 @@ public struct EnvironmentPathResolver: Sendable {
 
     public func scikitLearnDataURL() -> URL? {
         resolveExistingDirectory(environment["SCIKIT_LEARN_DATA"])
+    }
+
+    public func fiftyOneModelZooURL() -> URL? {
+        resolveExistingDirectory(environment["FIFTYONE_MODEL_ZOO_DIR"])
+    }
+
+    public func fiftyOneDatasetZooURL() -> URL? {
+        resolveExistingDirectory(environment["FIFTYONE_DATASET_ZOO_DIR"])
+    }
+
+    public func argosPackagesURL() -> URL? {
+        resolveExistingDirectory(environment["ARGOS_PACKAGES_DIR"])
+    }
+
+    public func argosXdgPackagesURL() -> URL? {
+        resolveExistingDirectory(environment["XDG_DATA_HOME"], subdirectory: "argos-translate/packages")
+    }
+
+    public func argosXdgDownloadsURL() -> URL? {
+        resolveExistingDirectory(environment["XDG_CACHE_HOME"], subdirectory: "argos-translate/downloads")
+    }
+
+    public func fastAIArchiveURL() -> URL? {
+        resolveExistingDirectory(environment["FASTAI_HOME"], subdirectory: "archive")
+    }
+
+    public func fastAIDataURL() -> URL? {
+        resolveExistingDirectory(environment["FASTAI_HOME"], subdirectory: "data")
+    }
+
+    public func fastAIModelsURL() -> URL? {
+        resolveExistingDirectory(environment["FASTAI_HOME"], subdirectory: "models")
     }
 
     public func resolveExistingDirectory(_ rawValue: String?, subdirectory: String? = nil) -> URL? {

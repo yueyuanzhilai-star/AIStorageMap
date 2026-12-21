@@ -684,6 +684,48 @@ try {
     $rSklearn = $r42Report.Apps | Where-Object Name -eq 'scikit-learn Data'
     Assert-Equal $rSklearn.Bytes 2048 'scikit-learn Data should combine scikit_learn_data with SCIKIT_LEARN_DATA.'
 
+    # Round 43: FiftyOne Zoo ($FIFTYONE_MODEL_ZOO_DIR, $FIFTYONE_DATASET_ZOO_DIR), Argos Translate ($ARGOS_PACKAGES_DIR, XDG_DATA_HOME, XDG_CACHE_HOME) & fastai Data & Models ($FASTAI_HOME scoped to archive, data, models)
+    $r43Profile = Join-Path $fixture 'fiftyone-argos-fastai-profile'
+    $foModelCustom = Join-Path $fixture 'custom-fo-models'
+    $foDatasetCustom = Join-Path $fixture 'custom-fo-datasets'
+    $argosPkgCustom = Join-Path $fixture 'custom-argos-pkg'
+    $xdgDataCustom = Join-Path $fixture 'custom-xdg-data'
+    $xdgCacheCustom = Join-Path $fixture 'custom-xdg-cache'
+    $fastaiCustom = Join-Path $fixture 'custom-fastai-home'
+    Add-FixtureFile (Join-Path $r43Profile 'fiftyone\__models__\rcnn.pth') 1024
+    Add-FixtureFile (Join-Path $r43Profile '.fiftyone\config.json') 9999
+    Add-FixtureFile (Join-Path $foModelCustom 'yolo.pt') 1024
+    Add-FixtureFile (Join-Path $foDatasetCustom 'coco.json') 1024
+    Add-FixtureFile (Join-Path $r43Profile '.local\share\argos-translate\packages\en_zh\model.bin') 1024
+    Add-FixtureFile (Join-Path $r43Profile '.local\cache\argos-translate\downloads\en_zh.argosmodel') 512
+    Add-FixtureFile (Join-Path $r43Profile '.config\argos-translate\settings.json') 9999
+    Add-FixtureFile (Join-Path $argosPkgCustom 'fr_en\model.bin') 512
+    Add-FixtureFile (Join-Path $xdgDataCustom 'argos-translate\packages\de_en\model.bin') 512
+    Add-FixtureFile (Join-Path $xdgCacheCustom 'argos-translate\downloads\de_en.argosmodel') 512
+    Add-FixtureFile (Join-Path $r43Profile '.fastai\archive\pets.tgz') 512
+    Add-FixtureFile (Join-Path $r43Profile '.fastai\data\pets\img.jpg') 512
+    Add-FixtureFile (Join-Path $r43Profile '.fastai\models\resnet.pth') 512
+    Add-FixtureFile (Join-Path $r43Profile '.fastai\config.yml') 9999
+    Add-FixtureFile (Join-Path $fastaiCustom 'archive\mnist.tgz') 512
+    Add-FixtureFile (Join-Path $fastaiCustom 'data\mnist\t.bin') 512
+    Add-FixtureFile (Join-Path $fastaiCustom 'models\convnext.pth') 512
+    Add-FixtureFile (Join-Path $fastaiCustom 'config.yml') 9999
+    $r43Env = [Collections.Generic.Dictionary[string, string]]::new()
+    $r43Env['FIFTYONE_MODEL_ZOO_DIR'] = $foModelCustom
+    $r43Env['FIFTYONE_DATASET_ZOO_DIR'] = $foDatasetCustom
+    $r43Env['ARGOS_PACKAGES_DIR'] = $argosPkgCustom
+    $r43Env['XDG_DATA_HOME'] = $xdgDataCustom
+    $r43Env['XDG_CACHE_HOME'] = $xdgCacheCustom
+    $r43Env['FASTAI_HOME'] = $fastaiCustom
+    $r43Report = [StorageMap.Windows.Scanner]::Scan($r43Profile, $cancellation, $r43Env)
+    Assert-Equal $r43Report.Apps.Count 3 'FiftyOne Zoo, Argos Translate, and fastai Data & Models should be discovered on Windows.'
+    $rFO = $r43Report.Apps | Where-Object Name -eq 'FiftyOne Zoo'
+    Assert-Equal $rFO.Bytes 3072 'FiftyOne Zoo should combine default __models__ with FIFTYONE_MODEL_ZOO_DIR and FIFTYONE_DATASET_ZOO_DIR while excluding .fiftyone\config.json.'
+    $rArgos = $r43Report.Apps | Where-Object Name -eq 'Argos Translate'
+    Assert-Equal $rArgos.Bytes 3072 'Argos Translate should combine default packages/downloads with ARGOS_PACKAGES_DIR and XDG overrides while excluding .config\argos-translate.'
+    $rFastAI = $r43Report.Apps | Where-Object Name -eq 'fastai Data & Models'
+    Assert-Equal $rFastAI.Bytes 3072 'fastai Data & Models should scope strictly to archive, data, and models while excluding config.yml.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

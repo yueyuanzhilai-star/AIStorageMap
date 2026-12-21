@@ -118,7 +118,10 @@ public struct AppDiscovery: Sendable {
             fvcoreDetectron2Cache(under: home, env: env),
             llamaIndexCache(under: home, env: env),
             crawl4AICache(under: home, env: env),
-            sklearnData(under: home, env: env)
+            sklearnData(under: home, env: env),
+            fiftyOneZoo(under: home, env: env),
+            argosTranslate(under: home, env: env),
+            fastAICache(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -194,6 +197,9 @@ public struct AppDiscovery: Sendable {
         case "llamaindex-cache": return "LlamaIndex Cache"
         case "crawl4ai-cache": return "Crawl4AI Cache"
         case "sklearn-data": return "scikit-learn Data"
+        case "fiftyone-zoo": return "FiftyOne Zoo"
+        case "argos-translate": return "Argos Translate"
+        case "fastai-cache": return "fastai Data & Models"
         default: return appID
         }
     }
@@ -1220,6 +1226,67 @@ public struct AppDiscovery: Sendable {
             extra.append(ScanRoot(url: dataHome, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
         }
         return localData(id: "sklearn-data", name: "scikit-learn Data", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func fiftyOneZoo(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Voxel51 FiftyOne Model & Dataset Zoo (~/fiftyone/__models__, $FIFTYONE_MODEL_ZOO_DIR, $FIFTYONE_DATASET_ZOO_DIR).
+        // Strictly excludes ~/.fiftyone/config.json (MongoDB URI credentials) and ~/.fiftyone/var/lib/mongo.
+        let locations = [
+            Location("fiftyone/__models__", .models, .localModels)
+        ]
+        var extra: [ScanRoot] = []
+        if let modelZoo = env.fiftyOneModelZooURL() {
+            extra.append(ScanRoot(url: modelZoo, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let datasetZoo = env.fiftyOneDatasetZooURL() {
+            extra.append(ScanRoot(url: datasetZoo, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "fiftyone-zoo", name: "FiftyOne Zoo", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func argosTranslate(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Argos Translate offline NMT packages & download cache (~/.local/share/argos-translate/packages,
+        // ~/.local/cache/argos-translate/downloads, $ARGOS_PACKAGES_DIR, $XDG_DATA_HOME, $XDG_CACHE_HOME).
+        // Strictly excludes ~/.config/argos-translate.
+        let locations = [
+            Location(".local/share/argos-translate/packages", .models, .localModels),
+            Location(".local/cache/argos-translate/downloads", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        if let packages = env.argosPackagesURL() {
+            extra.append(ScanRoot(url: packages, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let xdgPackages = env.argosXdgPackagesURL() {
+            extra.append(ScanRoot(url: xdgPackages, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let xdgDownloads = env.argosXdgDownloadsURL() {
+            extra.append(ScanRoot(url: xdgDownloads, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "argos-translate", name: "Argos Translate", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func fastAICache(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // fastai local archives, datasets, and pretrained models (~/.fastai/{archive,data,models}, $FASTAI_HOME).
+        // Strictly scoped to archive/, data/, and models/ so config.yml is never scanned.
+        let locations = [
+            Location(".fastai/archive", .models, .localModels),
+            Location(".fastai/data", .models, .localModels),
+            Location(".fastai/models", .models, .localModels)
+        ]
+        var extra: [ScanRoot] = []
+        if let archive = env.fastAIArchiveURL() {
+            extra.append(ScanRoot(url: archive, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let dataDir = env.fastAIDataURL() {
+            extra.append(ScanRoot(url: dataDir, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let modelsDir = env.fastAIModelsURL() {
+            extra.append(ScanRoot(url: modelsDir, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "fastai-cache", name: "fastai Data & Models", markers: locations,
                          locations: locations, extraRoots: extra, under: home)
     }
 

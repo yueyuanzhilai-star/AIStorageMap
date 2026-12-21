@@ -116,7 +116,7 @@ final class SglangDspyFvcoreTests: XCTestCase {
     }
 
     func testStorageHistorySupportsAll78BuiltInTools() {
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 81)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 84)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("sglang-cache"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("dspy-cache"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("fvcore-detectron2"))

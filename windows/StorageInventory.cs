@@ -453,6 +453,21 @@ namespace StorageMap.Windows
             // scikit-learn local dataset cache ($SCIKIT_LEARN_DATA).
             new Rule("scikit-learn Data", new[] {
                 "scikit_learn_data"
+            }, new string[0], new string[0]),
+            // Voxel51 FiftyOne Model & Dataset Zoo ($FIFTYONE_MODEL_ZOO_DIR, $FIFTYONE_DATASET_ZOO_DIR; excludes .fiftyone\config.json).
+            new Rule("FiftyOne Zoo", new[] {
+                @"fiftyone\__models__"
+            }, new string[0], new string[0]),
+            // Argos Translate offline NMT packages & downloads ($ARGOS_PACKAGES_DIR, XDG_DATA_HOME, XDG_CACHE_HOME; excludes .config\argos-translate).
+            new Rule("Argos Translate", new[] {
+                @".local\share\argos-translate\packages",
+                @".local\cache\argos-translate\downloads"
+            }, new string[0], new string[0]),
+            // fastai local archives, datasets & pretrained models ($FASTAI_HOME scoped to archive, data, models; excludes config.yml).
+            new Rule("fastai Data & Models", new[] {
+                @".fastai\archive",
+                @".fastai\data",
+                @".fastai\models"
             }, new string[0], new string[0])
         };
 
@@ -804,6 +819,23 @@ namespace StorageMap.Windows
             else if (string.Equals(appName, "scikit-learn Data", StringComparison.Ordinal))
             {
                 AddResolvedEnvPath(results, GetEnvValue("SCIKIT_LEARN_DATA", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "FiftyOne Zoo", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("FIFTYONE_MODEL_ZOO_DIR", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("FIFTYONE_DATASET_ZOO_DIR", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "Argos Translate", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("ARGOS_PACKAGES_DIR", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("XDG_DATA_HOME", overrides), @"argos-translate\packages", profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("XDG_CACHE_HOME", overrides), @"argos-translate\downloads", profileFullPath);
+            }
+            else if (string.Equals(appName, "fastai Data & Models", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("FASTAI_HOME", overrides), "archive", profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("FASTAI_HOME", overrides), "data", profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("FASTAI_HOME", overrides), "models", profileFullPath);
             }
             return results;
         }
