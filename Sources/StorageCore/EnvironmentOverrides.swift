@@ -601,6 +601,14 @@ public struct EnvironmentPathResolver: Sendable {
         resolveExistingDirectory(environment["XDG_CONFIG_HOME"], subdirectory: "browseruse/\(subdirectory)")
     }
 
+    public func codebuffDataSubdirectoryURL(_ subdirectory: String) -> URL? {
+        resolveExistingDirectory(environment["CODEBUFF_DATA_DIR"], subdirectory: subdirectory)
+    }
+
+    public func mem0DirSubdirectoryURL(_ subdirectory: String) -> URL? {
+        resolveExistingDirectory(environment["MEM0_DIR"], subdirectory: subdirectory)
+    }
+
     public func resolveExistingDirectory(_ rawValue: String?, subdirectory: String? = nil) -> URL? {
         guard let rawValue else { return nil }
         let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)

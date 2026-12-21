@@ -275,6 +275,12 @@ enum StorageTheme {
             adaptive(0x4F46E5, 0x818CF8)
         case "browser-use":
             adaptive(0x0D9488, 0x2DD4BF)
+        case "codebuff":
+            adaptive(0x16A34A, 0x4ADE80)
+        case "tabnine":
+            adaptive(0x2563EB, 0x60A5FA)
+        case "mem0":
+            adaptive(0x9333EA, 0xC084FC)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

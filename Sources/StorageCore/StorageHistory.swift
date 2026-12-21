@@ -214,7 +214,7 @@ public struct StorageHistorySnapshot: Equatable, Sendable {
 
 /// Keeps one complete measurement per local calendar day in the app's own history folder.
 public actor StorageHistory {
-    // Persist only stable identifiers from all 127 built-in macOS discovery rules.
+    // Persist only stable identifiers from all 130 built-in macOS discovery rules.
     public static let supportedIDs: Set<String> = [
         "openai-codex", "openai-chatgpt-classic", "claude-desktop", "claude-code", "gemini-desktop", "gemini-cli", "gemini-web-chrome",
         "cursor", "windsurf", "antigravity", "antigravity-ide", "opencode", "ollama", "lm-studio",
@@ -225,7 +225,7 @@ public actor StorageHistory {
         "omlx", "openclaw", "modelscope-cache",
         "draw-things", "docker-models", "anythingllm",
         "cherry-studio", "macwhisper", "gpt4all",
-        "pinokio", "kagglehub-cache", "superwhisper", "vllm-cache", "msty-studio", "diffusionbee", "exo", "triton-cache", "invokeai", "pixi-cache", "keras-cache", "perplexity-desktop", "conda-cache", "paddle-cache", "ocr-vision-cache", "pip-cache", "nltk-data", "ml-compiler-cache", "wandb-cache", "flashinfer-jax-cache", "nlp-models", "poetry-cache", "tts-models", "bentoml-store", "tabby-ml", "cupy-numba-cache", "flair-allennlp", "docling-models", "rembg-deepface-models", "cuda-torch-extensions", "sglang-cache", "dspy-cache", "fvcore-detectron2", "llamaindex-cache", "crawl4ai-cache", "sklearn-data", "fiftyone-zoo", "argos-translate", "fastai-cache", "tfds-data", "onnx-pyg-cache", "clearml-cache", "voiceink", "crewai-storage", "gradio-cache", "stability-matrix", "n8n-local", "langflow", "flowise", "letta", "open-webui", "foundry-local", "ramalama", "krita-ai-diffusion", "podman-ai-lab", "github-copilot-cli", "mistral-vibe", "factory-droid", "localai", "crush", "auggie", "jetbrains-junie", "pi-agent", "chatbox", "hermes-agent", "promptfoo", "rovo-dev", "kimi-code", "open-interpreter", "grok-cli", "inspect-ai", "codebuddy", "arize-phoenix", "fabric-cli", "forgecode", "pearai", "void-editor", "oh-my-pi", "zcode-cli", "amazon-q", "qoder-ide", "browser-use",
+        "pinokio", "kagglehub-cache", "superwhisper", "vllm-cache", "msty-studio", "diffusionbee", "exo", "triton-cache", "invokeai", "pixi-cache", "keras-cache", "perplexity-desktop", "conda-cache", "paddle-cache", "ocr-vision-cache", "pip-cache", "nltk-data", "ml-compiler-cache", "wandb-cache", "flashinfer-jax-cache", "nlp-models", "poetry-cache", "tts-models", "bentoml-store", "tabby-ml", "cupy-numba-cache", "flair-allennlp", "docling-models", "rembg-deepface-models", "cuda-torch-extensions", "sglang-cache", "dspy-cache", "fvcore-detectron2", "llamaindex-cache", "crawl4ai-cache", "sklearn-data", "fiftyone-zoo", "argos-translate", "fastai-cache", "tfds-data", "onnx-pyg-cache", "clearml-cache", "voiceink", "crewai-storage", "gradio-cache", "stability-matrix", "n8n-local", "langflow", "flowise", "letta", "open-webui", "foundry-local", "ramalama", "krita-ai-diffusion", "podman-ai-lab", "github-copilot-cli", "mistral-vibe", "factory-droid", "localai", "crush", "auggie", "jetbrains-junie", "pi-agent", "chatbox", "hermes-agent", "promptfoo", "rovo-dev", "kimi-code", "open-interpreter", "grok-cli", "inspect-ai", "codebuddy", "arize-phoenix", "fabric-cli", "forgecode", "pearai", "void-editor", "oh-my-pi", "zcode-cli", "amazon-q", "qoder-ide", "browser-use", "codebuff", "tabnine", "mem0",
     ]
     private static let retentionDays = 365
     private let calendar: Calendar

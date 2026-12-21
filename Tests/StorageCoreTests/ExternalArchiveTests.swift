@@ -883,8 +883,8 @@ final class ExternalArchiveTests: XCTestCase {
         write("0000644", at: 100)
         write("0000000", at: 108)
         write("0000000", at: 116)
-        write(octal(declaredSize ?? contents.count, digits: 11), at: 127)
-        if base256Size { header[127] = 0x80 }
+        write(octal(declaredSize ?? contents.count, digits: 11), at: 124)
+        if base256Size { header[124] = 0x80 }
         write("00000000000", at: 136)
         write("        ", at: 148)
         header[156] = type

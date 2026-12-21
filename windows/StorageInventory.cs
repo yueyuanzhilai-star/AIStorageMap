@@ -733,6 +733,27 @@ namespace StorageMap.Windows
                 @".config\browseruse\profiles",
                 @".config\browseruse\extensions",
                 @".config\browseruse\cache"
+            }, new string[0], new string[0]),
+            // Codebuff / Freebuff chats, cache, logs, and binary cache; strictly excludes credentials.json and .env.
+            new Rule("Codebuff", new[] {
+                @".config\manicode\chats",
+                @".config\manicode\cache",
+                @".config\manicode\logs",
+                @".config\manicode\codebuff"
+            }, new string[0], new string[0]),
+            // Tabnine local models, binaries, servers, and logs; strictly excludes metrics.db and tabnine_config.json.
+            new Rule("Tabnine", new[] {
+                @"AppData\Roaming\TabNine\models",
+                @"AppData\Roaming\TabNine\binaries",
+                @"AppData\Roaming\TabNine\logs",
+                @"AppData\Roaming\TabNine\servers",
+                @"AppData\Roaming\Code\User\globalStorage\tabnine.tabnine-vscode\binaries"
+            }, new string[0], new string[0]),
+            // Mem0 local cache, logs, and vectors; strictly excludes history.db, config.json, and .env.
+            new Rule("Mem0", new[] {
+                @".mem0\cache",
+                @".mem0\logs",
+                @".mem0\vectors"
             }, new string[0], new string[0])
         };
 
@@ -1271,6 +1292,21 @@ namespace StorageMap.Windows
                 AddResolvedEnvPath(results, xdgConfig, @"browseruse\profiles", profileFullPath);
                 AddResolvedEnvPath(results, xdgConfig, @"browseruse\extensions", profileFullPath);
                 AddResolvedEnvPath(results, xdgConfig, @"browseruse\cache", profileFullPath);
+            }
+            else if (string.Equals(appName, "Codebuff", StringComparison.Ordinal))
+            {
+                string cbData = GetEnvValue("CODEBUFF_DATA_DIR", overrides);
+                AddResolvedEnvPath(results, cbData, "chats", profileFullPath);
+                AddResolvedEnvPath(results, cbData, "cache", profileFullPath);
+                AddResolvedEnvPath(results, cbData, "logs", profileFullPath);
+                AddResolvedEnvPath(results, cbData, "codebuff", profileFullPath);
+            }
+            else if (string.Equals(appName, "Mem0", StringComparison.Ordinal))
+            {
+                string mem0Dir = GetEnvValue("MEM0_DIR", overrides);
+                AddResolvedEnvPath(results, mem0Dir, "cache", profileFullPath);
+                AddResolvedEnvPath(results, mem0Dir, "logs", profileFullPath);
+                AddResolvedEnvPath(results, mem0Dir, "vectors", profileFullPath);
             }
             return results;
         }

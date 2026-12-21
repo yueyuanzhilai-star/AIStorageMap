@@ -2194,6 +2194,9 @@ struct AppStorageGlyph: View {
         case "amazon-q": "cloud.fill"
         case "qoder-ide": "sparkles"
         case "browser-use": "globe"
+        case "codebuff": "bolt.horizontal.fill"
+        case "tabnine": "text.cursor"
+        case "mem0": "brain.head.profile"
         default: "app"
         }
     }

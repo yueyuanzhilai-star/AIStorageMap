@@ -158,7 +158,7 @@ final class CopilotVibeDroidTests: XCTestCase {
         XCTAssertNil(resolver.copilotXdgCacheURL())
         XCTAssertNil(resolver.vibeHomeSubdirectoryURL("logs"))
 
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 127)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 130)
         for id in ["github-copilot-cli", "mistral-vibe", "factory-droid"] {
             XCTAssertTrue(StorageHistory.supportedIDs.contains(id), "Missing \(id)")
         }

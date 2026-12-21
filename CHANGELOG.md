@@ -2,6 +2,15 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.89.0 (Build 92)
+
+- **CI Green Restoration (`Tests/StorageCoreTests/ExternalArchiveTests.swift`)**: Restored the POSIX `ustar` TAR size header byte offset (`124`) that had been accidentally altered by a batch count substitution in `v0.88.0`, resolving all 3 `transferIneligible` failures on GitHub Actions `macos-15`.
+- **130 macOS Tools Milestone — Codebuff (`$CODEBUFF_DATA_DIR`), Tabnine & Mem0 (`$MEM0_DIR`) Coverage (macOS 127 → 130 Tools, Windows 111 → 114 Tools, 103 → 105 Official Env Overrides, 462 → 466 Tests)**: Benchmarked `junhoyeo/tokscale` / `ccusage` (`~/.config/manicode` & `CODEBUFF_DATA_DIR`), `codota/tabnine-vscode` (`TabNine` models/binaries vs `metrics.db`), and `mem0ai/mem0` (`MEM0_DIR` vs `history.db`) across macOS and Windows with 100% read-only symlink-safe traversal (`freedBytes: 0`):
+  - **Codebuff (`codebuff`, macOS + Windows)**: Tracks `~/.config/manicode/{chats,cache,logs,codebuff}` plus official `CODEBUFF_DATA_DIR/{chats,cache,logs,codebuff}` override (base-dir symlink-rejected), strictly excluding `credentials.json` and `.env`.
+  - **Tabnine (`tabnine`, macOS + Windows)**: Tracks `Library/Application Support/TabNine/{models,binaries,logs,servers}` (`AppData\Roaming\TabNine\{models,binaries,logs,servers}` on Windows) and VS Code `tabnine.tabnine-vscode/binaries`, strictly excluding `metrics.db` and `tabnine_config.json`.
+  - **Mem0 (`mem0`, macOS + Windows)**: Tracks `~/.mem0/{cache,logs,vectors}` plus official `MEM0_DIR/{cache,logs,vectors}` override (base-dir symlink-rejected), strictly excluding `history.db`, `config.json`, and `.env`.
+- **Verification**: Expanded `StorageHistory.supportedIDs` to all **130** built-in macOS rules, added 4 isolated Swift unit tests (`CodebuffTabnineMem0Tests`, **466** total), and added Round 58 Windows fixture assertions for all 3 tools and env overrides.
+
 ## 0.88.0 (Build 91)
 
 - **Amazon Q Developer CLI, Qoder & Browser Use (`$BROWSER_USE_CONFIG_DIR` / `$BROWSER_USE_PROFILES_DIR`) Coverage (macOS 124 → 127 Tools, Windows 108 → 111 Tools, 101 → 103 Official Env Overrides, 458 → 462 Tests)**: Benchmarked Amazon Q Developer CLI (`data.sqlite3` `auth_kv` & `conversations` isolation), Alibaba Qoder AI IDE Electron cache layouts, and `browser-use/browser-use` browser profile/cache directories across macOS and Windows with 100% read-only symlink-safe traversal (`freedBytes: 0`):

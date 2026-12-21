@@ -1249,6 +1249,43 @@ try {
     $rBrowserUse = $r57Report.Apps | Where-Object Name -eq 'Browser Use'
     Assert-Equal $rBrowserUse.Bytes 2048 'Browser Use should measure profiles, extensions, and caches across env overrides while excluding config.json.'
 
+    # Round 58: Codebuff (+ CODEBUFF_DATA_DIR), Tabnine, and Mem0 (+ MEM0_DIR)
+    $r58Profile = Join-Path $fixture 'r58-profile'
+    $r58Codebuff = Join-Path $fixture 'r58-codebuff'
+    $r58Mem0 = Join-Path $fixture 'r58-mem0'
+
+    Add-FixtureFile (Join-Path $r58Profile '.config\manicode\chats\c1.json') 512
+    Add-FixtureFile (Join-Path $r58Profile '.config\manicode\cache\c2.bin') 512
+    Add-FixtureFile (Join-Path $r58Profile '.config\manicode\credentials.json') 9999
+    Add-FixtureFile (Join-Path $r58Codebuff 'logs\cb.log') 1024
+    Add-FixtureFile (Join-Path $r58Codebuff 'credentials.json') 9999
+
+    Add-FixtureFile (Join-Path $r58Profile 'AppData\Roaming\TabNine\models\m1.bin') 1024
+    Add-FixtureFile (Join-Path $r58Profile 'AppData\Roaming\TabNine\binaries\b1.exe') 512
+    Add-FixtureFile (Join-Path $r58Profile 'AppData\Roaming\Code\User\globalStorage\tabnine.tabnine-vscode\binaries\b2.exe') 512
+    Add-FixtureFile (Join-Path $r58Profile 'AppData\Roaming\TabNine\metrics.db') 9999
+    Add-FixtureFile (Join-Path $r58Profile 'AppData\Roaming\TabNine\tabnine_config.json') 9999
+
+    Add-FixtureFile (Join-Path $r58Profile '.mem0\cache\c1.bin') 1024
+    Add-FixtureFile (Join-Path $r58Profile '.mem0\history.db') 9999
+    Add-FixtureFile (Join-Path $r58Mem0 'vectors\v1.bin') 1024
+    Add-FixtureFile (Join-Path $r58Mem0 'history.db') 9999
+    Add-FixtureFile (Join-Path $r58Mem0 'config.json') 9999
+
+    $r58Env = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+    $r58Env['CODEBUFF_DATA_DIR'] = $r58Codebuff
+    $r58Env['MEM0_DIR'] = $r58Mem0
+    $r58Report = [StorageMap.Windows.Scanner]::Scan($r58Profile, $cancellation, $r58Env)
+
+    $rCodebuff = $r58Report.Apps | Where-Object Name -eq 'Codebuff'
+    Assert-Equal $rCodebuff.Bytes 2048 'Codebuff should measure chats, cache, and CODEBUFF_DATA_DIR logs while excluding credentials.json.'
+
+    $rTabnine = $r58Report.Apps | Where-Object Name -eq 'Tabnine'
+    Assert-Equal $rTabnine.Bytes 2048 'Tabnine should measure models and binaries while excluding metrics.db and tabnine_config.json.'
+
+    $rMem0 = $r58Report.Apps | Where-Object Name -eq 'Mem0'
+    Assert-Equal $rMem0.Bytes 2048 'Mem0 should measure cache and MEM0_DIR vectors while excluding history.db and config.json.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

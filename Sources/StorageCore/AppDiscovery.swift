@@ -164,7 +164,10 @@ public struct AppDiscovery: Sendable {
             zcodeCLI(under: home),
             amazonQ(under: home),
             qoderIDE(under: home),
-            browserUse(under: home, env: env)
+            browserUse(under: home, env: env),
+            codebuff(under: home, env: env),
+            tabnine(under: home),
+            mem0(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -286,6 +289,9 @@ public struct AppDiscovery: Sendable {
         case "amazon-q": return "Amazon Q"
         case "qoder-ide": return "Qoder"
         case "browser-use": return "Browser Use"
+        case "codebuff": return "Codebuff"
+        case "tabnine": return "Tabnine"
+        case "mem0": return "Mem0"
         default: return appID
         }
     }
@@ -2166,6 +2172,69 @@ public struct AppDiscovery: Sendable {
             extra.append(ScanRoot(url: profilesURL, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
         }
         return localData(id: "browser-use", name: "Browser Use", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func codebuff(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Codebuff / Freebuff (~/.config/manicode and $CODEBUFF_DATA_DIR) chats, binary cache, caches, and logs.
+        // Strictly excludes credentials.json (API token) and .env.
+        let locations = [
+            Location(".config/manicode/chats", .sessions, .workHistory),
+            Location(".config/manicode/cache", .cache, .componentCache),
+            Location(".config/manicode/logs", .logs, .diagnosticLog),
+            Location(".config/manicode/codebuff", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        let envSpecs: [(String, StorageCategory, StorageRole)] = [
+            ("chats", .sessions, .workHistory),
+            ("cache", .cache, .componentCache),
+            ("logs", .logs, .diagnosticLog),
+            ("codebuff", .cache, .componentCache)
+        ]
+        for (subdir, category, role) in envSpecs {
+            if let url = env.codebuffDataSubdirectoryURL(subdir) {
+                extra.append(ScanRoot(url: url, category: category, role: role, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+            }
+        }
+        return localData(id: "codebuff", name: "Codebuff", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func tabnine(under home: URL) -> ScanTarget? {
+        // Tabnine local models, engine binaries, servers, and logs.
+        // Strictly excludes metrics.db and tabnine_config.json.
+        let appSupport = "Library/Application Support/TabNine"
+        let locations = [
+            Location(appSupport + "/models", .models, .localModels),
+            Location(appSupport + "/binaries", .environment, .runtime),
+            Location(appSupport + "/logs", .logs, .diagnosticLog),
+            Location(appSupport + "/servers", .environment, .runtime),
+            Location("Library/Application Support/Code/User/globalStorage/tabnine.tabnine-vscode/binaries", .environment, .runtime)
+        ]
+        return localData(id: "tabnine", name: "Tabnine", markers: locations,
+                         locations: locations, under: home)
+    }
+
+    private func mem0(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Mem0 (mem0ai/mem0) local cache, logs, and vector stores (~/.mem0 and $MEM0_DIR).
+        // Strictly excludes history.db (SQLite memory history), config.json, and .env.
+        let locations = [
+            Location(".mem0/cache", .cache, .componentCache),
+            Location(".mem0/logs", .logs, .diagnosticLog),
+            Location(".mem0/vectors", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        let envSpecs: [(String, StorageCategory, StorageRole)] = [
+            ("cache", .cache, .componentCache),
+            ("logs", .logs, .diagnosticLog),
+            ("vectors", .cache, .componentCache)
+        ]
+        for (subdir, category, role) in envSpecs {
+            if let url = env.mem0DirSubdirectoryURL(subdir) {
+                extra.append(ScanRoot(url: url, category: category, role: role, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+            }
+        }
+        return localData(id: "mem0", name: "Mem0", markers: locations,
                          locations: locations, extraRoots: extra, under: home)
     }
 
