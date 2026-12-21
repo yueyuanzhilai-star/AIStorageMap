@@ -160,7 +160,7 @@ final class InspectCodeBuddyPhoenixTests: XCTestCase {
         XCTAssertNil(resolver.codeBuddyHomeSubdirectoryURL("sessions"))
         XCTAssertNil(resolver.phoenixWorkingDirSubdirectoryURL("traces"))
 
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 121)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 124)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("inspect-ai"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("codebuddy"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("arize-phoenix"))

@@ -263,6 +263,12 @@ enum StorageTheme {
             adaptive(0xB45309, 0xFBBF24)
         case "pearai":
             adaptive(0x15803D, 0x4ADE80)
+        case "void-editor":
+            adaptive(0x1E293B, 0x94A3B8)
+        case "oh-my-pi":
+            adaptive(0xBE185D, 0xF472B6)
+        case "zcode-cli":
+            adaptive(0x0369A1, 0x38BDF8)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

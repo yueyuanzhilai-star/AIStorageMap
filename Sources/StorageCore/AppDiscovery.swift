@@ -158,7 +158,10 @@ public struct AppDiscovery: Sendable {
             arizePhoenix(under: home, env: env),
             fabricCLI(under: home, env: env),
             forgeCode(under: home),
-            pearAI(under: home)
+            pearAI(under: home),
+            voidEditor(under: home),
+            ohMyPi(under: home),
+            zcodeCLI(under: home)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -274,6 +277,9 @@ public struct AppDiscovery: Sendable {
         case "fabric-cli": return "Fabric"
         case "forgecode": return "ForgeCode"
         case "pearai": return "PearAI"
+        case "void-editor": return "Void"
+        case "oh-my-pi": return "Oh My Pi"
+        case "zcode-cli": return "ZCode"
         default: return appID
         }
     }
@@ -2047,6 +2053,53 @@ public struct AppDiscovery: Sendable {
             Location(appSupport + "/logs", .logs, .diagnosticLog)
         ]
         return localData(id: "pearai", name: "PearAI", markers: locations,
+                         locations: locations, under: home)
+    }
+
+    private func voidEditor(under home: URL) -> ScanTarget? {
+        // Void open-source AI code editor rebuildable Electron/WebGPU caches and diagnostic logs.
+        // Strictly excludes User/globalStorage, Local Storage, IndexedDB, analytics.json, and Electron safeStorage model keys & MCP settings.
+        let appSupport = "Library/Application Support/Void"
+        let locations = [
+            Location(appSupport + "/Cache", .cache, .webResponseCache),
+            Location(appSupport + "/Code Cache", .cache, .componentCache),
+            Location(appSupport + "/GPUCache", .cache, .componentCache),
+            Location(appSupport + "/DawnGraphiteCache", .cache, .componentCache),
+            Location(appSupport + "/DawnWebGPUCache", .cache, .componentCache),
+            Location(appSupport + "/logs", .logs, .diagnosticLog)
+        ]
+        return localData(id: "void-editor", name: "Void", markers: locations,
+                         locations: locations, under: home)
+    }
+
+    private func ohMyPi(under home: URL) -> ScanTarget? {
+        // Oh My Pi (omp / omp-web) coding agent session traces, logs, and rebuildable caches.
+        // Strictly excludes .omp/agent/{agent.db,auth.json,omp-web-auth.json,models.yml,SYSTEM.md} and .omp/omp-web/omp-desktop-signing.key.
+        let locations = [
+            Location(".omp/agent/sessions", .sessions, .workHistory),
+            Location(".omp/agent/logs", .logs, .diagnosticLog),
+            Location(".omp/agent/cache", .cache, .componentCache)
+        ]
+        return localData(id: "oh-my-pi", name: "Oh My Pi", markers: locations,
+                         locations: locations, under: home)
+    }
+
+    private func zcodeCLI(under home: URL) -> ScanTarget? {
+        // ZCode (Z.ai GLM coding agent CLI & Desktop) logs, caches, and rebuildable Electron/WebGPU caches.
+        // Strictly excludes .zcode/cli/db/db.sqlite, .zcode/cli/config.json, User/globalStorage, Local Storage, and IndexedDB.
+        let appSupport = "Library/Application Support/ZCode"
+        let locations = [
+            Location(".zcode/cli/log", .logs, .diagnosticLog),
+            Location(".zcode/cli/logs", .logs, .diagnosticLog),
+            Location(".zcode/cli/cache", .cache, .componentCache),
+            Location(appSupport + "/Cache", .cache, .webResponseCache),
+            Location(appSupport + "/Code Cache", .cache, .componentCache),
+            Location(appSupport + "/GPUCache", .cache, .componentCache),
+            Location(appSupport + "/DawnGraphiteCache", .cache, .componentCache),
+            Location(appSupport + "/DawnWebGPUCache", .cache, .componentCache),
+            Location(appSupport + "/logs", .logs, .diagnosticLog)
+        ]
+        return localData(id: "zcode-cli", name: "ZCode", markers: locations,
                          locations: locations, under: home)
     }
 

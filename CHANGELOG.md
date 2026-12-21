@@ -2,6 +2,15 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.87.0 (Build 90)
+
+- **Void, Oh My Pi & ZCode Coverage + macOS CI Timeout Hardening (macOS 121 → 124 Tools, Windows 105 → 108 Tools, 101 Official Env Overrides, 454 → 458 Tests)**: Benchmarked `voideditor/void`, `omp` / `omp-web` (Oh My Pi), and ZCode (Z.ai GLM coding agent CLI & Desktop) across macOS and Windows with 100% read-only symlink-safe traversal and strict secret/DB/signing-key isolation (`freedBytes: 0`):
+  - **Void (`void-editor`, macOS + Windows)**: Tracks rebuildable Electron/WebGPU caches (`Cache`, `Code Cache`, `GPUCache`, `DawnGraphiteCache`, `DawnWebGPUCache`) and `logs` under `~/Library/Application Support/Void` (macOS) and `AppData\Roaming\Void` (Windows), strictly excluding `User/globalStorage`, `Local Storage`, `IndexedDB`, `analytics.json`, and Electron `safeStorage` model keys & MCP settings.
+  - **Oh My Pi (`oh-my-pi`, macOS + Windows)**: Tracks `~/.omp/agent/{sessions,logs,cache}`, strictly excluding `.omp/agent/agent.db` (credentials & shared CLI state), `auth.json`, `omp-web-auth.json` (scrypt web lock hash), `models.yml`, `SYSTEM.md`, and `.omp/omp-web/omp-desktop-signing.key`.
+  - **ZCode (`zcode-cli`, macOS + Windows)**: Tracks `~/.zcode/cli/{log,logs,cache}` and rebuildable Electron/WebGPU caches under `~/Library/Application Support/ZCode` (macOS) / `AppData\Roaming\ZCode` (Windows), strictly excluding `.zcode/cli/db/db.sqlite` (global SQLite session & token DB), `.zcode/cli/config.json` (provider API keys), `User/globalStorage`, `Local Storage`, and `IndexedDB`.
+- **CI Hardening (`.github/workflows/macos-verify.yml`)**: Increased `macos-verify` `timeout-minutes` from `15` to `30` to eliminate spurious GitHub `macos-15` runner queue timeouts before build steps start.
+- **Verification**: Expanded `StorageHistory.supportedIDs` to all **124** built-in macOS rules, added 4 isolated Swift unit tests (`VoidOmpZCodeTests`, **458** total), and added Round 56 Windows fixture assertions for all 3 tools.
+
 ## 0.86.0 (Build 89)
 
 - **120+ macOS Tools Milestone — Fabric (`$XDG_CONFIG_HOME/fabric`), ForgeCode & PearAI Coverage (macOS 118 → 121 Tools, Windows 102 → 105 Tools, 100 → 101 Official Env Overrides, 450 → 454 Tests)**: Benchmarked `danielmiessler/fabric`, `antinomyhq/forgecode`, and `trypear/pearai-app` across macOS and Windows with 100% read-only symlink-safe traversal and strict secret/DB/pattern isolation (`freedBytes: 0`):

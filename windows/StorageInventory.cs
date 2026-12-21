@@ -682,6 +682,33 @@ namespace StorageMap.Windows
                 @"AppData\Roaming\PearAI\DawnGraphiteCache",
                 @"AppData\Roaming\PearAI\DawnWebGPUCache",
                 @"AppData\Roaming\PearAI\logs"
+            }, new string[0], new string[0]),
+            // Void open-source AI code editor rebuildable Electron/WebGPU caches and logs; strictly excludes User\globalStorage, Local Storage, IndexedDB, analytics.json, and safeStorage keys.
+            new Rule("Void", new[] {
+                @"AppData\Roaming\Void\Cache",
+                @"AppData\Roaming\Void\Code Cache",
+                @"AppData\Roaming\Void\GPUCache",
+                @"AppData\Roaming\Void\DawnGraphiteCache",
+                @"AppData\Roaming\Void\DawnWebGPUCache",
+                @"AppData\Roaming\Void\logs"
+            }, new string[0], new string[0]),
+            // Oh My Pi (omp / omp-web) sessions, logs, and cache; strictly excludes .omp\agent\{agent.db,auth.json,omp-web-auth.json,models.yml,SYSTEM.md} and .omp\omp-web\omp-desktop-signing.key.
+            new Rule("Oh My Pi", new[] {
+                @".omp\agent\sessions",
+                @".omp\agent\logs",
+                @".omp\agent\cache"
+            }, new string[0], new string[0]),
+            // ZCode (Z.ai GLM coding agent CLI & Desktop) logs and rebuildable Electron/WebGPU caches; strictly excludes .zcode\cli\db\db.sqlite, config.json, User\globalStorage, and IndexedDB.
+            new Rule("ZCode", new[] {
+                @".zcode\cli\log",
+                @".zcode\cli\logs",
+                @".zcode\cli\cache",
+                @"AppData\Roaming\ZCode\Cache",
+                @"AppData\Roaming\ZCode\Code Cache",
+                @"AppData\Roaming\ZCode\GPUCache",
+                @"AppData\Roaming\ZCode\DawnGraphiteCache",
+                @"AppData\Roaming\ZCode\DawnWebGPUCache",
+                @"AppData\Roaming\ZCode\logs"
             }, new string[0], new string[0])
         };
 

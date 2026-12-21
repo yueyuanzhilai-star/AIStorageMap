@@ -2188,6 +2188,9 @@ struct AppStorageGlyph: View {
         case "fabric-cli": "square.grid.3x3.topleft.filled"
         case "forgecode": "hammer.fill"
         case "pearai": "leaf.fill"
+        case "void-editor": "circle.lefthalf.filled"
+        case "oh-my-pi": "terminal.fill"
+        case "zcode-cli": "chevron.left.forwardslash.chevron.right"
         default: "app"
         }
     }

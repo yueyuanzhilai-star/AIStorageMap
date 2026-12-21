@@ -1177,6 +1177,42 @@ try {
     $rPear = $r55Report.Apps | Where-Object Name -eq 'PearAI'
     Assert-Equal $rPear.Bytes 2048 'PearAI should measure sessions and Electron caches while excluding config.json and globalStorage.'
 
+    # Round 56: Void, Oh My Pi, and ZCode read-only cache/session/log scopes & secret/DB exclusions
+    $r56Profile = Join-Path $fixture 'r56-profile'
+    Add-FixtureFile (Join-Path $r56Profile 'AppData\Roaming\Void\Cache\c1.bin') 1024
+    Add-FixtureFile (Join-Path $r56Profile 'AppData\Roaming\Void\GPUCache\g1.bin') 512
+    Add-FixtureFile (Join-Path $r56Profile 'AppData\Roaming\Void\logs\main.log') 512
+    Add-FixtureFile (Join-Path $r56Profile 'AppData\Roaming\Void\User\globalStorage\state.vscdb') 9999
+    Add-FixtureFile (Join-Path $r56Profile 'AppData\Roaming\Void\IndexedDB\db.ldb') 9999
+    Add-FixtureFile (Join-Path $r56Profile 'AppData\Roaming\Void\analytics.json') 9999
+
+    Add-FixtureFile (Join-Path $r56Profile '.omp\agent\sessions\s1.jsonl') 1024
+    Add-FixtureFile (Join-Path $r56Profile '.omp\agent\logs\omp.log') 512
+    Add-FixtureFile (Join-Path $r56Profile '.omp\agent\cache\c1.bin') 512
+    Add-FixtureFile (Join-Path $r56Profile '.omp\agent\agent.db') 9999
+    Add-FixtureFile (Join-Path $r56Profile '.omp\agent\auth.json') 9999
+    Add-FixtureFile (Join-Path $r56Profile '.omp\agent\omp-web-auth.json') 9999
+    Add-FixtureFile (Join-Path $r56Profile '.omp\omp-web\omp-desktop-signing.key') 9999
+
+    Add-FixtureFile (Join-Path $r56Profile '.zcode\cli\log\cli.log') 512
+    Add-FixtureFile (Join-Path $r56Profile '.zcode\cli\cache\c1.bin') 512
+    Add-FixtureFile (Join-Path $r56Profile 'AppData\Roaming\ZCode\Cache\c1.bin') 512
+    Add-FixtureFile (Join-Path $r56Profile 'AppData\Roaming\ZCode\GPUCache\g1.bin') 512
+    Add-FixtureFile (Join-Path $r56Profile '.zcode\cli\db\db.sqlite') 9999
+    Add-FixtureFile (Join-Path $r56Profile '.zcode\cli\config.json') 9999
+    Add-FixtureFile (Join-Path $r56Profile 'AppData\Roaming\ZCode\User\globalStorage\state.vscdb') 9999
+
+    $r56Report = [StorageMap.Windows.Scanner]::Scan($r56Profile, $cancellation)
+
+    $rVoid = $r56Report.Apps | Where-Object Name -eq 'Void'
+    Assert-Equal $rVoid.Bytes 2048 'Void should measure Electron caches and logs while excluding globalStorage, IndexedDB, and analytics.json.'
+
+    $rOmp = $r56Report.Apps | Where-Object Name -eq 'Oh My Pi'
+    Assert-Equal $rOmp.Bytes 2048 'Oh My Pi should measure sessions, logs, and cache while excluding agent.db, auth files, and signing key.'
+
+    $rZcode = $r56Report.Apps | Where-Object Name -eq 'ZCode'
+    Assert-Equal $rZcode.Bytes 2048 'ZCode should measure CLI/Desktop logs and Electron caches while excluding db.sqlite, config.json, and globalStorage.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {
