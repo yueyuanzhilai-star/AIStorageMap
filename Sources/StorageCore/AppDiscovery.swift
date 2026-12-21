@@ -173,7 +173,10 @@ public struct AppDiscovery: Sendable {
             plandex(under: home, env: env),
             aichat(under: home, env: env),
             gptme(under: home, env: env),
-            llmCLI(under: home, env: env)
+            llmCLI(under: home, env: env),
+            mempalace(under: home, env: env),
+            agentmemory(under: home, env: env),
+            shellGPT(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -304,6 +307,9 @@ public struct AppDiscovery: Sendable {
         case "aichat": return "AIChat"
         case "gptme": return "gptme"
         case "llm-cli": return "LLM CLI"
+        case "mempalace": return "MemPalace"
+        case "agentmemory": return "AgentMemory"
+        case "shell-gpt": return "Shell-GPT"
         default: return appID
         }
     }
@@ -2373,6 +2379,66 @@ public struct AppDiscovery: Sendable {
             }
         }
         return localData(id: "llm-cli", name: "LLM CLI", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func mempalace(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // MemPalace (MemPalace/mempalace) local vector embeddings and palace drawers (~/.mempalace/{chroma,palace} and $MEMPALACE_PALACE_PATH).
+        // Strictly excludes ~/.mempalace/palace.db (SQLite metadata), ~/.mempalace/wings/ (personal memory facts/events), and .env.
+        let locations = [
+            Location(".mempalace/chroma", .appData, .appState),
+            Location(".mempalace/palace", .appData, .appState)
+        ]
+        var extra: [ScanRoot] = []
+        if let url = env.mempalacePalacePathURL() {
+            extra.append(ScanRoot(url: url, category: .appData, role: .appState, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "mempalace", name: "MemPalace", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func agentmemory(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // AgentMemory (rohitg00/agentmemory) local MCP server cache, logs, and vector subdirectories.
+        // Strictly excludes state_store.db (persistent prompt/tool-call memory database), config.json, and .env.
+        let locations = [
+            Location("Library/Application Support/agentmemory/cache", .cache, .componentCache),
+            Location("Library/Application Support/agentmemory/logs", .logs, .diagnosticLog),
+            Location("Library/Application Support/agentmemory/vectors", .appData, .appState),
+            Location(".local/share/agentmemory/cache", .cache, .componentCache),
+            Location(".local/share/agentmemory/logs", .logs, .diagnosticLog),
+            Location(".local/share/agentmemory/vectors", .appData, .appState)
+        ]
+        var extra: [ScanRoot] = []
+        let envSpecs: [(String, StorageCategory, StorageRole)] = [
+            ("cache", .cache, .componentCache),
+            ("logs", .logs, .diagnosticLog),
+            ("vectors", .appData, .appState)
+        ]
+        for (subdir, category, role) in envSpecs {
+            if let url = env.agentmemoryXdgDataSubdirectoryURL(subdir) {
+                extra.append(ScanRoot(url: url, category: category, role: role, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+            }
+        }
+        return localData(id: "agentmemory", name: "AgentMemory", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func shellGPT(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Shell-GPT (TheR1D/shell_gpt) chat and request cache directories plus $CHAT_CACHE_PATH and $CACHE_PATH.
+        // Strictly excludes ~/.config/shell_gpt/.sgptrc (plaintext OpenAI/DeepSeek/OpenRouter API keys) and functions/.
+        let locations = [
+            Location(".config/shell_gpt/chat_cache", .sessions, .workHistory),
+            Location(".config/shell_gpt/cache", .cache, .componentCache),
+            Location("Library/Caches/shell_gpt", .cache, .componentCache)
+        ]
+        var extra: [ScanRoot] = []
+        if let url = env.shellGptChatCachePathURL() {
+            extra.append(ScanRoot(url: url, category: .sessions, role: .workHistory, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let url = env.shellGptCachePathURL() {
+            extra.append(ScanRoot(url: url, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "shell-gpt", name: "Shell-GPT", markers: locations,
                          locations: locations, extraRoots: extra, under: home)
     }
 

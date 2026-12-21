@@ -111,7 +111,7 @@ final class AmazonQQoderBrowserUseTests: XCTestCase {
         XCTAssertFalse(paths.contains(where: { $0.contains("config.json") }), "Unexpected Browser Use config.json path")
     }
 
-    func testBrowserUseSymlinkOverridesRejectedAndHistorySupports136Tools() throws {
+    func testBrowserUseSymlinkOverridesRejectedAndHistorySupports139Tools() throws {
         let root = try makeRealTempDir(prefix: "r57-symlink-test")
         defer { try? FileManager.default.removeItem(at: root) }
         let home = root.appendingPathComponent("home", isDirectory: true)
@@ -133,7 +133,7 @@ final class AmazonQQoderBrowserUseTests: XCTestCase {
         XCTAssertNil(resolver.browserUseConfigSubdirectoryURL("cache"))
         XCTAssertNil(resolver.browserUseProfilesURL())
 
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 136)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 139)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("amazon-q"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("qoder-ide"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("browser-use"))

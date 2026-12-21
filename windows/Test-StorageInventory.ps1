@@ -1368,6 +1368,44 @@ try {
     $rLlm = $r60Report.Apps | Where-Object Name -eq 'LLM CLI'
     Assert-Equal $rLlm.Bytes 2048 'LLM CLI should measure templates, gguf, and LLM_USER_PATH subdirs while excluding keys.json and logs.db.'
 
+    # Round 61: MemPalace, AgentMemory, Shell-GPT
+    $r61Profile = Join-Path $fixture 'r61-profile'
+    $r61MempalacePath = Join-Path $fixture 'r61-mempalace-palace'
+    $r61XdgData = Join-Path $fixture 'r61-xdg-data'
+    $r61SgptChatCache = Join-Path $fixture 'r61-sgpt-chat-cache'
+    $r61SgptCache = Join-Path $fixture 'r61-sgpt-cache'
+
+    Add-FixtureFile (Join-Path $r61Profile '.mempalace\chroma\index.bin') 1024
+    Add-FixtureFile (Join-Path $r61Profile '.mempalace\palace.db') 9999
+    Add-FixtureFile (Join-Path $r61Profile '.mempalace\wings\default\hall_facts\f1.md') 9999
+    Add-FixtureFile (Join-Path $r61MempalacePath 'drawers.bin') 1024
+
+    Add-FixtureFile (Join-Path $r61Profile 'AppData\Roaming\agentmemory\cache\c1.bin') 512
+    Add-FixtureFile (Join-Path $r61Profile 'AppData\Roaming\agentmemory\vectors\v1.bin') 512
+    Add-FixtureFile (Join-Path $r61Profile 'AppData\Roaming\agentmemory\state_store.db') 9999
+    Add-FixtureFile (Join-Path $r61XdgData 'agentmemory\logs\am.log') 1024
+
+    Add-FixtureFile (Join-Path $r61Profile '.config\shell_gpt\chat_cache\c1.json') 512
+    Add-FixtureFile (Join-Path $r61Profile '.config\shell_gpt\.sgptrc') 9999
+    Add-FixtureFile (Join-Path $r61SgptChatCache 'c2.json') 512
+    Add-FixtureFile (Join-Path $r61SgptCache 'req1.json') 1024
+
+    $r61Env = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+    $r61Env['MEMPALACE_PALACE_PATH'] = $r61MempalacePath
+    $r61Env['XDG_DATA_HOME'] = $r61XdgData
+    $r61Env['CHAT_CACHE_PATH'] = $r61SgptChatCache
+    $r61Env['CACHE_PATH'] = $r61SgptCache
+    $r61Report = [StorageMap.Windows.Scanner]::Scan($r61Profile, $cancellation, $r61Env)
+
+    $rMempalace = $r61Report.Apps | Where-Object Name -eq 'MemPalace'
+    Assert-Equal $rMempalace.Bytes 2048 'MemPalace should measure chroma and MEMPALACE_PALACE_PATH while excluding palace.db and wings.'
+
+    $rAgentMem = $r61Report.Apps | Where-Object Name -eq 'AgentMemory'
+    Assert-Equal $rAgentMem.Bytes 2048 'AgentMemory should measure cache, vectors, and XDG_DATA_HOME logs while excluding state_store.db.'
+
+    $rShellGpt = $r61Report.Apps | Where-Object Name -eq 'Shell-GPT'
+    Assert-Equal $rShellGpt.Bytes 2048 'Shell-GPT should measure chat_cache, CHAT_CACHE_PATH, and CACHE_PATH while excluding .sgptrc.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

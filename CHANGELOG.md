@@ -2,6 +2,15 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.92.0 (Build 95)
+
+- **CI Green Restoration (`Tests/StorageCoreTests/SnapshotDiffTests.swift`)**: Synced the explicit `expected` tool ID set in `testStorageHistorySupportsAll42BuiltInToolIDs` with Round 60 (`aichat`, `gptme`, `llm-cli`) and Round 61 (`mempalace`, `agentmemory`, `shell-gpt`) built-in IDs, resolving the `StorageHistory.supportedIDs` set-equality failure on GitHub Actions `macos-15`.
+- **MemPalace (`$MEMPALACE_PALACE_PATH`), AgentMemory (`$XDG_DATA_HOME/agentmemory`) & Shell-GPT (`$CHAT_CACHE_PATH` / `$CACHE_PATH`) Coverage (macOS 136 → 139 Tools, Windows 120 → 123 Tools, 111 → 114 Official Env Overrides, 474 → 478 Tests)**: Benchmarked `MemPalace/mempalace` local ChromaDB/palace drawers, `rohitg00/agentmemory` MCP server cache/vector directories, and `TheR1D/shell_gpt` (`sgpt`) cache directories across macOS and Windows with 100% read-only symlink-safe traversal (`freedBytes: 0`):
+  - **MemPalace (`mempalace`, macOS + Windows)**: Tracks `~/.mempalace/{chroma,palace}` plus official `MEMPALACE_PALACE_PATH` override (base-dir symlink-rejected), strictly excluding `~/.mempalace/palace.db` (SQLite metadata), `~/.mempalace/wings/` (personal facts/events/preferences), and `.env`.
+  - **AgentMemory (`agentmemory`, macOS + Windows)**: Tracks `Library/Application Support/agentmemory/{cache,logs,vectors}` (`AppData\Roaming\agentmemory\{cache,logs,vectors}` on Windows), `~/.local/share/agentmemory/{cache,logs,vectors}`, and `$XDG_DATA_HOME/agentmemory/{cache,logs,vectors}`, strictly excluding `state_store.db`, `config.json`, and `.env`.
+  - **Shell-GPT (`shell-gpt`, macOS + Windows)**: Tracks `~/.config/shell_gpt/{chat_cache,cache}`, `Library/Caches/shell_gpt` (`AppData\Local\shell_gpt\cache` on Windows), plus official `CHAT_CACHE_PATH` and `CACHE_PATH` overrides (base-dir symlink-rejected), strictly excluding `~/.config/shell_gpt/.sgptrc` (plaintext API keys) and `functions/`.
+- **Verification**: Expanded `StorageHistory.supportedIDs` and `SnapshotDiffTests` `expected` set in lockstep to all **139** built-in macOS rules, reached **123** native Windows inventory rules, added 4 isolated Swift unit tests (`MemPalaceAgentMemoryShellGptTests`, **478** total), and added Round 61 Windows fixture assertions.
+
 ## 0.91.0 (Build 94)
 
 - **120 Windows Tools Milestone — AIChat (`$AICHAT_CONFIG_DIR` / `$AICHAT_SESSIONS_DIR` / `$AICHAT_RAGS_DIR`), gptme (`$GPTME_LOGS_HOME` / `$XDG_DATA_HOME/gptme/logs`) & Simon Willison's LLM CLI (`$LLM_USER_PATH`) Coverage (macOS 133 → 136 Tools, Windows 117 → 120 Tools, 106 → 111 Official Env Overrides, 470 → 474 Tests)**: Benchmarked `sigoden/aichat` Rust CLI RAG/session directories, `ErikBjare/gptme` terminal agent logs, and `simonw/llm` (`io.datasette.llm`) template/GGUF model directories across macOS and Windows with 100% read-only symlink-safe traversal (`freedBytes: 0`):

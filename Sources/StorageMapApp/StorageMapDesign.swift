@@ -293,6 +293,12 @@ enum StorageTheme {
             adaptive(0x4F46E5, 0x818CF8)
         case "llm-cli":
             adaptive(0xCA8A04, 0xFACC15)
+        case "mempalace":
+            adaptive(0x7C3AED, 0xA78BFA)
+        case "agentmemory":
+            adaptive(0x059669, 0x34D399)
+        case "shell-gpt":
+            adaptive(0xD97706, 0xFBBF24)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

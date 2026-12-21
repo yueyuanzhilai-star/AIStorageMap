@@ -645,6 +645,22 @@ public struct EnvironmentPathResolver: Sendable {
         resolveExistingDirectory(environment["LLM_USER_PATH"], subdirectory: subdirectory)
     }
 
+    public func mempalacePalacePathURL() -> URL? {
+        resolveExistingDirectory(environment["MEMPALACE_PALACE_PATH"])
+    }
+
+    public func agentmemoryXdgDataSubdirectoryURL(_ subdirectory: String) -> URL? {
+        resolveExistingDirectory(environment["XDG_DATA_HOME"], subdirectory: "agentmemory/\(subdirectory)")
+    }
+
+    public func shellGptChatCachePathURL() -> URL? {
+        resolveExistingDirectory(environment["CHAT_CACHE_PATH"])
+    }
+
+    public func shellGptCachePathURL() -> URL? {
+        resolveExistingDirectory(environment["CACHE_PATH"])
+    }
+
     public func resolveExistingDirectory(_ rawValue: String?, subdirectory: String? = nil) -> URL? {
         guard let rawValue else { return nil }
         let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)

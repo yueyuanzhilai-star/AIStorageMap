@@ -2203,6 +2203,9 @@ struct AppStorageGlyph: View {
         case "aichat": "terminal.fill"
         case "gptme": "bubble.left.and.text.bubble.right.fill"
         case "llm-cli": "command.square.fill"
+        case "mempalace": "building.columns.fill"
+        case "agentmemory": "memorychip.fill"
+        case "shell-gpt": "chevron.left.forwardslash.chevron.right"
         default: "app"
         }
     }

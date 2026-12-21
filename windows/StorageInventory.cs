@@ -793,6 +793,26 @@ namespace StorageMap.Windows
                 @"AppData\Roaming\io.datasette.llm\gguf",
                 @"AppData\Roaming\io.datasette.llm\llama-cpp",
                 @".config\io.datasette.llm\templates"
+            }, new string[0], new string[0]),
+            // MemPalace local ChromaDB vector store and palace drawers; strictly excludes palace.db and wings.
+            new Rule("MemPalace", new[] {
+                @".mempalace\chroma",
+                @".mempalace\palace"
+            }, new string[0], new string[0]),
+            // AgentMemory MCP server cache, logs, and vectors; strictly excludes state_store.db, config.json, and .env.
+            new Rule("AgentMemory", new[] {
+                @"AppData\Roaming\agentmemory\cache",
+                @"AppData\Roaming\agentmemory\logs",
+                @"AppData\Roaming\agentmemory\vectors",
+                @".local\share\agentmemory\cache",
+                @".local\share\agentmemory\logs",
+                @".local\share\agentmemory\vectors"
+            }, new string[0], new string[0]),
+            // Shell-GPT chat and request caches; strictly excludes .config\shell_gpt\.sgptrc (API keys) and functions.
+            new Rule("Shell-GPT", new[] {
+                @".config\shell_gpt\chat_cache",
+                @".config\shell_gpt\cache",
+                @"AppData\Local\shell_gpt\cache"
             }, new string[0], new string[0])
         };
 
@@ -1381,6 +1401,22 @@ namespace StorageMap.Windows
                 AddResolvedEnvPath(results, llmUserPath, "templates", profileFullPath);
                 AddResolvedEnvPath(results, llmUserPath, "gguf", profileFullPath);
                 AddResolvedEnvPath(results, llmUserPath, "llama-cpp", profileFullPath);
+            }
+            else if (string.Equals(appName, "MemPalace", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("MEMPALACE_PALACE_PATH", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "AgentMemory", StringComparison.Ordinal))
+            {
+                string xdgData = GetEnvValue("XDG_DATA_HOME", overrides);
+                AddResolvedEnvPath(results, xdgData, @"agentmemory\cache", profileFullPath);
+                AddResolvedEnvPath(results, xdgData, @"agentmemory\logs", profileFullPath);
+                AddResolvedEnvPath(results, xdgData, @"agentmemory\vectors", profileFullPath);
+            }
+            else if (string.Equals(appName, "Shell-GPT", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("CHAT_CACHE_PATH", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("CACHE_PATH", overrides), null, profileFullPath);
             }
             return results;
         }
