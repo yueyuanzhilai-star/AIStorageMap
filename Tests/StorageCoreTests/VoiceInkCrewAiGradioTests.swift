@@ -112,7 +112,7 @@ final class VoiceInkCrewAiGradioTests: XCTestCase {
     }
 
     func testStorageHistorySupportsAll93BuiltInTools() {
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 103)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 106)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("voiceink"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("crewai-storage"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("gradio-cache"))

@@ -2170,6 +2170,9 @@ struct AppStorageGlyph: View {
         case "github-copilot-cli": "terminal.fill"
         case "mistral-vibe": "wind"
         case "factory-droid": "cpu.fill"
+        case "localai": "server.rack"
+        case "crush": "sparkles.rectangle.stack.fill"
+        case "auggie": "bolt.horizontal.circle.fill"
         default: "app"
         }
     }

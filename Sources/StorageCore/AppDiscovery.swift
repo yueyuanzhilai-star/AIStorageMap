@@ -140,7 +140,10 @@ public struct AppDiscovery: Sendable {
             podmanAILab(under: home),
             githubCopilotCLI(under: home, env: env),
             mistralVibe(under: home, env: env),
-            factoryDroid(under: home)
+            factoryDroid(under: home),
+            localAI(under: home, env: env),
+            crushAgent(under: home, env: env),
+            auggieCLI(under: home)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -238,6 +241,9 @@ public struct AppDiscovery: Sendable {
         case "github-copilot-cli": return "GitHub Copilot CLI"
         case "mistral-vibe": return "Mistral Vibe"
         case "factory-droid": return "Factory Droid"
+        case "localai": return "LocalAI"
+        case "crush": return "Crush"
+        case "auggie": return "Auggie CLI"
         default: return appID
         }
     }
@@ -1645,6 +1651,68 @@ public struct AppDiscovery: Sendable {
             Location(".factory/cache", .cache, .componentCache)
         ]
         return localData(id: "factory-droid", name: "Factory Droid", markers: locations,
+                         locations: locations, under: home)
+    }
+
+    private func localAI(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // LocalAI models, backends, and download staging (~/.localai/{models,backends,downloading},
+        // $LOCALAI_BASE_PATH/{models,backends,downloading}, $LOCALAI_MODELS_PATH, $LOCALAI_BACKENDS_PATH, $LOCALAI_DOWNLOAD_STAGING_PATH).
+        // Strictly excludes configuration/ (runtime settings & API keys), data/ (chats/DB), localai.env, and .env.
+        let locations = [
+            Location(".localai/models", .models, .localModels),
+            Location(".localai/backends", .environment, .runtime),
+            Location(".localai/downloading", .cache, .temporary)
+        ]
+        var extra: [ScanRoot] = []
+        let baseSpecs: [(String, StorageCategory, StorageRole)] = [
+            ("models", .models, .localModels),
+            ("backends", .environment, .runtime),
+            ("downloading", .cache, .temporary)
+        ]
+        for (subdir, category, role) in baseSpecs {
+            if let url = env.localAIBaseSubdirectoryURL(subdir) {
+                extra.append(ScanRoot(url: url, category: category, role: role, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+            }
+        }
+        if let models = env.localAIModelsURL() {
+            extra.append(ScanRoot(url: models, category: .models, role: .localModels, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let backends = env.localAIBackendsURL() {
+            extra.append(ScanRoot(url: backends, category: .environment, role: .runtime, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let staging = env.localAIDownloadStagingURL() {
+            extra.append(ScanRoot(url: staging, category: .cache, role: .temporary, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "localai", name: "LocalAI", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func crushAgent(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Charmbracelet Crush machine-owned data directory (~/.local/share/crush, $CRUSH_GLOBAL_DATA, $XDG_DATA_HOME/crush).
+        // Strictly excludes ~/.config/crush (crushrc Bash config containing secrets, crush.json, plugins/) and $CRUSH_GLOBAL_CONFIG.
+        let locations = [
+            Location(".local/share/crush", .appData, .appState)
+        ]
+        var extra: [ScanRoot] = []
+        if let data = env.crushGlobalDataURL() {
+            extra.append(ScanRoot(url: data, category: .appData, role: .appState, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let xdg = env.crushXdgDataURL() {
+            extra.append(ScanRoot(url: xdg, category: .appData, role: .appState, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "crush", name: "Crush", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func auggieCLI(under home: URL) -> ScanTarget? {
+        // Augment Code Auggie CLI sessions, cache, and logs (~/.augment/{sessions,cache,logs}).
+        // Strictly excludes ~/.augment/session.json (plaintext accessToken & tenantURL credentials), settings.json, and commands/.
+        let locations = [
+            Location(".augment/sessions", .sessions, .workHistory),
+            Location(".augment/cache", .cache, .componentCache),
+            Location(".augment/logs", .logs, .diagnosticLog)
+        ]
+        return localData(id: "auggie", name: "Auggie CLI", markers: locations,
                          locations: locations, under: home)
     }
 

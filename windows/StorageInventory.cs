@@ -561,6 +561,22 @@ namespace StorageMap.Windows
                 @".factory\sessions",
                 @".factory\logs",
                 @".factory\cache"
+            }, new string[0], new string[0]),
+            // LocalAI models, backends, and download staging; strictly excludes configuration (API keys), data (chats/DB), and localai.env.
+            new Rule("LocalAI", new[] {
+                @"AppData\Local\LocalAI\models",
+                @"AppData\Local\LocalAI\backends",
+                @"AppData\Local\LocalAI\downloading"
+            }, new string[0], new string[0]),
+            // Charmbracelet Crush machine-owned data; strictly excludes .config\crush (crushrc secrets, crush.json).
+            new Rule("Crush", new[] {
+                @"AppData\Local\crush"
+            }, new string[0], new string[0]),
+            // Augment Code Auggie CLI sessions, cache, and logs; strictly excludes .augment\session.json (accessToken), settings.json, and commands.
+            new Rule("Auggie CLI", new[] {
+                @".augment\sessions",
+                @".augment\cache",
+                @".augment\logs"
             }, new string[0], new string[0])
         };
 
@@ -1003,6 +1019,21 @@ namespace StorageMap.Windows
             else if (string.Equals(appName, "Mistral Vibe", StringComparison.Ordinal))
             {
                 AddResolvedEnvPath(results, GetEnvValue("VIBE_HOME", overrides), "logs", profileFullPath);
+            }
+            else if (string.Equals(appName, "LocalAI", StringComparison.Ordinal))
+            {
+                string localaiBase = GetEnvValue("LOCALAI_BASE_PATH", overrides);
+                AddResolvedEnvPath(results, localaiBase, "models", profileFullPath);
+                AddResolvedEnvPath(results, localaiBase, "backends", profileFullPath);
+                AddResolvedEnvPath(results, localaiBase, "downloading", profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("LOCALAI_MODELS_PATH", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("LOCALAI_BACKENDS_PATH", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("LOCALAI_DOWNLOAD_STAGING_PATH", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "Crush", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("CRUSH_GLOBAL_DATA", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("XDG_DATA_HOME", overrides), "crush", profileFullPath);
             }
             return results;
         }

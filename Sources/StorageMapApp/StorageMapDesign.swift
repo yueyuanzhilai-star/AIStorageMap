@@ -227,6 +227,12 @@ enum StorageTheme {
             adaptive(0xEA580C, 0xFB923C)
         case "factory-droid":
             adaptive(0x4F46E5, 0x818CF8)
+        case "localai":
+            adaptive(0x0284C7, 0x38BDF8)
+        case "crush":
+            adaptive(0xDB2777, 0xF472B6)
+        case "auggie":
+            adaptive(0x059669, 0x34D399)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

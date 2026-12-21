@@ -932,6 +932,48 @@ try {
     $rDroid = $r49Report.Apps | Where-Object Name -eq 'Factory Droid'
     Assert-Equal $rDroid.Bytes 2048 'Factory Droid should measure sessions, logs, and cache while excluding settings.json, mcp.json, and hooks.json.'
 
+    # Round 50: LocalAI, Crush, Auggie CLI
+    $r50Profile = Join-Path $root 'r50-profile'
+    $r50LocalAIBase = Join-Path $root 'r50-localai-base'
+    $r50LocalAIModels = Join-Path $root 'r50-localai-models'
+    $r50CrushData = Join-Path $root 'r50-crush-data'
+    $r50XdgData = Join-Path $root 'r50-xdg-data'
+    New-SizedFile (Join-Path $r50Profile 'AppData\Local\LocalAI\models\qwen.gguf') 1024
+    New-SizedFile (Join-Path $r50Profile 'AppData\Local\LocalAI\backends\llama.dll') 512
+    New-SizedFile (Join-Path $r50Profile 'AppData\Local\LocalAI\downloading\dl.part') 256
+    New-SizedFile (Join-Path $r50Profile 'AppData\Local\LocalAI\configuration\api_keys.json') 9999
+    New-SizedFile (Join-Path $r50Profile 'AppData\Local\LocalAI\data\chats.db') 9999
+    New-SizedFile (Join-Path $r50LocalAIBase 'models\base.gguf') 512
+    New-SizedFile (Join-Path $r50LocalAIBase 'configuration\secret.json') 9999
+    New-SizedFile (Join-Path $r50LocalAIModels 'extra.gguf') 512
+
+    New-SizedFile (Join-Path $r50Profile 'AppData\Local\crush\state.json') 1024
+    New-SizedFile (Join-Path $r50Profile '.config\crush\crushrc') 9999
+    New-SizedFile (Join-Path $r50CrushData 'sessions.db') 512
+    New-SizedFile (Join-Path $r50XdgData 'crush\cache.json') 256
+
+    New-SizedFile (Join-Path $r50Profile '.augment\sessions\s1.jsonl') 1024
+    New-SizedFile (Join-Path $r50Profile '.augment\cache\idx.bin') 512
+    New-SizedFile (Join-Path $r50Profile '.augment\logs\auggie.log') 512
+    New-SizedFile (Join-Path $r50Profile '.augment\session.json') 9999
+    New-SizedFile (Join-Path $r50Profile '.augment\settings.json') 9999
+
+    $r50Env = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+    $r50Env['LOCALAI_BASE_PATH'] = $r50LocalAIBase
+    $r50Env['LOCALAI_MODELS_PATH'] = $r50LocalAIModels
+    $r50Env['CRUSH_GLOBAL_DATA'] = $r50CrushData
+    $r50Env['XDG_DATA_HOME'] = $r50XdgData
+    $r50Report = [AIStorageMap.Windows.Scanner]::Scan($r50Profile, [System.Threading.CancellationToken]::None, $r50Env)
+
+    $rLocalAI = $r50Report.Apps | Where-Object Name -eq 'LocalAI'
+    Assert-Equal $rLocalAI.Bytes 2816 'LocalAI should measure models, backends, and downloading while excluding configuration and data.'
+
+    $rCrush = $r50Report.Apps | Where-Object Name -eq 'Crush'
+    Assert-Equal $rCrush.Bytes 1792 'Crush should measure AppData\Local\crush and env overrides while excluding crushrc.'
+
+    $rAuggie = $r50Report.Apps | Where-Object Name -eq 'Auggie CLI'
+    Assert-Equal $rAuggie.Bytes 2048 'Auggie CLI should measure sessions, cache, and logs while excluding session.json and settings.json.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

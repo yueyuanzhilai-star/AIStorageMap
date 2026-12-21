@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.81.0 (Build 84)
+
+- **90 Windows Tools Milestone — LocalAI (`$LOCALAI_BASE_PATH` / `$LOCALAI_MODELS_PATH` / `$LOCALAI_BACKENDS_PATH` / `$LOCALAI_DOWNLOAD_STAGING_PATH`), Charmbracelet Crush (`$CRUSH_GLOBAL_DATA` / `$XDG_DATA_HOME/crush`) & Auggie CLI Coverage (macOS 103 → 106 Tools, Windows 87 → 90 Tools, 83 → 88 Official Env Overrides)**: Benchmarked official `mudler/LocalAI` storage & runtime settings docs, `charmbracelet/crush` v1.0.0 data/config separation, and Augment Code `auggie` CLI storage/auth docs across macOS and Windows with 100% read-only symlink-safe traversal and strict credential/config isolation (`freedBytes: 0`):
+  - **LocalAI (`localai`, macOS + Windows)**: Tracks `~/.localai/{models,backends,downloading}` (`%LOCALAPPDATA%\LocalAI\{models,backends,downloading}` on Windows) plus official `LOCALAI_BASE_PATH` (strictly scoped to `models`, `backends`, `downloading` with base-dir symlink rejection), `LOCALAI_MODELS_PATH`, `LOCALAI_BACKENDS_PATH`, and `LOCALAI_DOWNLOAD_STAGING_PATH` overrides, strictly excluding `configuration/` (runtime settings & API keys), `data/` (chats/DB), `localai.env`, and `.env`.
+  - **Crush (`crush`, macOS + Windows)**: Tracks `~/.local/share/crush` (`%LOCALAPPDATA%\crush` on Windows) plus `CRUSH_GLOBAL_DATA` and `XDG_DATA_HOME/crush` overrides (symlink-rejected), strictly excluding `~/.config/crush/` (`crushrc` Bash config containing secrets, `crush.json`, `plugins/`) and `CRUSH_GLOBAL_CONFIG`.
+  - **Auggie CLI (`auggie`, macOS + Windows)**: Tracks `~/.augment/{sessions,cache,logs}`, strictly excluding `~/.augment/session.json` (plaintext `accessToken` & `tenantURL` credentials), `settings.json`, and `commands/`.
+- **Verification**: Expanded `StorageHistory.supportedIDs` to all **106** built-in macOS rules, added 4 isolated Swift unit tests (`LocalAICrushAuggieTests`, **434** total), and added Windows fixture assertions for all 3 tools and env overrides.
+
 ## 0.80.0 (Build 83)
 
 - **CI Green Restoration (`Tests/StorageCoreTests/SnapshotDiffTests.swift`)**: Added Round 48's 4 missing tool IDs (`foundry-local`, `ramalama`, `krita-ai-diffusion`, `podman-ai-lab`) and Round 49's 3 new tool IDs to `testStorageHistorySupportsAll42BuiltInToolIDs` and aligned all `StorageHistory.supportedIDs.count` assertions to **103**.
