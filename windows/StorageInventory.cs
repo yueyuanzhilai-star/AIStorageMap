@@ -505,6 +505,26 @@ namespace StorageMap.Windows
                 @"AppData\Local\com.LangflowDesktop\cache",
                 @"AppData\Local\com.LangflowDesktop\logs",
                 @".langflow\knowledge_bases"
+            }, new string[0], new string[0]),
+            // Flowise local storage, uploads, and logs ($BLOB_STORAGE_PATH, $LOG_PATH); excludes encryption.key, secret keys, and database.sqlite.
+            new Rule("Flowise", new[] {
+                @".flowise\storage",
+                @".flowise\uploads",
+                @".flowise\logs"
+            }, new string[0], new string[0]),
+            // Letta / MemGPT local logs, tool_execution_dir, mod-cache, chroma, and bin ($LETTA_DIR); excludes credentials, pg_uri, settings.json, and sqlite.db.
+            new Rule("Letta", new[] {
+                @".letta\logs",
+                @".letta\tool_execution_dir",
+                @".letta\mod-cache",
+                @".letta\chroma",
+                @".letta\bin"
+            }, new string[0], new string[0]),
+            // Open WebUI local cache, uploads, and vector_db ($DATA_DIR); excludes webui.db, .webui_secret_key, config.json, and l.data.
+            new Rule("Open WebUI", new[] {
+                @".open-webui\cache",
+                @".open-webui\uploads",
+                @".open-webui\vector_db"
             }, new string[0], new string[0])
         };
 
@@ -907,6 +927,27 @@ namespace StorageMap.Windows
             {
                 AddResolvedEnvPath(results, GetEnvValue("LANGFLOW_CONFIG_DIR", overrides), null, profileFullPath);
                 AddResolvedEnvPath(results, GetEnvValue("LANGFLOW_KNOWLEDGE_BASES_DIR", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "Flowise", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("BLOB_STORAGE_PATH", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("LOG_PATH", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "Letta", StringComparison.Ordinal))
+            {
+                string lettaDir = GetEnvValue("LETTA_DIR", overrides);
+                AddResolvedEnvPath(results, lettaDir, "logs", profileFullPath);
+                AddResolvedEnvPath(results, lettaDir, "tool_execution_dir", profileFullPath);
+                AddResolvedEnvPath(results, lettaDir, "mod-cache", profileFullPath);
+                AddResolvedEnvPath(results, lettaDir, "chroma", profileFullPath);
+                AddResolvedEnvPath(results, lettaDir, "bin", profileFullPath);
+            }
+            else if (string.Equals(appName, "Open WebUI", StringComparison.Ordinal))
+            {
+                string dataDir = GetEnvValue("DATA_DIR", overrides);
+                AddResolvedEnvPath(results, dataDir, "cache", profileFullPath);
+                AddResolvedEnvPath(results, dataDir, "uploads", profileFullPath);
+                AddResolvedEnvPath(results, dataDir, "vector_db", profileFullPath);
             }
             return results;
         }

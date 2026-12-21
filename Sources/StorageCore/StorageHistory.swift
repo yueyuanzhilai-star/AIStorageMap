@@ -214,7 +214,7 @@ public struct StorageHistorySnapshot: Equatable, Sendable {
 
 /// Keeps one complete measurement per local calendar day in the app's own history folder.
 public actor StorageHistory {
-    // Persist only stable identifiers from all 93 built-in macOS discovery rules.
+    // Persist only stable identifiers from all 96 built-in macOS discovery rules.
     public static let supportedIDs: Set<String> = [
         "openai-codex", "openai-chatgpt-classic", "claude-desktop", "claude-code", "gemini-desktop", "gemini-cli", "gemini-web-chrome",
         "cursor", "windsurf", "antigravity", "antigravity-ide", "opencode", "ollama", "lm-studio",
@@ -225,7 +225,7 @@ public actor StorageHistory {
         "omlx", "openclaw", "modelscope-cache",
         "draw-things", "docker-models", "anythingllm",
         "cherry-studio", "macwhisper", "gpt4all",
-        "pinokio", "kagglehub-cache", "superwhisper", "vllm-cache", "msty-studio", "diffusionbee", "exo", "triton-cache", "invokeai", "pixi-cache", "keras-cache", "perplexity-desktop", "conda-cache", "paddle-cache", "ocr-vision-cache", "pip-cache", "nltk-data", "ml-compiler-cache", "wandb-cache", "flashinfer-jax-cache", "nlp-models", "poetry-cache", "tts-models", "bentoml-store", "tabby-ml", "cupy-numba-cache", "flair-allennlp", "docling-models", "rembg-deepface-models", "cuda-torch-extensions", "sglang-cache", "dspy-cache", "fvcore-detectron2", "llamaindex-cache", "crawl4ai-cache", "sklearn-data", "fiftyone-zoo", "argos-translate", "fastai-cache", "tfds-data", "onnx-pyg-cache", "clearml-cache", "voiceink", "crewai-storage", "gradio-cache", "stability-matrix", "n8n-local", "langflow",
+        "pinokio", "kagglehub-cache", "superwhisper", "vllm-cache", "msty-studio", "diffusionbee", "exo", "triton-cache", "invokeai", "pixi-cache", "keras-cache", "perplexity-desktop", "conda-cache", "paddle-cache", "ocr-vision-cache", "pip-cache", "nltk-data", "ml-compiler-cache", "wandb-cache", "flashinfer-jax-cache", "nlp-models", "poetry-cache", "tts-models", "bentoml-store", "tabby-ml", "cupy-numba-cache", "flair-allennlp", "docling-models", "rembg-deepface-models", "cuda-torch-extensions", "sglang-cache", "dspy-cache", "fvcore-detectron2", "llamaindex-cache", "crawl4ai-cache", "sklearn-data", "fiftyone-zoo", "argos-translate", "fastai-cache", "tfds-data", "onnx-pyg-cache", "clearml-cache", "voiceink", "crewai-storage", "gradio-cache", "stability-matrix", "n8n-local", "langflow", "flowise", "letta", "open-webui",
     ]
     private static let retentionDays = 365
     private let calendar: Calendar

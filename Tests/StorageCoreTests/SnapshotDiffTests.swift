@@ -68,9 +68,9 @@ final class SnapshotDiffTests: XCTestCase {
             "omlx", "openclaw", "modelscope-cache",
             "draw-things", "docker-models", "anythingllm",
             "cherry-studio", "macwhisper", "gpt4all",
-            "pinokio", "kagglehub-cache", "superwhisper", "vllm-cache", "msty-studio", "diffusionbee", "exo", "triton-cache", "invokeai", "pixi-cache", "keras-cache", "perplexity-desktop", "conda-cache", "paddle-cache", "ocr-vision-cache", "pip-cache", "nltk-data", "ml-compiler-cache", "wandb-cache", "flashinfer-jax-cache", "nlp-models", "poetry-cache", "tts-models", "bentoml-store", "tabby-ml", "cupy-numba-cache", "flair-allennlp", "docling-models", "rembg-deepface-models", "cuda-torch-extensions", "sglang-cache", "dspy-cache", "fvcore-detectron2", "llamaindex-cache", "crawl4ai-cache", "sklearn-data", "fiftyone-zoo", "argos-translate", "fastai-cache", "tfds-data", "onnx-pyg-cache", "clearml-cache", "voiceink", "crewai-storage", "gradio-cache", "stability-matrix", "n8n-local", "langflow"
+            "pinokio", "kagglehub-cache", "superwhisper", "vllm-cache", "msty-studio", "diffusionbee", "exo", "triton-cache", "invokeai", "pixi-cache", "keras-cache", "perplexity-desktop", "conda-cache", "paddle-cache", "ocr-vision-cache", "pip-cache", "nltk-data", "ml-compiler-cache", "wandb-cache", "flashinfer-jax-cache", "nlp-models", "poetry-cache", "tts-models", "bentoml-store", "tabby-ml", "cupy-numba-cache", "flair-allennlp", "docling-models", "rembg-deepface-models", "cuda-torch-extensions", "sglang-cache", "dspy-cache", "fvcore-detectron2", "llamaindex-cache", "crawl4ai-cache", "sklearn-data", "fiftyone-zoo", "argos-translate", "fastai-cache", "tfds-data", "onnx-pyg-cache", "clearml-cache", "voiceink", "crewai-storage", "gradio-cache", "stability-matrix", "n8n-local", "langflow", "flowise", "letta", "open-webui"
         ]
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 93)
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 96)
         XCTAssertEqual(StorageHistory.supportedIDs, expected)
     }
 

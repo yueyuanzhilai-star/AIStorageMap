@@ -207,6 +207,12 @@ enum StorageTheme {
             adaptive(0xE11D48, 0xFB7185)
         case "langflow":
             adaptive(0x2563EB, 0x60A5FA)
+        case "flowise":
+            adaptive(0x0D9488, 0x2DD4BF)
+        case "letta":
+            adaptive(0x7C3AED, 0xA78BFA)
+        case "open-webui":
+            adaptive(0x0284C7, 0x38BDF8)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

@@ -2,6 +2,14 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.78.0 (Build 81)
+
+- **80 Windows Tools Milestone — Flowise (`$BLOB_STORAGE_PATH` / `$LOG_PATH`), Letta / MemGPT (`$LETTA_DIR`) & Open WebUI (`$DATA_DIR`) Coverage (macOS 93 → 96 Tools, Windows 77 → 80 Tools, 75 → 79 Official Env Overrides)**: Benchmarked official `FlowiseAI/Flowise`, `letta-ai/letta`, and `open-webui/open-webui` storage and backup layouts across macOS and Windows with 100% read-only symlink-safe traversal and strict credential/database isolation (`freedBytes: 0`):
+  - **Flowise (`flowise`, macOS + Windows)**: Tracks `~/.flowise/storage` (`.sessions`), `~/.flowise/uploads` (`.sessions`), and `~/.flowise/logs` (`.logs`) plus official `BLOB_STORAGE_PATH` and `LOG_PATH` overrides (with POSIX `lstat` / Win32 `OpenReparsePoint` symlink rejection), strictly excluding `encryption.key`, `token_hash_secret.key`, `express_session_secret.key`, `jwt_auth_token_secret.key`, `jwt_refresh_token_secret.key`, and `database.sqlite`.
+  - **Letta (`letta`, macOS + Windows)**: Tracks `~/.letta/{logs,tool_execution_dir,mod-cache,chroma,bin}` plus `LETTA_DIR` (strictly scoped to those 5 subdirectories with base-directory symlink rejection), strictly excluding `credentials`, `pg_uri`, `settings.json`, `sqlite.db`, `config`, `lc-local-backend/providers/auth.json`, and `channels/*/accounts.json`.
+  - **Open WebUI (`open-webui`, macOS + Windows)**: Tracks `~/.open-webui/{cache,uploads,vector_db}` plus `DATA_DIR` (strictly scoped to `cache`, `uploads`, and `vector_db` with base-directory symlink rejection), strictly excluding `webui.db` (users, plaintext connection API keys, OAuth client secrets), `.webui_secret_key`, `config.json`, and `l.data`.
+- **Verification**: Expanded `StorageHistory.supportedIDs` to all **96** built-in macOS rules, added 4 isolated Swift unit tests (`FlowiseLettaOpenWebUITests`, **422** total), and added Windows fixture assertions for all 3 tools and 4 env overrides.
+
 ## 0.77.0 (Build 80)
 
 - **Stability Matrix (`stability-matrix`, macOS + Windows)**: Added read-only detection for `StabilityMatrix/Models`, `StabilityMatrix/Packages`, and `StabilityMatrix/Logs` while strictly excluding `user-secrets.data`, `settings.json`, and user-generated `Images/`.

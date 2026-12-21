@@ -130,7 +130,10 @@ public struct AppDiscovery: Sendable {
             gradioCache(under: home, env: env),
             stabilityMatrix(under: home),
             n8nLocal(under: home, env: env),
-            langflow(under: home, env: env)
+            langflow(under: home, env: env),
+            flowise(under: home, env: env),
+            letta(under: home, env: env),
+            openWebUI(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -218,6 +221,9 @@ public struct AppDiscovery: Sendable {
         case "stability-matrix": return "Stability Matrix"
         case "n8n-local": return "n8n Local"
         case "langflow": return "Langflow"
+        case "flowise": return "Flowise"
+        case "letta": return "Letta"
+        case "open-webui": return "Open WebUI"
         default: return appID
         }
     }
@@ -1446,6 +1452,76 @@ public struct AppDiscovery: Sendable {
             extra.append(ScanRoot(url: kbDir, category: .sessions, role: .workHistory, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
         }
         return localData(id: "langflow", name: "Langflow", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func flowise(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Flowise local blob storage, uploads, and logs (~/.flowise/{storage,uploads,logs}, $BLOB_STORAGE_PATH, $LOG_PATH).
+        // Strictly excludes .flowise/encryption.key, token_hash_secret.key, express_session_secret.key,
+        // jwt_auth_token_secret.key, jwt_refresh_token_secret.key, and database.sqlite.
+        let locations = [
+            Location(".flowise/storage", .sessions, .workHistory),
+            Location(".flowise/uploads", .sessions, .workHistory),
+            Location(".flowise/logs", .logs, .diagnosticLog)
+        ]
+        var extra: [ScanRoot] = []
+        if let blobStorage = env.flowiseBlobStorageURL() {
+            extra.append(ScanRoot(url: blobStorage, category: .sessions, role: .workHistory, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let logPath = env.flowiseLogPathURL() {
+            extra.append(ScanRoot(url: logPath, category: .logs, role: .diagnosticLog, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "flowise", name: "Flowise", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func letta(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Letta / MemGPT local logs, tool execution, mod-cache, chroma, and bin (~/.letta and $LETTA_DIR).
+        // Strictly excludes credentials, pg_uri, settings.json, sqlite.db, config, lc-local-backend/providers/auth.json, and channels/*/accounts.json.
+        let locations = [
+            Location(".letta/logs", .logs, .diagnosticLog),
+            Location(".letta/tool_execution_dir", .environment, .runtime),
+            Location(".letta/mod-cache", .cache, .componentCache),
+            Location(".letta/chroma", .sessions, .workHistory),
+            Location(".letta/bin", .environment, .runtime)
+        ]
+        var extra: [ScanRoot] = []
+        let envSpecs: [(String, StorageCategory, StorageRole)] = [
+            ("logs", .logs, .diagnosticLog),
+            ("tool_execution_dir", .environment, .runtime),
+            ("mod-cache", .cache, .componentCache),
+            ("chroma", .sessions, .workHistory),
+            ("bin", .environment, .runtime)
+        ]
+        for (subdir, category, role) in envSpecs {
+            if let url = env.lettaSubdirectoryURL(subdir) {
+                extra.append(ScanRoot(url: url, category: category, role: role, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+            }
+        }
+        return localData(id: "letta", name: "Letta", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func openWebUI(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Open WebUI local cache, uploads, and vector_db (~/.open-webui and $DATA_DIR).
+        // Strictly excludes webui.db (plaintext API keys & OAuth secrets), .webui_secret_key, config.json, and l.data.
+        let locations = [
+            Location(".open-webui/cache", .cache, .componentCache),
+            Location(".open-webui/uploads", .sessions, .workHistory),
+            Location(".open-webui/vector_db", .sessions, .workHistory)
+        ]
+        var extra: [ScanRoot] = []
+        let envSpecs: [(String, StorageCategory, StorageRole)] = [
+            ("cache", .cache, .componentCache),
+            ("uploads", .sessions, .workHistory),
+            ("vector_db", .sessions, .workHistory)
+        ]
+        for (subdir, category, role) in envSpecs {
+            if let url = env.openWebUIDataSubdirectoryURL(subdir) {
+                extra.append(ScanRoot(url: url, category: category, role: role, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+            }
+        }
+        return localData(id: "open-webui", name: "Open WebUI", markers: locations,
                          locations: locations, extraRoots: extra, under: home)
     }
 

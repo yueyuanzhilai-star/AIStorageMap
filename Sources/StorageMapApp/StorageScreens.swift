@@ -2160,6 +2160,9 @@ struct AppStorageGlyph: View {
         case "stability-matrix": "photo.stack.fill"
         case "n8n-local": "point.3.connected.trianglepath.dotted"
         case "langflow": "flowchart.fill"
+        case "flowise": "point.3.connected.trianglepath.dotted"
+        case "letta": "brain.head.profile.fill"
+        case "open-webui": "bubble.left.and.text.bubble.right.fill"
         default: "app"
         }
     }

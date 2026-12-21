@@ -809,6 +809,48 @@ try {
     $rLF = $r46Report.Apps | Where-Object Name -eq 'Langflow'
     Assert-Equal $rLF.Bytes 3072 'Langflow should combine default caches/logs with LANGFLOW_CONFIG_DIR and LANGFLOW_KNOWLEDGE_BASES_DIR while excluding data\.env.'
 
+    # Round 47: Flowise ($BLOB_STORAGE_PATH, $LOG_PATH), Letta ($LETTA_DIR) & Open WebUI ($DATA_DIR)
+    $r47Profile = Join-Path $fixture 'flowise-letta-openwebui-profile'
+    $flowiseBlobCustom = Join-Path $fixture 'custom-flowise-blob'
+    $flowiseLogCustom = Join-Path $fixture 'custom-flowise-logs'
+    $lettaCustom = Join-Path $fixture 'custom-letta-dir'
+    $openWebUICustom = Join-Path $fixture 'custom-openwebui-data'
+    Add-FixtureFile (Join-Path $r47Profile '.flowise\storage\doc.bin') 1024
+    Add-FixtureFile (Join-Path $r47Profile '.flowise\uploads\input.pdf') 512
+    Add-FixtureFile (Join-Path $r47Profile '.flowise\logs\server.log') 256
+    Add-FixtureFile (Join-Path $r47Profile '.flowise\encryption.key') 9999
+    Add-FixtureFile (Join-Path $r47Profile '.flowise\database.sqlite') 8888
+    Add-FixtureFile (Join-Path $flowiseBlobCustom 'flow-blob.bin') 512
+    Add-FixtureFile (Join-Path $flowiseLogCustom 'error.log') 256
+    Add-FixtureFile (Join-Path $r47Profile '.letta\logs\letta.log') 512
+    Add-FixtureFile (Join-Path $r47Profile '.letta\chroma\index.bin') 1024
+    Add-FixtureFile (Join-Path $r47Profile '.letta\credentials') 9999
+    Add-FixtureFile (Join-Path $r47Profile '.letta\pg_uri') 8888
+    Add-FixtureFile (Join-Path $r47Profile '.letta\sqlite.db') 7777
+    Add-FixtureFile (Join-Path $lettaCustom 'mod-cache\pkg.bin') 512
+    Add-FixtureFile (Join-Path $lettaCustom 'bin\tool.exe') 512
+    Add-FixtureFile (Join-Path $lettaCustom 'settings.json') 6666
+    Add-FixtureFile (Join-Path $r47Profile '.open-webui\cache\embed.bin') 1024
+    Add-FixtureFile (Join-Path $r47Profile '.open-webui\uploads\file.pdf') 512
+    Add-FixtureFile (Join-Path $r47Profile '.open-webui\webui.db') 9999
+    Add-FixtureFile (Join-Path $r47Profile '.open-webui\.webui_secret_key') 8888
+    Add-FixtureFile (Join-Path $openWebUICustom 'vector_db\chroma.sqlite3') 1024
+    Add-FixtureFile (Join-Path $openWebUICustom 'webui.db') 7777
+    Add-FixtureFile (Join-Path $openWebUICustom 'config.json') 6666
+    $r47Env = [Collections.Generic.Dictionary[string, string]]::new()
+    $r47Env['BLOB_STORAGE_PATH'] = $flowiseBlobCustom
+    $r47Env['LOG_PATH'] = $flowiseLogCustom
+    $r47Env['LETTA_DIR'] = $lettaCustom
+    $r47Env['DATA_DIR'] = $openWebUICustom
+    $r47Report = [StorageMap.Windows.Scanner]::Scan($r47Profile, $cancellation, $r47Env)
+    Assert-Equal $r47Report.Apps.Count 3 'Flowise, Letta, and Open WebUI should be discovered on Windows.'
+    $rFlowise = $r47Report.Apps | Where-Object Name -eq 'Flowise'
+    Assert-Equal $rFlowise.Bytes 2560 'Flowise should combine default storage/uploads/logs with BLOB_STORAGE_PATH and LOG_PATH while excluding encryption.key and database.sqlite.'
+    $rLetta = $r47Report.Apps | Where-Object Name -eq 'Letta'
+    Assert-Equal $rLetta.Bytes 2560 'Letta should combine default and LETTA_DIR subdirectories while excluding credentials, pg_uri, settings.json, and sqlite.db.'
+    $rOWUI = $r47Report.Apps | Where-Object Name -eq 'Open WebUI'
+    Assert-Equal $rOWUI.Bytes 2560 'Open WebUI should combine default and DATA_DIR subdirectories while excluding webui.db, .webui_secret_key, and config.json.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {
