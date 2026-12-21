@@ -775,6 +775,40 @@ try {
     $rGradio = $r45Report.Apps | Where-Object Name -eq 'Gradio Temp Cache'
     Assert-Equal $rGradio.Bytes 2048 'Gradio Temp Cache should combine .cache\gradio, AppData\Local\gradio, and GRADIO_TEMP_DIR.'
 
+    # Round 46: Stability Matrix, n8n Local ($N8N_USER_FOLDER) & Langflow ($LANGFLOW_CONFIG_DIR, $LANGFLOW_KNOWLEDGE_BASES_DIR)
+    $r46Profile = Join-Path $fixture 'sm-n8n-langflow-profile'
+    $n8nCustom = Join-Path $fixture 'custom-n8n-folder'
+    $lfConfigCustom = Join-Path $fixture 'custom-langflow-cfg'
+    $lfKbCustom = Join-Path $fixture 'custom-langflow-kb'
+    Add-FixtureFile (Join-Path $r46Profile 'AppData\Roaming\StabilityMatrix\Models\flux.safetensors') 2048
+    Add-FixtureFile (Join-Path $r46Profile 'AppData\Roaming\StabilityMatrix\Packages\ComfyUI\venv.bin') 1024
+    Add-FixtureFile (Join-Path $r46Profile 'AppData\Roaming\StabilityMatrix\Logs\app.log') 512
+    Add-FixtureFile (Join-Path $r46Profile 'AppData\Roaming\StabilityMatrix\user-secrets.data') 9999
+    Add-FixtureFile (Join-Path $r46Profile 'AppData\Roaming\StabilityMatrix\Images\render.png') 8888
+    Add-FixtureFile (Join-Path $r46Profile '.n8n\binaryData\blob.bin') 1024
+    Add-FixtureFile (Join-Path $r46Profile '.n8n\cache\nodes.json') 512
+    Add-FixtureFile (Join-Path $r46Profile '.n8n\config') 9999
+    Add-FixtureFile (Join-Path $r46Profile '.n8n\database.sqlite') 8888
+    Add-FixtureFile (Join-Path $n8nCustom '.n8n\storage\exec.bin') 1024
+    Add-FixtureFile (Join-Path $n8nCustom '.n8n\config') 7777
+    Add-FixtureFile (Join-Path $r46Profile 'AppData\Local\langflow\langflow\Cache\flow.cache') 1024
+    Add-FixtureFile (Join-Path $r46Profile 'AppData\Local\com.LangflowDesktop\logs\langflow.log') 512
+    Add-FixtureFile (Join-Path $r46Profile 'AppData\Roaming\com.LangflowDesktop\data\.env') 9999
+    Add-FixtureFile (Join-Path $lfConfigCustom 'cache.bin') 512
+    Add-FixtureFile (Join-Path $lfKbCustom 'kb.parquet') 1024
+    $r46Env = [Collections.Generic.Dictionary[string, string]]::new()
+    $r46Env['N8N_USER_FOLDER'] = $n8nCustom
+    $r46Env['LANGFLOW_CONFIG_DIR'] = $lfConfigCustom
+    $r46Env['LANGFLOW_KNOWLEDGE_BASES_DIR'] = $lfKbCustom
+    $r46Report = [StorageMap.Windows.Scanner]::Scan($r46Profile, $cancellation, $r46Env)
+    Assert-Equal $r46Report.Apps.Count 3 'Stability Matrix, n8n Local, and Langflow should be discovered on Windows.'
+    $rSM = $r46Report.Apps | Where-Object Name -eq 'Stability Matrix'
+    Assert-Equal $rSM.Bytes 3584 'Stability Matrix should measure Models/Packages/Logs while excluding user-secrets.data and Images.'
+    $rN8n = $r46Report.Apps | Where-Object Name -eq 'n8n Local'
+    Assert-Equal $rN8n.Bytes 2560 'n8n Local should combine default and N8N_USER_FOLDER subdirectories while excluding config and database.sqlite.'
+    $rLF = $r46Report.Apps | Where-Object Name -eq 'Langflow'
+    Assert-Equal $rLF.Bytes 3072 'Langflow should combine default caches/logs with LANGFLOW_CONFIG_DIR and LANGFLOW_KNOWLEDGE_BASES_DIR while excluding data\.env.'
+
     Write-Output 'Windows inventory fixture checks passed.'
 }
 finally {

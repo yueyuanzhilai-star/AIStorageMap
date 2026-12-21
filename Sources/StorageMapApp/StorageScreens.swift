@@ -2157,6 +2157,9 @@ struct AppStorageGlyph: View {
         case "voiceink": "waveform.and.mic"
         case "crewai-storage": "person.3.sequence.fill"
         case "gradio-cache": "square.grid.2x2.fill"
+        case "stability-matrix": "photo.stack.fill"
+        case "n8n-local": "point.3.connected.trianglepath.dotted"
+        case "langflow": "flowchart.fill"
         default: "app"
         }
     }

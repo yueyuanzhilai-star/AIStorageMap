@@ -127,7 +127,10 @@ public struct AppDiscovery: Sendable {
             clearMLCache(under: home, env: env),
             voiceInk(under: home),
             crewAIStorage(under: home, env: env),
-            gradioCache(under: home, env: env)
+            gradioCache(under: home, env: env),
+            stabilityMatrix(under: home),
+            n8nLocal(under: home, env: env),
+            langflow(under: home, env: env)
         ].compactMap { $0 }
         return knownApps + localTools
     }
@@ -212,6 +215,9 @@ public struct AppDiscovery: Sendable {
         case "voiceink": return "VoiceInk"
         case "crewai-storage": return "CrewAI Storage"
         case "gradio-cache": return "Gradio Temp Cache"
+        case "stability-matrix": return "Stability Matrix"
+        case "n8n-local": return "n8n Local"
+        case "langflow": return "Langflow"
         default: return appID
         }
     }
@@ -1383,6 +1389,63 @@ public struct AppDiscovery: Sendable {
             extra.append(ScanRoot(url: tempDir, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
         }
         return localData(id: "gradio-cache", name: "Gradio Temp Cache", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func stabilityMatrix(under home: URL) -> ScanTarget? {
+        // Stability Matrix shared Stable Diffusion / Flux models, packages, and logs.
+        // Strictly excludes user-secrets.data, settings.json, and user-generated Images/.
+        let locations = [
+            Location("Library/Application Support/StabilityMatrix/Models", .models, .localModels),
+            Location("Library/Application Support/StabilityMatrix/Packages", .environment, .runtime),
+            Location("Library/Application Support/StabilityMatrix/Logs", .logs, .diagnosticLog)
+        ]
+        return localData(id: "stability-matrix", name: "Stability Matrix", markers: locations, locations: locations, under: home)
+    }
+
+    private func n8nLocal(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // n8n local workflow binaryData/storage, cache, and community nodes (~/.n8n and $N8N_USER_FOLDER/.n8n).
+        // Strictly excludes .n8n/config (encryptionKey), database.sqlite, and .n8n/ssh.
+        let locations = [
+            Location(".n8n/binaryData", .sessions, .workHistory),
+            Location(".n8n/storage", .sessions, .workHistory),
+            Location(".n8n/cache", .cache, .componentCache),
+            Location(".n8n/nodes", .environment, .runtime)
+        ]
+        var extra: [ScanRoot] = []
+        let envSpecs: [(String, StorageCategory, StorageRole)] = [
+            ("binaryData", .sessions, .workHistory),
+            ("storage", .sessions, .workHistory),
+            ("cache", .cache, .componentCache),
+            ("nodes", .environment, .runtime)
+        ]
+        for (subdir, category, role) in envSpecs {
+            if let url = env.n8nUserFolderSubdirectoryURL(subdir) {
+                extra.append(ScanRoot(url: url, category: category, role: role, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+            }
+        }
+        return localData(id: "n8n-local", name: "n8n Local", markers: locations,
+                         locations: locations, extraRoots: extra, under: home)
+    }
+
+    private func langflow(under home: URL, env: EnvironmentPathResolver) -> ScanTarget? {
+        // Langflow OSS & Desktop caches, logs, and knowledge bases ($LANGFLOW_CONFIG_DIR, $LANGFLOW_KNOWLEDGE_BASES_DIR).
+        // Strictly excludes .langflow/data/database.db and data/.env credentials.
+        let locations = [
+            Location("Library/Caches/langflow", .cache, .componentCache),
+            Location(".cache/langflow", .cache, .componentCache),
+            Location("Library/Caches/com.LangflowDesktop", .cache, .systemCache),
+            Location("Library/Logs/com.LangflowDesktop", .logs, .diagnosticLog),
+            Location(".langflow/knowledge_bases", .sessions, .workHistory)
+        ]
+        var extra: [ScanRoot] = []
+        if let configDir = env.langflowConfigDirURL() {
+            extra.append(ScanRoot(url: configDir, category: .cache, role: .componentCache, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        if let kbDir = env.langflowKnowledgeBasesURL() {
+            extra.append(ScanRoot(url: kbDir, category: .sessions, role: .workHistory, isDesktopLeftoverRoot: nil, expectedFileType: mode_t(S_IFDIR)))
+        }
+        return localData(id: "langflow", name: "Langflow", markers: locations,
                          locations: locations, extraRoots: extra, under: home)
     }
 

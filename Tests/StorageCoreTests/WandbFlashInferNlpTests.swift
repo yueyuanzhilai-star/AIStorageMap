@@ -68,7 +68,7 @@ final class WandbFlashInferNlpTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: root) }
 
         let workspaceBase = root.appendingPathComponent("fi-workspace", isDirectory: true)
-        try writeFile(workspaceBase.appendingPathComponent(".cache/flashinfer/90a/kernel.cubin"), bytes: 4096)
+        try writeFile(workspaceBase.appendingPathComponent(".cache/flashinfer/93a/kernel.cubin"), bytes: 4096)
 
         let symBase = root.appendingPathComponent("fi-workspace-sym", isDirectory: true)
         try FileManager.default.createSymbolicLink(at: symBase, withDestinationURL: workspaceBase)

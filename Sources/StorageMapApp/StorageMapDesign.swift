@@ -201,6 +201,12 @@ enum StorageTheme {
             adaptive(0xEA580C, 0xFB923C)
         case "gradio-cache":
             adaptive(0xD97706, 0xFBBF24)
+        case "stability-matrix":
+            adaptive(0x7C3AED, 0xC084FC)
+        case "n8n-local":
+            adaptive(0xE11D48, 0xFB7185)
+        case "langflow":
+            adaptive(0x2563EB, 0x60A5FA)
         default:
             adaptive(0x2E5C83, 0xA1BDEB)
         }

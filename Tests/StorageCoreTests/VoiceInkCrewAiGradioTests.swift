@@ -111,8 +111,8 @@ final class VoiceInkCrewAiGradioTests: XCTestCase {
         XCTAssertNil(resolver.gradioTempURL(), "GRADIO_TEMP_DIR symlink must be rejected")
     }
 
-    func testStorageHistorySupportsAll90BuiltInTools() {
-        XCTAssertEqual(StorageHistory.supportedIDs.count, 90)
+    func testStorageHistorySupportsAll93BuiltInTools() {
+        XCTAssertEqual(StorageHistory.supportedIDs.count, 93)
         XCTAssertTrue(StorageHistory.supportedIDs.contains("voiceink"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("crewai-storage"))
         XCTAssertTrue(StorageHistory.supportedIDs.contains("gradio-cache"))

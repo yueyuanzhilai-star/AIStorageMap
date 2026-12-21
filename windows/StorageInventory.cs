@@ -488,6 +488,23 @@ namespace StorageMap.Windows
             new Rule("Gradio Temp Cache", new[] {
                 @".cache\gradio",
                 @"AppData\Local\gradio"
+            }, new string[0], new string[0]),
+            new Rule("Stability Matrix", new[] {
+                @"AppData\Roaming\StabilityMatrix\Models",
+                @"AppData\Roaming\StabilityMatrix\Packages",
+                @"AppData\Roaming\StabilityMatrix\Logs"
+            }, new string[0], new string[0]),
+            new Rule("n8n Local", new[] {
+                @".n8n\binaryData",
+                @".n8n\storage",
+                @".n8n\cache",
+                @".n8n\nodes"
+            }, new string[0], new string[0]),
+            new Rule("Langflow", new[] {
+                @"AppData\Local\langflow\langflow\Cache",
+                @"AppData\Local\com.LangflowDesktop\cache",
+                @"AppData\Local\com.LangflowDesktop\logs",
+                @".langflow\knowledge_bases"
             }, new string[0], new string[0])
         };
 
@@ -877,6 +894,19 @@ namespace StorageMap.Windows
             else if (string.Equals(appName, "Gradio Temp Cache", StringComparison.Ordinal))
             {
                 AddResolvedEnvPath(results, GetEnvValue("GRADIO_TEMP_DIR", overrides), null, profileFullPath);
+            }
+            else if (string.Equals(appName, "n8n Local", StringComparison.Ordinal))
+            {
+                string n8nFolder = GetEnvValue("N8N_USER_FOLDER", overrides);
+                AddResolvedEnvPath(results, n8nFolder, @".n8n\binaryData", profileFullPath);
+                AddResolvedEnvPath(results, n8nFolder, @".n8n\storage", profileFullPath);
+                AddResolvedEnvPath(results, n8nFolder, @".n8n\cache", profileFullPath);
+                AddResolvedEnvPath(results, n8nFolder, @".n8n\nodes", profileFullPath);
+            }
+            else if (string.Equals(appName, "Langflow", StringComparison.Ordinal))
+            {
+                AddResolvedEnvPath(results, GetEnvValue("LANGFLOW_CONFIG_DIR", overrides), null, profileFullPath);
+                AddResolvedEnvPath(results, GetEnvValue("LANGFLOW_KNOWLEDGE_BASES_DIR", overrides), null, profileFullPath);
             }
             return results;
         }

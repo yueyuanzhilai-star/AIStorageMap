@@ -2,6 +2,13 @@
 
 All notable capability milestones of **AI Storage Map** are summarized below.
 
+## 0.77.0 (Build 80)
+
+- **Stability Matrix (`stability-matrix`, macOS + Windows)**: Added read-only detection for `StabilityMatrix/Models`, `StabilityMatrix/Packages`, and `StabilityMatrix/Logs` while strictly excluding `user-secrets.data`, `settings.json`, and user-generated `Images/`.
+- **n8n Local (`n8n-local`, macOS + Windows)**: Added read-only detection for `~/.n8n/{binaryData,storage,cache,nodes}` and official `N8N_USER_FOLDER` overrides (with strict POSIX `lstat` / Win32 reparse-point symlink rejection) while strictly excluding `.n8n/config` (`encryptionKey`), `database.sqlite`, and `.n8n/ssh`.
+- **Langflow (`langflow`, macOS + Windows)**: Added read-only detection for `Library/Caches/langflow`, `~/.cache/langflow`, `AppData\Local\langflow\langflow\Cache`, Langflow Desktop logs/caches, `~/.langflow/knowledge_bases`, and official `LANGFLOW_CONFIG_DIR` / `LANGFLOW_KNOWLEDGE_BASES_DIR` overrides while strictly excluding `database.db` and `data/.env`.
+- **93 macOS tools, 77 Windows tools & 75 official environment variable overrides**: Expanded `StorageHistory.supportedIDs` to all 93 built-in macOS rules, added 4 isolated Swift unit tests (`StabilityMatrixN8nLangflowTests`, 418 total) and Windows fixture coverage.
+
 ## 0.76.0 (Build 79)
 
 - **90 macOS Tools Milestone — VoiceInk (Whisper + FluidAudio Parakeet CoreML), CrewAI (`$CREWAI_STORAGE_DIR`) & Gradio (`$GRADIO_TEMP_DIR`) Coverage (macOS 87 → 90 Tools, Windows 72 → 74 Tools, 70 → 72 Official Env Overrides)**: Benchmarked `Beingpax/VoiceInk` (`#632` FluidAudio Parakeet V3 461 MB CoreML model directory missed by uninstallers & `#853` `default.store` SQLite transcription history), official CrewAI memory/storage paths (`CREWAI_STORAGE_DIR`), and official Gradio temporary file cache layouts (`GRADIO_TEMP_DIR`) across macOS and Windows with 100% read-only symlink-safe traversal and strict database/credential isolation (`freedBytes: 0`):
